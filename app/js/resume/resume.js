@@ -136,16 +136,18 @@ function startFromHere(lineNumber) {
         }
       }
 
-      if (line.contains('M3') || line.contains('M03') || line.contains('M4') || line.contains('M04')) {
+      const Mindex = line.indexOf("M");
+      const Mval = Mindex >= 0 ? parseFloat(line.slice(Mindex + 1)) : 0;
+      if (Mval == 3 || Mval == 4) {
         preserveLines = i + 1;
         const nextLine = editor.session.getLine(i + 1).toUpperCase();
         if (nextLine.contains('G4') || nextLine.contains('G04'))
           preserveLines++;
       }
 
-      if (line.contains('M7') || line.contains('M07')) coolant = 7;
-      if (line.contains('M8') || line.contains('M08')) coolant = 8;
-      if (line.contains('M9') || line.contains('M09')) coolant = undefined;
+      if (Mval == 7) coolant = 7;
+      if (Mval == 8) coolant = 8;
+      if (Mval == 9) coolant = undefined;
     }
   }
 
