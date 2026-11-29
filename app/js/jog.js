@@ -588,14 +588,13 @@ function jogDocReady() {
   $('#homeBtn').on('click', smartHome);
 
   $('#chkSize').on('click', function() {
-    const bbox2 = new THREE.Box3().setFromObject(object);
-    console.log('bbox for Draw Bounding Box: ' + object + ' Min X: ', (bbox2.min.x), '  Max X:', (bbox2.max.x), 'Min Y: ', (bbox2.min.y), '  Max Y:', (bbox2.max.y));
+    const bbox = gcodeObject.userData.bbox;
     const moves =
-      "$J=G90G21X" + (bbox2.min.x).toFixed(3) + " Y" + (bbox2.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
-      "$J=G90G21X" + (bbox2.max.x).toFixed(3) + " Y" + (bbox2.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
-      "$J=G90G21X" + (bbox2.max.x).toFixed(3) + " Y" + (bbox2.max.y).toFixed(3) + " F" + jogRate.y + "\n" +
-      "$J=G90G21X" + (bbox2.min.x).toFixed(3) + " Y" + (bbox2.max.y).toFixed(3) + " F" + jogRate.x + "\n" +
-      "$J=G90G21X" + (bbox2.min.x).toFixed(3) + " Y" + (bbox2.min.y).toFixed(3) + " F" + jogRate.y + "\n";
+      "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
+      "$J=G90G21X" + (bbox.max.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
+      "$J=G90G21X" + (bbox.max.x).toFixed(3) + " Y" + (bbox.max.y).toFixed(3) + " F" + jogRate.y + "\n" +
+      "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.max.y).toFixed(3) + " F" + jogRate.x + "\n" +
+      "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.y + "\n";
     sendGcode(moves);
   });
 }

@@ -238,8 +238,8 @@ function onJobComplete(data) {
     runTime = data.jobEndTime - data.jobStartTime; // in Milliseconds
     $('#timeRemaining').html("DONE: " + msToTime(runTime));
     let estimateTime = 0;
-    if (object && object.userData != undefined) {
-      estimateTime = object.userData.totalTime; // in Minutes
+    if (gcodeObject && gcodeObject.userData != undefined) {
+      estimateTime = gcodeObject.userData.totalTime; // in Minutes
     }
     const startDate = new Date(data.jobStartTime);
     const startDateString = startDate.toString();
@@ -308,8 +308,8 @@ function onQueueCount(data) {
     syncEditorLine(data[3] + 1);
   }
 
-  if (isJob && !isJogWidget && done > 0 && object?.userData?.pointCount > 2 && lastJobStartTime) {
-    const timeremain = object.userData.totalTime;
+  if (isJob && !isJogWidget && done > 0 && gcodeObject?.userData?.pointCount > 2 && lastJobStartTime) {
+    const timeremain = gcodeObject.userData.totalTime;
     if (!isNaN(timeremain)) {
       $('#timeRemaining').html(msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(timeremain));
     }

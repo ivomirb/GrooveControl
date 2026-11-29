@@ -211,12 +211,12 @@ function readHeightmapSettings() {
 }
 
 function heightmapAutoSize() {
-  if (object) {
-    const bbox2 = new THREE.Box3().setFromObject(object);
-    $('#heightmapX').val(bbox2.min.x.toFixed(2));
-    $('#heightmapY').val(bbox2.min.y.toFixed(2));
-    $('#heightmapW').val((bbox2.max.x - bbox2.min.x).toFixed(2));
-    $('#heightmapL').val((bbox2.max.y - bbox2.min.y).toFixed(2));
+  if (gcodeObject) {
+    const bbox = gcodeObject.userData.bbox;
+    $('#heightmapX').val(bbox.min.x.toFixed(2));
+    $('#heightmapY').val(bbox.min.y.toFixed(2));
+    $('#heightmapW').val((bbox.max.x - bbox.min.x).toFixed(2));
+    $('#heightmapL').val((bbox.max.y - bbox.min.y).toFixed(2));
     heightmapSettingChange();
   }
 }
@@ -264,7 +264,7 @@ function editHeightmapSettings() {
   $('#heightmapRapids').prop('checked', heightmapSettings.modifyRapids);
   $('#heightmapAllowRevert').prop('checked', heightmapSettings.allowRevert);
 
-  $('#heightmapAutoSize').prop('disabled', !object);
+  $('#heightmapAutoSize').prop('disabled', !gcodeObject);
   if (heightmapDataValid) {
     $('#hightmapChangeWarning').show();
   }

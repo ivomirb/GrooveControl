@@ -450,8 +450,8 @@ function animate() {
         disposeGeometryAndRemove(scene.children[1]);
       }
 
-      if (object) {
-        scene.add(object)
+      if (gcodeObject) {
+        scene.add(gcodeObject)
       }
 
       clearSceneFlag = false;
@@ -655,8 +655,8 @@ function changeViewSettings() {
 
 function updateViewSettings() {
   if (scene) {
-    if (object) {
-      object.visible = viewSettings.toolpath;
+    if (gcodeObject) {
+      gcodeObject.visible = viewSettings.toolpath;
     }
 
     if (cone) {

@@ -14,7 +14,7 @@
 
 self.onmessage = function(e) {
   try {
-    const object = createObjectFromGCode(e.data.data, e.data.machineParams);
+    const object = createObjectFromGCode(e.data.data, e.data.generateGeo, e.data.machineParams);
 
     // use transferrable arrays for the raw data, which avoids serializing across threads
     const gArray = new Int8Array(new ArrayBuffer(object.linePoints.length));
@@ -41,7 +41,8 @@ self.onmessage = function(e) {
     const result = {
       pointCount: object.linePoints.length,
       totalTime: object.totalTime,
-      preciseEstimate: !!e.data.machineParams,
+      preciseEstimate: e.data.generateGeo && !!e.data.machineParams,
+      boundingBox: object.boundingBox,
       toolRanges: object.toolRanges,
       gArray: gArray,
       srcArray: srcArray,
@@ -226,7 +227,7 @@ function calcPointDistance(a, b) {
 
 class GCodeParser {
 
-constructor(handlers, modalHandlers, machineParams) {
+constructor(handlers, modalHandlers, generateGeo, machineParams) {
   this.handlers = handlers;
   this.modalHandlers = modalHandlers;
   this.src = 0;
@@ -243,15 +244,73 @@ constructor(handlers, modalHandlers, machineParams) {
   this.totalTime = 0;
   this.isUnitsMm = true;
   this.linePoints = [];
+  this.linePointCount = 0;
   this.toolRanges = [];
   this.currentToolRange = null;
+  this.generateGeo = generateGeo;
+
+  this.firstX = undefined;
+  this.firstY = undefined;
+  this.minX = undefined;
+  this.maxX = undefined;
+  this.minY = undefined;
+  this.maxY = undefined;
+  this.minZ = undefined;
+  this.maxZ = undefined;
 
   if (machineParams) {
     machineParams.xMaxFeed /= 60;
     machineParams.yMaxFeed /= 60;
     machineParams.zMaxFeed /= 60;
+    machineParams.aMaxFeed /= 60;
   };
   this.machineParams = machineParams;
+}
+
+addLinePoint(point) {
+  if (this.generateGeo) {
+    point.startTime = this.totalTime,
+    this.linePoints.push(point);
+  }
+  this.linePointCount++;
+  this.totalTime += point.duration;
+
+  const x = point.x;
+  const y = point.y;
+  const z = point.z;
+
+  if (!isNaN(x)) {
+    if (this.firstX == undefined) {
+      this.firstX = x;
+    }
+    if (this.minX == undefined || this.minX > x) {
+      this.minX = x;
+    }
+    if (this.maxX == undefined || this.maxX < x) {
+      this.maxX = x;
+    }
+  }
+
+  if (!isNaN(y)) {
+    if (this.firstY == undefined) {
+      this.firstY = y;
+    }
+    if (this.minY == undefined || this.minY > y) {
+      this.minY = y;
+    }
+    if (this.maxY == undefined || this.maxY < y) {
+      this.maxY = y;
+    }
+  }
+
+  if (!isNaN(z)) {
+    if (this.minZ == undefined || this.minZ > z) {
+      this.minZ = z;
+    }
+    if (this.maxZ == undefined || this.maxZ < z) {
+      this.maxZ = z;
+    }
+  }
 }
 
 createArcPoints(centerX, centerY, startZ, endZ, radius, startAngle, endAngle, plane) {
@@ -446,32 +505,29 @@ addArcSegment(args, p1, p2, arcInfo) {
 
   // The first point of the arc matches the starting position and should normally be skipped.
   // However if this is an edge case where the arc is the first command, add the first point with time 0
-  if (this.linePoints.length == 0) {
-    this.linePoints.push({
+  if (this.linePointCount == 0) {
+    this.addLinePoint({
       src: this.src,
       offset: this.offset,
       x: arcPoints[0].x,
       y: arcPoints[0].y,
       z: arcPoints[0].z,
       g: 2,
-      startTime: this.totalTime,
       duration: 0,
       feed: feed,
     });
   }
   for (let i = 1; i < arcPoints.length; i++) {
-    this.linePoints.push({
+    this.addLinePoint({
       src: this.src,
       offset: this.offset,
       x: arcPoints[i].x,
       y: arcPoints[i].y,
       z: arcPoints[i].z,
       g: 2,
-      startTime: this.totalTime,
       duration: duration,
       feed: feed,
     });
-    this.totalTime += duration;
   }
 }
 
@@ -502,26 +558,23 @@ addLineSegment(args, p1, p2) {
     duration = duration * TIME_FUDGE_FACTOR;
   }
 
-  this.linePoints.push({
+  this.addLinePoint({
     src: this.src,
     offset: this.offset,
     x: p2.x,
     y: p2.y,
     z: p2.z,
     g: args.g,
-    startTime: this.totalTime,
     duration: duration,
     feed: feed,
   });
-
-  this.totalTime += duration;
 }
 
 addToolRange(tool, direction) {
   if (this.currentToolRange) {
     if (this.currentToolRange.tool == tool && this.currentToolRange.direction == direction) return; // no change
     this.currentToolRange.endLine = this.src;
-    this.currentToolRange.endPoint = this.linePoints.length;
+    this.currentToolRange.endPoint = this.linePointCount;
     this.toolRanges.push(this.currentToolRange);
     this.currentToolRange = null;
   }
@@ -530,7 +583,7 @@ addToolRange(tool, direction) {
       tool: tool,
       direction: direction,
       startLine: this.src,
-      startPoint: this.linePoints.length};
+      startPoint: this.linePointCount};
   }
 }
 
@@ -687,67 +740,17 @@ parseGcode(gcode) {
   }
   this.addToolRange(-1);
 
-  const linePoints = this.linePoints;
-  let firstX = undefined;
-  let firstY = undefined;
-
-  let minX = undefined;
-  let maxX = undefined;
-  let minY = undefined;
-  let maxY = undefined;
-  let minZ = undefined;
-  let maxZ = undefined;
-
-  for (const point of linePoints) {
-    const x = point.x;
-    const y = point.y;
-    const z = point.z;
-
-    if (!isNaN(x)) {
-      if (firstX == undefined) {
-        firstX = x;
-      }
-      if (minX == undefined || minX > x) {
-        minX = x;
-      }
-      if (maxX == undefined || maxX < x) {
-        maxX = x;
-      }
-    }
-
-    if (!isNaN(y)) {
-      if (firstY == undefined) {
-        firstY = y;
-      }
-      if (minY == undefined || minY > y) {
-        minY = y;
-      }
-      if (maxY == undefined || maxY < y) {
-        maxY = y;
-      }
-    }
-
-    if (!isNaN(z)) {
-      if (minZ == undefined || minZ > z) {
-        minZ = z;
-      }
-      if (maxZ == undefined || maxZ < z) {
-        maxZ = z;
-      }
-    }
-  }
-
   // replace XY=NaN with the first known coordinates
   // replace Z=NaN with the highest Z in the object
-  for (let point of linePoints) {
+  for (let point of this.linePoints) {
     if (isNaN(point.x)) {
-      point.x = firstX || 0;
+      point.x = this.firstX || 0;
     }
     if (isNaN(point.y)) {
-      point.y = firstY || 0;
+      point.y = this.firstY || 0;
     }
     if (isNaN(point.z)) {
-      point.z = maxZ || 0;
+      point.z = this.maxZ || 0;
     }
   }
 
@@ -897,14 +900,22 @@ recalcTotalTime() {
 
 } // end of class GCodeParser
 
-function createObjectFromGCode(gcode, machineParams) {
-  const parser = new GCodeParser(gcodeHandlers, gcodeModalHandlers, machineParams);
+function createObjectFromGCode(gcode, generateGeo, machineParams) {
+  const parser = new GCodeParser(gcodeHandlers, gcodeModalHandlers, generateGeo, machineParams);
   parser.parseGcode(gcode);
 
   const data = {
     linePoints: parser.linePoints,
-    toolRanges: parser.toolRanges,
     totalTime: parser.totalTime,
+    boundingBox: {
+      minX: parser.minX,
+      maxX: parser.maxX,
+      minY: parser.minY,
+      maxY: parser.maxY,
+      minZ: parser.minZ,
+      maxZ: parser.maxZ,
+    },
+    toolRanges: parser.toolRanges,
   }
 
   return data;
