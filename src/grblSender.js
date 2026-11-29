@@ -889,7 +889,9 @@ function addLinesToQueue(data, isJob) {
     if (tosend.length > 0) {
       const start = gcodeQueue.length;
       if (addQToEnd(tosend) && isJob && status.misc.spindleDelay > 0 && !status.misc.laserMode) {
-        if (tosend.indexOf("M3") >= 0 || tosend.indexOf("M4") >= 0 || tosend.indexOf("M03") >= 0 || tosend.indexOf("M04") >= 0) {
+        const Mindex = tosend.toUpperCase().indexOf("M");
+        const Mval = Mindex >= 0 ? parseFloat(tosend.slice(Mindex + 1)) : 0;
+        if (Mval == 3 || Mval == 4) {
           addQToEnd("G4 P" + parseInt(status.misc.spindleDelay) + ".");
         }
       }
