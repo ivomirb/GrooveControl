@@ -88,7 +88,7 @@ const memoryStorage = multer.memoryStorage();
 
 // Parses Grbl status report: <Idle|MPos:0.000,0.000,0.000,0.000|Bf:100,1022|FS:0,0|Pn:XYZP|WCO:10.000,10.000,0.000,-10.000>
 function parseStatusReport(data) {
-  const state = data.substring(1, data.search(/(,|\|)/));
+  const state = data.substring(1, data.search(/,|\||>/));
   status.comms.runStatus = state;
   if (state == "Idle") {
     if (jobStatusInternal >= 3 && (new Date().getTime()) > jobStartTime + 100) {
@@ -201,7 +201,7 @@ function parseStatusReport(data) {
     }
   }
 
-  // extras realtime feed (if variable spindle is disabled)
+  // Extract realtime feed (if variable spindle is disabled)
   const startF = data.search(/\|F:/i) + 3;
   if (startF > 3) {
     const f = data.replace(">", "").substr(startF).split(/,|\|/);
@@ -1472,9 +1472,10 @@ function clearAlarm(data) {
       case 1:
         debug_log('Clearing Lockout');
         addQRealtime('$X\n');
+        sentBuffer.unshift("$X"); // hack: $X is not an immediate command and will generate "ok" response. add to sentBuffer to avoid desync of the queue
         debug_log('Resuming Queue Lockout');
         serverEmitOutput({
-          command: '[clear alarm]',
+          command: 'clear alarm',
           response: "Operator clicked Clear Alarm: Cleared Lockout",
           type: 'info'
         });
@@ -1583,6 +1584,8 @@ function onPortClose() {
   status.comms.connectionStatus = 0;
   status.comms.runStatus = "Pending";
   status.comms.queue = 0;
+  status.comms.blocked = false;
+  status.comms.paused = false;
   status.machine.firmware.type = "";
   status.machine.firmware.version = ""; // get version
   status.machine.firmware.date = "";
