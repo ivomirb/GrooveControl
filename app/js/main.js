@@ -262,6 +262,9 @@ function finishProcessingGcode(gcode) {
               resolve(gcode);
             }, Math.max(dialogTime + 1000 - new Date().getTime(), 0)); // delay closing the dialog to avoid flickering
           }
+          else {
+            resolve(gcode);
+          }
           return;
         }
         if (data.success === false) {
@@ -271,6 +274,8 @@ function finishProcessingGcode(gcode) {
               Metro.dialog.close(dialog);
               reject("load failed");
             }, Math.max(dialogTime + 1000 - new Date().getTime(), 0)); // delay closing the dialog to avoid flickering
+          }  else {
+            reject("load failed");
           }
           return;
         }
