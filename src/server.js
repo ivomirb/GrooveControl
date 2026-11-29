@@ -7,6 +7,7 @@ import {
 import express from 'express';
 import path from 'path';
 import ip from 'ip';
+import net from 'net';
 import http from 'http';
 // import https from 'https';
 
@@ -28,6 +29,7 @@ app.use(checkRequestOrigin); // do this first to catch all requests
 var httpServer;
 var connectionHandlers = [];
 var docReadyHandlers = [];
+
 
 function addConnectionHandler(handler) {
   removeConnectionHandler(handler);
@@ -76,14 +78,31 @@ function isAllowedOrigin(origin) {
   return origin == undefined;
 }
 
+function isAllowedHost(host) {
+  if (!host) return false;
+  let hostname;
+  try {
+    hostname = new URL('http://' + host).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  hostname = hostname.replace(/^\[/, '').replace(/\]$/, ''); // [::1] -> ::1
+  if (hostname == 'localhost' || hostname.endsWith('.local')) return true; // mDNS name, e.g. mypc.local
+  if (net.isIP(hostname)) return true; // 127.0.0.1, 192.168.x.x from the phone
+  return !hostname.includes('.'); // bare computer name
+}
+
+function isAllowedRequest(req) {
+  return isAllowedHost(req.headers.host) && isAllowedOrigin(req.headers.origin);
+}
+
 function allowServerRequest(req, callback) {
-  return callback(null, isAllowedOrigin(req.headers.origin));
+  return callback(null, isAllowedRequest(req));
 }
 
 function checkRequestOrigin(req, res, next) {
-  const origin = req.headers.origin;
-  if (isAllowedOrigin(origin)) {
-    res.header("Access-Control-Allow-Origin", origin);
+  if (isAllowedRequest(req)) {
+    res.header("Access-Control-Allow-Origin", req.headers.origin);
     res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
     res.header("Access-Control-Allow-Private-Network", "true");
   } else {
