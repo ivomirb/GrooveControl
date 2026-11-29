@@ -697,7 +697,7 @@ parseLine(text, src, offset) {
   tokens.forEach((token) => {
     const key = token[0].toLowerCase();
     const value = parseFloat(token.substring(1));
-    if (!this.isUnitsMm && "xyz".indexOf(key) >= 0) {
+    if (!this.isUnitsMm && "xyz".includes(key)) {
       args[key] = value * 25.4;
     }else {
       args[key] = value;

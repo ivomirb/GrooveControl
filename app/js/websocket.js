@@ -174,7 +174,7 @@ function onSocketData(data) {
   }
 
   // Parse Grbl Settings Feedback
-  if (data.response.indexOf('$') === 0) {
+  if (data.response.startsWith('$')) {
 
     const key = data.response.split('=')[0].substr(1);
     let descr;
@@ -659,9 +659,9 @@ function onStatus(status) {
 
 function onFeatures(data) {
   if (laststatus.machine.firmware.platform != "grblHAL") {
-    $('.servo-active').toggle(data.contains('Q')); // the grblHAL case is handled by setting $33
+    $('.servo-active').toggle(data.includes('Q')); // the grblHAL case is handled by setting $33
   }
-  $('#menuMisting').toggle(data.contains('M'));
+  $('#menuMisting').toggle(data.includes('M'));
 }
 
 function initSocket() {

@@ -484,7 +484,7 @@ const shortcutTooltips = [
 function replaceHotkeyTokens(tooltip, forMenu) {
   for (const action of inputActions) {
     const token = '$' + action.name;
-    if (tooltip.indexOf(token) >= 0) {
+    if (tooltip.includes(token)) {
       let hotkey = "";
       if (!disableKeyboardShortcuts) {
         hotkey = keyboardShortcuts[action.name];

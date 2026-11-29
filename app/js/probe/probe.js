@@ -236,7 +236,7 @@ function pollProbeInPlace() {
   $('#runNewProbeBtn').addClass('disabled');
   if (probemode.interval == undefined) {
     probemode.interval = setInterval(() => {
-      if (laststatus.machine.inputs.contains("P")) {
+      if (laststatus.machine.inputs.includes("P")) {
         $('#confirmNewProbeBtn').addClass('disabled').html("Touched");
         $('#runNewProbeBtn').removeClass('disabled').focus();
         clearInterval(probemode.interval);

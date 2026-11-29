@@ -92,7 +92,7 @@ function onSecondInstance(event, commandLine, workingDirectory) {
   for (let i = 0; i < commandLine.length; i++) {
     const arg = commandLine[i];
     const ext = path.extname(arg).toLowerCase();
-    if ([".gcode", ".gc", ".tap", ".nc", ".cnc"].indexOf(ext) >= 0) {
+    if ([".gcode", ".gc", ".tap", ".nc", ".cnc"].includes(ext)) {
       allowedFilePaths.add(arg);
       readGcodeFile(arg, true, addRecentFile);
     }

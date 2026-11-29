@@ -54,7 +54,7 @@ function populateMacroButtons(firstRun, safeMode) {
 
     let shortcut = "";
     let shortcutIcon = "";
-    if (failedAutorunButtons.indexOf(button) >= 0) {
+    if (failedAutorunButtons.includes(button)) {
       shortcut = ": [Failed on autorun]";
       shortcutIcon = "fas fa-exclamation-triangle fa-fw fg-red";
     }
@@ -188,7 +188,7 @@ function editMacro(buttonIdx, fileName, script) {
         title = fileName.slice(0, -3);
         codetype = "javascript";
         javascript = script;
-      } else if (["gcode", "gc", "tap", "nc", "cnc"].indexOf(ext) >= 0) {
+      } else if (["gcode", "gc", "tap", "nc", "cnc"].includes(ext)) {
         title = fileName.slice(0, -ext.length - 1);
         gcode = script;
       }
@@ -401,7 +401,7 @@ function macrosDocReady() {
 
   const groupSettings = getSettingObject('macroGroupView', {tabVisibility: 2, currentGroupLower: ""});
   macroGroupView = groupSettings.tabVisibility;
-  if (macroGroupView != 0 && macroGroupsLower.indexOf(groupSettings.currentGroupLower) != -1) {
+  if (macroGroupView != 0 && macroGroupsLower.includes(groupSettings.currentGroupLower)) {
     currentMacroGroupLower = groupSettings.currentGroupLower;
   } else {
     currentMacroGroupLower = "";
@@ -812,7 +812,7 @@ function rebuildMacroGroupNames() {
   for (const button of buttonsarray) {
     const groupName = sanitizeGroupName(button.group);
     const groupNameLower = groupName.toLowerCase();
-    if (macroGroupsLower.indexOf(groupNameLower) == -1) {
+    if (!macroGroupsLower.includes(groupNameLower)) {
       macroGroups.push(groupName);
       macroGroupsLower.push(groupNameLower);
     }

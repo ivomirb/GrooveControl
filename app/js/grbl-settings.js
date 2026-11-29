@@ -210,7 +210,7 @@ function grblSaveSettings() {
   // Only send values that changed
   for (let key in editedGrblParams) {
     const newVal = editedGrblParams[key];
-    if (prioritySettings.contains(key)) {
+    if (prioritySettings.includes(key)) {
       toSaveCommandsFirst.push(key + '=' + newVal);
     } else {
       toSaveCommandsSecond.push(key + '=' + newVal);
@@ -799,7 +799,7 @@ function onSettingsTableCreate() {
 //   * the "home origin" feature 'Z' - if set, the zero is on the homing side and the pulloff is ignored
 //   * the manual homing flag (ignores pulloff for the manually homed axes)
 //   * the FluidNC homing settings
-// Expects that grblParams and laststatus.machine.firmware.features.contains are up to date
+// Expects that grblParams and laststatus.machine.firmware.features are up to date
 //
 // This should be the definitive source of the machine limits info
 function computeMachineLimits(pulloffOverride) {
@@ -846,7 +846,7 @@ function computeMachineLimits(pulloffOverride) {
     limits.maxY = limits.minY + sizeY;
     limits.maxZ = limits.minZ + sizeZ;
     limits.maxA = limits.minA + sizeA;
-  } else if (laststatus && laststatus.machine.firmware.features.contains('Z')) {
+  } else if (laststatus && laststatus.machine.firmware.features.includes('Z')) {
     limits.minX = homingMask.x ? 0 : -sizeX;
     limits.minY = homingMask.y ? 0 : -sizeY;
     limits.minZ = homingMask.z ? 0 : -sizeZ;
@@ -935,7 +935,7 @@ function updateHomeAxes() {
         addRemoveClass('#homeAxisA', 'disabled', !homeA);
       }
     } else {
-      singleAxis = laststatus.machine.firmware.features.contains('H');
+      singleAxis = laststatus.machine.firmware.features.includes('H');
     }
   }
   $('#homeSingleMenu').parent().toggle(singleAxis);

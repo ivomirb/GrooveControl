@@ -642,7 +642,7 @@ function invokeSaveAsDialog(file, fileName) {
 
   let fileExtension = file.type.split('/')[1];
 
-  if (fileName && fileName.indexOf('.') !== -1) {
+  if (fileName && fileName.includes('.')) {
     var splitted = fileName.split('.');
     fileName = splitted[0];
     fileExtension = splitted[1];

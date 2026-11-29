@@ -487,7 +487,7 @@ function handleGreeting(data, command) {
       status.machine.firmware.platform = "grblHAL";
       // Parse version from seperate [VER:...] line not here for this response
     }
-    else if (data.indexOf("FluidNC") != -1) { // Grbl 3.6 [FluidNC v3.6.5 (wifi) '$' for help]
+    else if (data.includes("FluidNC")) { // Grbl 3.6 [FluidNC v3.6.5 (wifi) '$' for help]
       status.machine.firmware.type = "grbl";
       status.machine.firmware.platform = "FluidNC";
       status.machine.firmware.version = data.substr(19, 5); // get version
@@ -690,11 +690,11 @@ function onParserData(data) {
     debug_log("[MSG:Reset to continue] -> Sending Reset")
     addQRealtime(String.fromCharCode(0x18)); // ctrl-x
   }
-  else if (data.indexOf('WARNING: After HALT you should HOME as position is currently unknown') != -1 && status.comms.connectionStatus >= 2) {
+  else if (data.includes('WARNING: After HALT you should HOME as position is currently unknown') && status.comms.connectionStatus >= 2) {
     clearGcodeQueue(false);
     status.comms.connectionStatus = 2;
   }
-  else if (data.indexOf('Emergency Stop Requested') != -1 && status.comms.connectionStatus >= 2) {
+  else if (data.includes('Emergency Stop Requested') && status.comms.connectionStatus >= 2) {
     debug_log("Emergency Stop Requested")
     clearGcodeQueue(false);
     status.comms.connectionStatus = 5;
@@ -706,7 +706,7 @@ function onParserData(data) {
   if (command) {
     command = command.replace(/(\r\n|\n|\r)/gm, "");
 
-    if (command != "?" && data.length > 0 && data.indexOf('<') == -1) {
+    if (command != "?" && data.length > 0 && !data.includes('<')) {
       serverEmitOutput({
         command: command,
         response: data,
@@ -714,7 +714,7 @@ function onParserData(data) {
       });
     }
   } else {
-    if (data.indexOf("<") != 0 && !internalJog) {
+    if (!data.startsWith("<") && !internalJog) {
       serverEmitOutput({
         command: "",
         response: data,
@@ -1092,7 +1092,7 @@ function addQToEnd(gcode) {
   gcodeQueue.push(gcode);
 
   const testGcode = gcode.toUpperCase();
-  if (testGcode.indexOf("$H") != -1) {
+  if (testGcode.includes("$H")) {
     status.machine.modals.homedRecently = true;
   }
   else if (testGcode == "$CD") {

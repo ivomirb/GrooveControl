@@ -247,9 +247,9 @@ function scanForTelnetDevices(range) {
       // fired when item is matching options
       if (data.status == "open") {
         let type = false;
-        if (data.banner.indexOf("GrblHAL") != -1) {
+        if (data.banner.includes("GrblHAL")) {
           type = "grblHAL"
-        } else if (data.banner.indexOf("Grbl") != -1) {
+        } else if (data.banner.includes("Grbl")) {
           type = "grbl"
         }
         networkDevices.push({
