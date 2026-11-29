@@ -181,7 +181,7 @@ function handleButtonPress(button) {
           gamepadUpAction.keyup();
           gamepadUpAction = undefined;
         }
-        action.keydown();
+        action.keydown(true);
         if (action.keyup) {
           gamepadUpAction = action;
         }

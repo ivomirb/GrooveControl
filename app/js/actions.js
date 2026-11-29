@@ -172,7 +172,12 @@ const inputActions = [
     friendlyName: "Abort",
     label: `<i class="far fa-hand-paper fg-red fa-fw"></i> Abort`,
     defaultKey: "esc",
-    keydown: () => {
+    keydown: (gamepad) => {
+      const icon = "";
+      const source =  gamepad ? "gamepad" : "keyboard";
+      const string = "Abort requested";
+      const printLogCls = "fg-red";
+      printLogModern(icon, source, string, printLogCls);
       socket.emit('stop', 'abort');
     },
   },
