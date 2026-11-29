@@ -52,4 +52,6 @@
   !insertmacro APP_UNASSOCIATE "tap" "G-code File"
   !insertmacro APP_UNASSOCIATE "nc" "G-code File"
   !insertmacro APP_UNASSOCIATE "cnc" "G-code File"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "groove.control"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "groove.control"
 !macroend
