@@ -5,6 +5,7 @@ var simIdx, timefactor = 1,
   suppressProgress = false, simDragPaused = false;
 
 var gcodeWorker;
+var gcodeWorkerCallback;
 var gcodeObject = false; // represents the loaded gcode. may be a line object or a generic table
 // eslint-disable-next-line no-unused-vars
 var object; // alias for gcodeObject for backwards compatibility
@@ -103,9 +104,14 @@ function convertParsedDataToObject(parsedData, generateGeo) {
         result.userData.bbox.min.z = 0;
         result.userData.bbox.max.z = 0;
       }
+      if (result.userData.bbox.min.a == undefined || result.userData.bbox.min.a > result.userData.bbox.max.a) {
+        result.userData.bbox.min.a = 0;
+        result.userData.bbox.max.a = 0;
+      }
       result.userData.totalTime = parsedData.totalTime;
       result.userData.preciseEstimate = parsedData.preciseEstimate;
       result.userData.toolRanges = parsedData.toolRanges;
+      result.userData.flags = parsedData.flags;
       return result;
     } catch (ex) {
       parsedData.error = ex.toString();
@@ -146,11 +152,15 @@ function parseGcodeInWebWorker(gcode) {
       } else {
         $('#progressbar').data('progress').val(e.data.progress);
       }
+      if (gcodeWorkerCallback) {
+        gcodeWorkerCallback({progress:e.data.progress});
+      }
     } else {
       gcodeWorker.terminate();
       gcodeWorker = undefined;
       gcodeObject = convertParsedDataToObject(e.data, generateGeo);
       object = gcodeObject;
+      gcodeObject.userData.gcode = gcode;
       if (!viewSettings.toolpath) {
         viewSettings.toolpath = true; // // force-show on load
         $('#viewToolpathSetting:checkbox').prop('checked', true);
@@ -180,12 +190,18 @@ function parseGcodeInWebWorker(gcode) {
         }
         $('.3dviewicon').removeClass('fa-pulse');
         $('.3dviewlabel').html(' 3D View');
+        if (gcodeWorkerCallback) {
+          gcodeWorkerCallback({success:true});
+        }
       } else {
         // Didn't get an Object
         activateContentTab('consoletab');
         $('#timeRemaining').html("");
         $('.3dviewicon').removeClass('fa-pulse');
         $('.3dviewlabel').html(' 3D View');
+        if (gcodeWorkerCallback) {
+          gcodeWorkerCallback({success:false});
+        }
       }
     }
 
@@ -286,7 +302,7 @@ function sim(fromLine, paused) {
     return;
   }
 
-  if (typeof(gcodeObject) == 'undefined' || gcodeObject.userData.pointCount == 0) {
+  if (typeof(gcodeObject) == 'undefined' || !gcodeObject || gcodeObject.userData.pointCount == 0) {
     const message = `No Gcode in Preview yet: Please load G-code from the Open G-code button first before running simulation`
     Metro.toast.create(message, null, 3000, 'bg-red');
     simstop();

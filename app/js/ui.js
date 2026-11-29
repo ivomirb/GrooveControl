@@ -155,7 +155,7 @@ function setControlBar(val, status) {
     $('#toolBtn3').toggle(activeJob).attr('disabled', val != 4 || status.machine.overrides.realSpindle == 0);
 
     // Hide the Run button if running or paused. Enable if the door is closed and there is a job to run
-    $('#runBtn').toggle(val != 3 && val != 4).attr('disabled', doorOpen || !hasJob || val == 5);
+    $('#runBtn').toggle(val != 3 && val != 4).attr('disabled', doorOpen || !hasJob || jobStarting || val == 5);
 
     // Show the Resume button only if paused. Enable if the door is closed
     $('#resumeBtn').toggle(val == 4).attr('disabled', doorOpen);

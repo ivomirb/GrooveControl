@@ -44,6 +44,7 @@ self.onmessage = function(e) {
       preciseEstimate: e.data.generateGeo && !!e.data.machineParams,
       boundingBox: object.boundingBox,
       toolRanges: object.toolRanges,
+      flags: object.flags,
       gArray: gArray,
       srcArray: srcArray,
       offsetArray: offsetArray,
@@ -108,6 +109,14 @@ const gcodeHandlers = {
     args.g = 3;
     parser.handleArcCommand(args);
     return true;
+  },
+
+  G28: function(parser, args) {
+    parser.flags.g28 = true;
+  },
+
+  G30: function(parser, args) {
+    parser.flags.g30 = true;
   },
 
   // G73: drill cycle
@@ -184,7 +193,7 @@ const gcodeModalHandlers = {
   },
 
   // G53 - G59: change coordinate system (the commands are accepted, but don't do anything since we don't know anything about WCOs)
-  G53: function() {},
+  G53: function() { parser.flags.g53 = true; },
   G54: function() {},
   G55: function() {},
   G56: function() {},
@@ -257,6 +266,7 @@ constructor(handlers, modalHandlers, generateGeo, machineParams) {
   this.maxY = undefined;
   this.minZ = undefined;
   this.maxZ = undefined;
+  this.flags = {g28: false, g30: false, g53: false};
 
   if (machineParams) {
     machineParams.xMaxFeed /= 60;
@@ -754,6 +764,11 @@ parseGcode(gcode) {
     }
   }
 
+  this.flags.x = this.firstX != undefined;
+  this.flags.y = this.firstY != undefined;
+  this.flags.z = this.firstZ != undefined;
+  this.flags.a = false;
+
   if (this.machineParams) {
     this.recalcTotalTime();
   }
@@ -916,6 +931,7 @@ function createObjectFromGCode(gcode, generateGeo, machineParams) {
       maxZ: parser.maxZ,
     },
     toolRanges: parser.toolRanges,
+    flags: parser.flags,
   }
 
   return data;

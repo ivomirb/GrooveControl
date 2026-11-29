@@ -55,9 +55,9 @@ function showJobLog() {
     });
     template += `<tr>`
     if (pastJobs[i].completed) {
-      template += `<td class="pt-1 mt-0 pb-0 pt-0"><i class="fas fa-check fg-darkGreen"></td>`
+      template += `<td class="pt-1 mt-0 pb-0 pt-0"><i class="fas fa-check fg-darkGreen"/></td>`
     } else {
-      template += `<td class="pt-1 mt-0 pb-0 pt-0"><i class="fas fa-times fg-darkRed"></td>`
+      template += `<td class="pt-1 mt-0 pb-0 pt-0"><i class="fas fa-times fg-darkRed"/></td>`
     }
     template += `<td class="pt-1 mt-0 pb-0 pt-0">` + date + ", " + time + `</td>`
     template += `<td class="pt-1 mt-0 pb-0 pt-0"><div style="max-width: 160px !important; word-wrap: break-word;">` + escapeHTML(pastJobs[i].filename) + `</div></td>`

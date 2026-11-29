@@ -10,6 +10,7 @@ var useEditor = true; // if false, currentGcode is used instead of the contents 
 var isJogWidget = false;
 var lastJobStartTime = false;
 var syncEditorLineFlag = true;
+var jobStarting = false;
 
 // Disable global Right-click menu, so we can implement UI right click menus
 document.addEventListener('contextmenu', function(e) {
@@ -104,6 +105,7 @@ $(document).ready(function() {
       editor.session.setValue('; No G-code yet - please Load a G-code file from the Open G-code button');
       editor.setShowPrintMargin(false);
       $('#editor').addClass('editorEnabled');
+      $('#previewGcode').toggle(webgl && !disable3Dgcodepreview);
 
       // The editor doesn't update when its text changes, unless it is visible.
       // The observer forces an update when the editor becomes visible.
@@ -147,7 +149,7 @@ function toggleSyncLine() {
 }
 
 function syncEditorLine(line) { // line is 1-based
-  if (editor && syncEditorLineFlag) {
+  if (editor && useEditor && syncEditorLineFlag) {
     editor.gotoLine(line);
   }
 }
@@ -228,9 +230,220 @@ function onFirstStatus(status) {
 function runJobFile() {
   simstop();
   const gcode = useEditor ? editor.getValue() : currentGcode;
-  if (!jobNeedsHoming(gcode)) {
-    runJobFileInternal(gcode);
+  if (!gcodeWorker && gcodeObject && gcodeObject.userData.gcode != gcode) {
+    parseGcodeInWebWorker(gcode);
   }
+  jobStarting = true;
+  $('#runBtn').attr('disabled', true);
+  finishProcessingGcode(gcode)
+    .then(jobNeedsHoming)
+    .then(jobExceedsLimits)
+    .then(runJobFileInternal)
+    .catch(() => jobStarting = false);
+}
+
+function finishProcessingGcode(gcode) {
+  return new Promise(function(resolve, reject) {
+    if (!gcodeWorker) {
+      resolve(gcode);
+      return;
+    } else if (gcodeWorkerCallback) {
+      reject("gcodeWorkerCallback already active");
+      return;
+    } else {
+      let dialog;
+      let dialogTime = new Date().getTime();
+      gcodeWorkerCallback = function(data) {
+        if (data.success === true) {
+          gcodeWorkerCallback = undefined;
+          if (dialog) {
+            setTimeout(function() {
+              Metro.dialog.close(dialog);
+              resolve(gcode);
+            }, Math.max(dialogTime + 1000 - new Date().getTime(), 0)); // delay closing the dialog to avoid flickering
+          }
+          return;
+        }
+        if (data.success === false) {
+          gcodeWorkerCallback = undefined;
+          if (dialog) {
+            setTimeout(function() {
+              Metro.dialog.close(dialog);
+              reject("load failed");
+            }, Math.max(dialogTime + 1000 - new Date().getTime(), 0)); // delay closing the dialog to avoid flickering
+          }
+          return;
+        }
+        if (dialog) {
+          $('#gcodeProgress').data('progress').val(data.progress);
+        }
+      }
+
+      setTimeout(function() {
+        if (!gcodeWorkerCallback) return;
+        dialog = Metro.dialog.create({
+          title: "Preparing Job",
+          content: `<div class="dialog-content">
+  Please wait while the G-code is being processed...
+  <div id="gcodeProgress" data-role="progress" data-value="0"></div>
+  <span id="downloadErrorMsg"></span>
+</div>`,
+          width: 500,
+          clsDialog: 'dark',
+          actions: [{
+              caption: "Abort",
+              cls: "js-dialog-close warning",
+              onclick: function() {
+                gcodeWorkerCallback = undefined;
+                reject("job aborted");
+              }
+            }
+          ]
+        });
+      }, 1000); // delay opening the dialog to avoid flickering
+    }
+  });
+}
+
+function jobNeedsHoming(gcode) {
+  return new Promise(function(resolve, reject) {
+    if ((laststatus && laststatus.machine.modals.homedRecently) || disabledWarnings.jobNeedsHoming) {
+      resolve(gcode);
+      return;
+    }
+    if (!gcodeObject) {
+      reject("gcodeObject is not set");
+      return;
+    }
+
+    let command;
+    if (gcodeObject.userData.flags.g28) {
+      command = "G28";
+    } else if (gcodeObject.userData.flags.g30) {
+      command = "G30";
+    } else if (gcodeObject.userData.flags.g53) {
+      command = "G53";
+    } else {
+      resolve(gcode);
+      return;
+    }
+
+    Metro.dialog.create({
+      clsDialog: 'dark',
+      title: "<i class='fas fa-exclamation-triangle'></i> Job uses Machine Coordinates",
+      content: `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run contains a ` + command + ` command, which uses machine coordinates and requires homing.<br><br>` +
+        `The homing state of the machine cannot be determined at the moment.<br>` +
+        `Please make sure to home the machine to establish the Machine Coordinate (G53) System and prevent crashes.<br><br>` +
+        `<input id="disableJobHomeCheck" type="checkbox" data-role="checkbox" data-style="2" data-caption="Don't show this again"/>`,
+      actions: [{
+        caption: "Run Job Anyway",
+        cls: "js-dialog-close warning",
+        onclick: function() {
+          if ($('#disableJobHomeCheck').prop('checked')) {
+            disableWarning("jobNeedsHoming");
+          }
+          resolve(gcode);
+          return;
+        }
+      },
+      {
+        caption: "Abort",
+        cls: "js-dialog-close",
+        onclick: function() {
+          if ($('#disableJobHomeCheck').prop('checked')) {
+            disableWarning("jobNeedsHoming");
+          }
+          reject("job aborted");
+          return;
+        }
+      }]
+    });
+  });
+}
+
+function jobExceedsLimits(gcode) {
+  return new Promise(function(resolve, reject) {
+    if (!laststatus || !laststatus.machine.modals.homedRecently || disabledWarnings.jobExceedsLimits) {
+      resolve(gcode);
+      return;
+    }
+    if (!gcodeObject) {
+      reject("gcodeObject is not set");
+      return;
+    }
+
+    const limits = computeMachineLimits(0);
+    const offset = laststatus.machine.position.offset;
+    const bbox = gcodeObject.userData.bbox;
+
+    const minX = bbox.min.x + offset.x;
+    const maxX = bbox.max.x + offset.x;
+    const validX = minX >= limits.minX && maxX <= limits.maxX;
+
+    const minY = bbox.min.y + offset.y;
+    const maxY = bbox.max.y + offset.y;
+    const validY = minY >= limits.minY && maxY <= limits.maxY;
+
+    const minZ = bbox.min.z + offset.z;
+    const maxZ = bbox.max.z + offset.z;
+    const validZ = minZ >= limits.minZ && maxZ <= limits.maxZ;
+
+    const minA = bbox.min.a + offset.a;
+    const maxA = bbox.max.a + offset.a;
+    const validA = !gcodeObject.userData.flags.a || (minA >= limits.minA && maxA <= limits.maxA);
+
+    if (validX && validY && validZ && validA) {
+      resolve(gcode);
+      return;
+    }
+
+    let content = `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run may exceed the machine limits.<br><br>`;
+
+    content += `<span class="fg-red" style="font-weight:900;padding-right:5px;">X:</span> Job range [` + minX.toFixed(2) + `, ` + maxX.toFixed(2) + `], Machine limits [` + limits.minX.toFixed(2) + `, ` + limits.maxX.toFixed(2) + `] <span style="padding-left:10px">`;
+    content += (validX ? `<i class="fas fa-check fg-darkGreen"/>` : `<i class="fas fa-times fg-darkRed"/>`) + `</span><br>`;
+
+    content += `<span class="fg-green" style="font-weight:900;padding-right:5px;">Y:</span> Job range [` + minY.toFixed(2) + `, ` + maxY.toFixed(2) + `], Machine limits [` + limits.minY.toFixed(2) + `, ` + limits.maxY.toFixed(2) + `] <span style="padding-left:10px">`;
+    content += (validY ? `<i class="fas fa-check fg-darkGreen"/>` : `<i class="fas fa-times fg-darkRed"/>`) + `</span><br>`;
+
+    content += `<span class="fg-blue" style="font-weight:900;padding-right:5px;">Z:</span> Job range [` + minZ.toFixed(2) + `, ` + maxZ.toFixed(2) + `], Machine limits [` + limits.minZ.toFixed(2) + `, ` + limits.maxZ.toFixed(2) + `] <span style="padding-left:10px">`;
+    content += (validZ ? `<i class="fas fa-check fg-darkGreen"/>` : `<i class="fas fa-times fg-darkRed"/>`) + `</span><br>`;
+
+    if (gcodeObject.userData.flags.a) {
+      content += `<span class="fg-orange" style="font-weight:900;padding-right:5px;">A:</span> Job range [` + minA.toFixed(2) + `, ` + maxA.toFixed(2) + `], Machine limits [` + limits.minA.toFixed(2) +  `,` + limits.maxA.toFixed(2) + `] <span style="padding-left:10px">`;
+      content += (validA ? `<i class="fas fa-check fg-darkGreen"/>` : `<i class="fas fa-times fg-darkRed"/>`) + `</span><br>`;
+    }
+
+    content += `<br><input id="disableJobHomeCheck" type="checkbox" data-role="checkbox" data-style="2" data-caption="Don't show this again"/>`;
+
+    Metro.dialog.create({
+      clsDialog: 'dark',
+      title: "<i class='fas fa-exclamation-triangle'></i> Job exceeds machine limits",
+      content: content,
+      width: 600,
+      actions: [{
+        caption: "Run Job Anyway",
+        cls: "js-dialog-close warning",
+        onclick: function() {
+          if ($('#disableJobHomeCheck').prop('checked')) {
+            disableWarning("jobExceedsLimits");
+          }
+          resolve(gcode);
+          return;
+        }
+      },
+      {
+        caption: "Abort",
+        cls: "js-dialog-close",
+        onclick: function() {
+          if ($('#disableJobHomeCheck').prop('checked')) {
+            disableWarning("jobExceedsLimits");
+          }
+          reject("job aborted");
+          return;
+        }
+      }]
+    });
+  });
 }
 
 function runJobFileInternal(gcode) {
@@ -253,53 +466,8 @@ function runJobFileInternal(gcode) {
   }
 
   lastJobStartTime = new Date().getTime();
-}
 
-function jobNeedsHoming(gcode) {
-  if (laststatus && laststatus.machine.modals.homedRecently || disabledWarnings.jobNeedsHoming) {
-    return false;
-  }
-
-  let command;
-  if (gcode.indexOf("G28") >= 0 || editor.getValue().indexOf("g28") >= 0) {
-    command = "G28";
-  } else if (gcode.indexOf("G30") >= 0 || editor.getValue().indexOf("g30") >= 0) {
-    command = "G30";
-  } else if (gcode.indexOf("G53") >= 0 || editor.getValue().indexOf("g53") >= 0) {
-    command = "G53";
-  } else {
-    return false;
-  }
-
-  Metro.dialog.create({
-    clsDialog: 'dark',
-    title: "<i class='fas fa-exclamation-triangle'></i> Job uses Machine Coordinates",
-    content: `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run contains a ` + command + ` command, which uses machine coordinates and requires homing.<br><br>` +
-`The homing state of the machine cannot be determined at the moment.<br>` +
-`Please make sure to home the machine to establish the Machine Coordinate (G53) System and prevent crashes.<br><br>` +
-`<input id="disableJobHomeCheck" type="checkbox" data-role="checkbox" data-style="2" data-caption="Don't show this again"/>`,
-    actions: [{
-      caption: "Run Job Anyway",
-      cls: "js-dialog-close warning",
-      onclick: function() {
-        if ($('#disableJobHomeCheck').prop('checked')) {
-          disableWarning("jobNeedsHoming");
-        }
-        runJobFileInternal(gcode);
-      }
-    },
-    {
-      caption: "Abort",
-      cls: "js-dialog-close",
-      onclick: function() {
-        if ($('#disableJobHomeCheck').prop('checked')) {
-          disableWarning("jobNeedsHoming");
-        }
-      }
-    }]
-  });
-
-  return true;
+  setTimeout(() => jobStarting = false, 2000);
 }
 
 function loadJobFile() {
@@ -387,8 +555,9 @@ function saveGcode() {
 function clearGcode() {
   editor.execCommand('selectall');
   editor.execCommand('del');
+  currentGcode = "";
   parseGcodeInWebWorker("");
-  loadedFileName = '';
+  loadedFileName = "";
   useEditor = true;
   enableViaClass('.editorEnabled', true);
   setWindowTitle();
