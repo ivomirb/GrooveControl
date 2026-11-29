@@ -1083,6 +1083,7 @@ const modalCommands = [
   'G90', 'G91', 'G91.1', 'G93', 'G94', 'G20', 'G21', 'G40', 'G43.1', 'G49',
   'M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M7', 'M8', 'M9', 'M30',
   'M00', 'M01', 'M02', 'M03', 'M04', 'M05', 'M07', 'M08', 'M09'];
+const modalCommandsRegExp = new RegExp(modalCommands.join("|"));
 
 // Returns true if a modal command was found
 function addQToEnd(gcode) {
@@ -1095,7 +1096,7 @@ function addQToEnd(gcode) {
   else if (testGcode == "$CD") {
     fluidncConfig = ""; // empty string
   }
-  else if (!testGcode.startsWith("$J=") && modalCommands.includes(testGcode)) {
+  else if (!testGcode.startsWith("$J=") && modalCommandsRegExp.test(testGcode)) {
     gcodeQueue.push("$G");
     return true;
   }
