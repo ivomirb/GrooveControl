@@ -101,7 +101,7 @@ function httpServerError(error) {
   console.error(error.message);
   const nextWebPort = config.nextWebPort();
   if (typeof nextWebPort == "number") {
-    httpServer.listen(nextWebPort);
+    httpServer.listen(nextWebPort, '0.0.0.0');
   }
 }
 
