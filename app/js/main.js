@@ -263,8 +263,6 @@ function finishProcessingGcode(gcode) {
             }, Math.max(dialogTime + 1000 - new Date().getTime(), 0)); // delay closing the dialog to avoid flickering
           } else {
             resolve(gcode);
-          } else {
-            resolve(gcode);
           }
           return;
         }
