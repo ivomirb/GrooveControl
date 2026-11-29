@@ -27,6 +27,9 @@ var grblPort = null;
 var oldIpList;
 var portOpenHandlers = [];
 var portCloseHandlers = [];
+var findPortsActive = false;
+var findPortsInterval = undefined;
+var findPortsCallback = undefined;
 
 
 function friendlyPortName(port) {
@@ -88,13 +91,22 @@ function friendlyPortName(port) {
 }
 
 async function findPorts() {
-  const ports = await SerialPort.list()
+  if (findPortsActive) return;
+  findPortsActive = true;
+
+  const ports = await SerialPort.list();
   status.comms.interfaces.ports = [];
   for (const port of ports) {
     if (port.productId || port.vendorId) {
       port.note = friendlyPortName(port);
       status.comms.interfaces.ports.push(port);
     }
+  }
+
+  findPortsActive = false;
+  if (findPortsCallback) {
+    findPortsCallback();
+    findPortsCallback = undefined;
   }
 }
 
@@ -203,12 +215,8 @@ function addPortCloseHandler(handler) {
   portCloseHandlers.push(handler);
 }
 
-// LAN Scanner for BlackBox X32, Interface, SwitchBlox etc //
+// LAN Scanner
 function scanForTelnetDevices(range) {
-  //var localNetwork = ip.address().split('.');
-  //var network = localNetwork[0] + '.' + localNetwork[1] + '.' + localNetwork[2];
-  //var range = network + ".1-" + network + ".254"
-
   let networkDevices = []
   oldIpList = status.comms.interfaces.networkDevices;
   const telnetScanOptions = {
@@ -300,11 +308,25 @@ function onConnection(socket) {
   socket.on('connectTo', connectTo);
 }
 
+function stopFindPorts(callback) {
+  if (findPortsInterval) {
+    clearInterval(findPortsInterval);
+    findPortsInterval = undefined;
+  }
+  if (callback) {
+    if (findPortsActive) {
+      findPortsCallback = callback;
+    } else {
+      callback();
+    }
+  }
+}
+
 function initGrblPort() {
   addConnectionHandler(onConnection);
 
   findPorts();
-  setInterval(function() {
+  findPortsInterval = setInterval(function() {
     if (status.comms.connectionStatus == 0) {
       findPorts();
     }
@@ -315,5 +337,6 @@ export {
   closePort,
   addPortOpenHandler,
   addPortCloseHandler,
+  stopFindPorts,
   initGrblPort,
 };

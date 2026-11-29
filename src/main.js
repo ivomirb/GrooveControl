@@ -51,6 +51,7 @@ import {
 
 import {
   addPortCloseHandler,
+  stopFindPorts,
   initGrblPort
 } from './grblPort.js';
 
@@ -171,13 +172,14 @@ function exitApp() {
     appIcon.destroy();
   }
   if (status.comms.connectionStatus == 0) {
-    exitAppNow();
+    stopFindPorts(exitAppNow);
   } else {
-    // try to stop gracefully for 2 seconds, then force exit
+    stopFindPorts();
     addPortCloseHandler(exitAppNow);
     stopAndClosePort();
-    setTimeout(exitAppNow, 2000);
   }
+  // try to stop gracefully for 2 seconds, then force exit
+  setTimeout(exitAppNow, 2000);
 }
 
 function exitAppHandler(event) {
