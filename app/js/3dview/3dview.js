@@ -20,6 +20,8 @@ var SIM_DISPLAY_TYPE = 1;
 
 var TOOL_SPIN_RATE = 2; // 2 radians per second
 
+var MIN_ROT_SEGMENT_LENGTH = 10; // 10mm
+
 function convertParsedDataToObject(parsedData, generateGeo) {
   if (!parsedData.error) {
     try {
@@ -29,6 +31,7 @@ function convertParsedDataToObject(parsedData, generateGeo) {
         const xArray = parsedData.xArray;
         const yArray = parsedData.yArray;
         const zArray = parsedData.zArray;
+        const aArray = parsedData.aArray;
 
         const geometry = new THREE.BufferGeometry();
 
@@ -46,6 +49,7 @@ function convertParsedDataToObject(parsedData, generateGeo) {
         let xLast = undefined;
         let yLast = undefined;
         let zLast = undefined;
+        let aLast = undefined;
         for (let i = 0; i < parsedData.pointCount; i++) {
           const g = gArray[i];
           const x = xArray[i];
@@ -56,15 +60,43 @@ function convertParsedDataToObject(parsedData, generateGeo) {
 
           if (gLast != undefined && gLast != g) {
             // if switching colors, repeat the last point with the new color
+            const idx = positions.length - 3;
+            positions.push(positions[idx], positions[idx + 1], positions[idx + 2]);
             colors.push(color.R, color.G, color.B);
-            positions.push(xLast, yLast, zLast);
           }
-          positions.push(x, y, z);
-          colors.push(color.R, color.G, color.B);
+
+          if (parsedData.flags.a) {
+            const a = aArray[i] * Math.PI / 180;
+            if (gLast != undefined) {
+              const r = Math.sqrt(Math.max(yLast*yLast + zLast*zLast, y*y + z*z));
+              const dx = x - xLast;
+              const dy = y - yLast;
+              const dz = z - zLast;
+              const da = a - aLast;
+              const segCount = Math.max(1, Math.ceil(Math.abs(da) * Math.max(2, r / MIN_ROT_SEGMENT_LENGTH)));
+              for (let j = 1; j <= segCount; j++) {
+                const t = j / segCount; // (0..1)
+                const x1 = xLast + dx * t;
+                const y1 = yLast + dy * t;
+                const z1 = zLast + dz * t;
+                const a1 = aLast + da * t;
+                const s = Math.sin(a1);
+                const c = Math.cos(a1);
+                const y2 = y1 * c + z1 * s;
+                const z2 = z1 * c - y1 * s;
+                positions.push(x1, y2, z2);
+                colors.push(color.R, color.G, color.B);
+              }
+            }
+            aLast = a;
+            xLast = x;
+            yLast = y;
+            zLast = z;
+          } else {
+            positions.push(x, y, z);
+            colors.push(color.R, color.G, color.B);
+          }
           gLast = g;
-          xLast = x;
-          yLast = y;
-          zLast = z;
         }
 
         geometry.addAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -83,6 +115,7 @@ function convertParsedDataToObject(parsedData, generateGeo) {
         line.userData.xArray = parsedData.xArray;
         line.userData.yArray = parsedData.yArray;
         line.userData.zArray = parsedData.zArray;
+        line.userData.aArray = parsedData.aArray;
         line.name = 'gcodeobject';
         result = line;
       } else {
@@ -277,10 +310,12 @@ function resetConePosition() {
   const posx = gcodeObject.userData.xArray[idx];
   const posy = gcodeObject.userData.yArray[idx];
   const posz = gcodeObject.userData.zArray[idx];
+  const posa = gcodeObject.userData.aArray ? gcodeObject.userData.aArray[idx] : 0;
 
   cone.position.x = posx;
   cone.position.y = posy;
   cone.position.z = posz;
+  cone.position.a = posa;
 }
 
 function setSimIdx(idx) {
@@ -404,6 +439,7 @@ function runSim() {
   const posx = gcodeObject.userData.xArray[simIdx];
   const posy = gcodeObject.userData.yArray[simIdx];
   const posz = gcodeObject.userData.zArray[simIdx];
+  const posa = gcodeObject.userData.aArray ? gcodeObject.userData.aArray[simIdx] : 0;
 
   if (simTween)
     simTween.kill();
@@ -416,6 +452,7 @@ function runSim() {
     x: posx,
     y: posy,
     z: posz,
+    a: posa,
     onComplete: function() {
       simTween = false;
       if (simRunning) {
@@ -625,11 +662,14 @@ function simAnimate() {
     let posx = cone.position.x;
     let posy = cone.position.y;
     let posz = cone.position.z;
+    let posa = cone.position.a;
     if (unit == "in") {
       posx /= 25.4;
       posy /= 25.4;
       posz /= 25.4;
     }
+
+    gcodeObject.rotation.x = posa * Math.PI / 180;
 
     if (SIM_DISPLAY_TYPE == 0) {
       const conepos = toScreenPosition(cone, camera)
@@ -651,7 +691,11 @@ function simAnimate() {
       }
 
       $('#conetext').css('left', conepos.x + 'px').css('top', conepos.y - 20 + 'px');
-      $('#gcodesent').html("X:" + posx.toFixed(2) + "&nbsp;&nbsp;&nbsp;Y:" + posy.toFixed(2) + "&nbsp;&nbsp;&nbsp;Z:" + posz.toFixed(2));
+      let coords = "X:" + posx.toFixed(2) + "&nbsp;&nbsp;&nbsp;Y:" + posy.toFixed(2) + "&nbsp;&nbsp;&nbsp;Z:" + posz.toFixed(2);
+      if (gcodeObject.userData.flags.a) {
+        coords += "&nbsp;&nbsp;&nbsp;A:" + posa.toFixed(2);
+      }
+      $('#gcodesent').html(coords);
     } else {
       let html;
       if (simIdx >= 0 && simIdx < gcodeObject.userData.pointCount) {
@@ -660,7 +704,11 @@ function simAnimate() {
       } else {
         html = "&lt;END&gt;";
       }
-      $('#simText > span').html(html + "<br>X:" + posx.toFixed(2) + "&nbsp;&nbsp;&nbsp;Y:" + posy.toFixed(2) + "&nbsp;&nbsp;&nbsp;Z:" + posz.toFixed(2));
+      html += "<br>X:" + posx.toFixed(2) + "&nbsp;&nbsp;&nbsp;Y:" + posy.toFixed(2) + "&nbsp;&nbsp;&nbsp;Z:" + posz.toFixed(2);
+      if (gcodeObject.userData.flags.a) {
+        html += "&nbsp;&nbsp;&nbsp;A:" + posa.toFixed(2);
+      }
+      $('#simText > span').html(html);
     }
     if (!simPaused)
       simUpdateProgress();
@@ -676,7 +724,6 @@ function simAnimate() {
         }
       }
     }
-
   } else if (!simRunning && cone && laststatus && laststatus.machine.overrides.realSpindle != 0) {
     if (laststatus.machine.modals.spindlestate == "M3") {
       spin = 1;
@@ -692,6 +739,10 @@ function simAnimate() {
     } else if (spin > 0 && cone.rotation.z < 0) {
       cone.rotation.z += 2*Math.PI;
     }
+  }
+
+  if (gcodeObject && gcodeObject.userData.flags.a && !simRunning) {
+    gcodeObject.rotation.x = laststatus.machine.position.work.a * Math.PI / 180;
   }
 }
 

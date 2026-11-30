@@ -473,10 +473,12 @@ function onStatus(status) {
       cone.position.x = status.machine.position.work.x;
       cone.position.y = status.machine.position.work.y;
       cone.position.z = status.machine.position.work.z;
+      cone.position.a = status.machine.position.work.a;
     } else {
       cone.position.x = status.machine.position.display.x;
       cone.position.y = status.machine.position.display.y;
       cone.position.z = status.machine.position.display.z;
+      cone.position.a = status.machine.position.display.a;
     }
   }
 
