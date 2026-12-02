@@ -204,7 +204,7 @@ function handleButtonPress(button) {
   }
 }
 
-function handleButtonHold(button) {
+function handleButtonHold(gamepad, button) {
   const dlgVisible = $('.dialog').filter((i, dlg) => { return $(dlg).css('visibility') == 'visible'}).length > 0;
 
   for (const action of inputActions) {
@@ -214,6 +214,7 @@ function handleButtonHold(button) {
           gamepadUpAction.keyup();
           gamepadUpAction = undefined;
         }
+        gamepad.vibrationActuator.playEffect("dual-rumble", {startDelay: 0, duration: 70, strongMagnitude: 0, weakMagnitude: 0.5});
         action.keydown(true);
         if (action.keyup) {
           gamepadUpAction = action;
@@ -226,6 +227,7 @@ function handleButtonHold(button) {
   if (!dlgVisible) {
     for (let macroIdx = 0; macroIdx < buttonsarray.length; macroIdx++) {
       if (buttonsarray[macroIdx].shortcut == button && buttonsarray[macroIdx].hold) {
+        gamepad.vibrationActuator.playEffect("dual-rumble", {startDelay: 0, duration: 70, strongMagnitude: 0, weakMagnitude: 0.5});
         runMacro(macroIdx);
         return;
       }
@@ -282,7 +284,7 @@ function updateGamepad() {
           gamepadButtonStart[i] = now;
         } else if (button.pressed) {
           if (gamepadButtonStart[i] != undefined && gamepadButtonStart[i] + BUTTON_HOLD_TIME <= now) {
-            handleButtonHold(name);
+            handleButtonHold(gamepad, name);
             delete gamepadButtonStart[i];
           }
         } else {
