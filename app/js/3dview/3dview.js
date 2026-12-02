@@ -691,7 +691,7 @@ function simUpdateProgress() {
         progress = gcodeObject.userData.startArray[simIdx];
         if (simTween)
           progress += gcodeObject.userData.durationArray[simIdx] * simTween.progress();
-        progress *= 100 / gcodeObject.userData.totalTime;
+        progress = Math.floor(progress * 100 / gcodeObject.userData.totalTime);
       }
     }
 
