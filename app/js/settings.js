@@ -237,7 +237,7 @@ More button sets can be added in future versions as needed."></span>
 
   <div class="mt-1 border-top bd-dialog"></div>
   <span id="gamepadAssignmentPrompt" style="font-size:14px;">Click below to assign a gamepad button to each action.</span>
-  <div class="p-0 mt-2" style="overflow-y:auto; height:430px;">
+  <div class="p-0 mt-2" style="overflow-y:auto; overflow-x:clip; height:430px;">
     <form id="gamepadAssignmentForm" style="padding:2px 0px;">
     </form>
   </div>

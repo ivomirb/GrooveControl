@@ -1475,7 +1475,7 @@ function clearAlarm(data) {
       case 1:
         debug_log('Clearing Lockout');
         addQRealtime('$X\n');
-        sentBuffer.unshift("$X"); // hack: $X is not an immediate command and will generate "ok" response. add to sentBuffer to avoid desync of the queue
+        sentBuffer.push("$X"); // hack: $X is not an immediate command and will generate "ok" response. add to sentBuffer to avoid desync of the queue
         debug_log('Resuming Queue Lockout');
         serverEmitOutput({
           command: 'clear alarm',

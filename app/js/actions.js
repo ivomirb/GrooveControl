@@ -200,6 +200,7 @@ const inputActions = [
     friendlyName: "Run/Pause",
     label: `<i class="fas fa-play fg-openbuilds fa-fw"></i> Run / <i class="fas fa-pause fg-openbuilds fa-fw"></i> Pause`,
     defaultKey: "space",
+    hold: true,
     keydown: () => {
       if (laststatus && laststatus.comms.connectionStatus == 2) {
         const hasJob = (useEditor && editor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
@@ -243,6 +244,7 @@ const inputActions = [
     label: `<i class="far fa-square fg-openbuilds fa-fw"></i> Check Size`,
     defaultKey: "",
     keydown: reloadJobFile,
+    hold: true,
   },
 
   { // Home All
@@ -251,17 +253,19 @@ const inputActions = [
     label: `<i class="fas fa-home fg-openbuilds fa-fw"></i> Home`,
     defaultKey: "home",
     keydown: smartHome,
+    hold: true,
   },
 
   { // Set zero XYZ
     name: "setzeroxyz",
-    friendlyName: "Setzero XYZ",
+    friendlyName: "Set XYZ Zero",
     label: `<i class="fas fa-crosshairs fg-openbuilds fa-fw"></i> Setzero XYZ`,
     defaultKey: "insert",
     keydown: () => {
       captureWcsHistory('Before <b>Set Zero XYZ</b>');
       sendGcode('G10 P0 L20 X0 Y0 Z0');
     },
+    hold: true,
   },
 
   { // Go to zero XYZ
@@ -275,6 +279,7 @@ const inputActions = [
       sendGcode('G0 X0 Y0');
       sendGcode('G0 Z0');
     },
+    hold: true,
   },
 
   { // Increase Feedrate Override
