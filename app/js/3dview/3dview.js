@@ -3,6 +3,7 @@
 var simIdx, timefactor = 1,
   simRunning = false, simPaused = false,
   suppressProgress = false, simDragPaused = false;
+var simSliderValue = undefined;
 
 var gcodeWorker;
 var gcodeWorkerCallback;
@@ -309,6 +310,7 @@ function sim(fromLine, paused) {
    return;
   }
 
+  simSliderValue = undefined;
   setSimIdx(fromLine);
   if (SIM_DISPLAY_TYPE == 1) {
     $('#simText').show();
@@ -483,7 +485,8 @@ function simStepBack() {
 }
 
 function simSetProgress(progress) {
-  if (gcodeObject && simRunning && !suppressProgress) {
+  if (gcodeObject && simRunning && !suppressProgress && progress != simSliderValue) {
+    simSliderValue = progress;
     let newIdx = undefined;
     let partial = 0;
     if (progress == 100) {
@@ -537,6 +540,7 @@ function simUpdateProgress() {
 
     suppressProgress = true;
     $('#simProgress').data('slider').val(progress);
+    simSliderValue = progress;
     suppressProgress = false;
   }
 }
