@@ -9,9 +9,6 @@ var disableZDist100 = false;
 var disableZCont = false;
 var viewerOrbitButton = "left";
 
-const disable3Drealtimepos = false; // always false, keep for now, may delete later
-const disable3Dcontrols = false; // always false, keep for now, may delete later
-
 var disabledWarnings = {};
 
 function disableWarning(warning) {

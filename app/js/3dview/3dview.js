@@ -22,7 +22,9 @@ var TOOL_SPIN_RATE = 2; // 2 radians per second
 
 var MIN_ROT_SEGMENT_LENGTH = 10; // 10mm
 
-function convertParsedDataToObject(parsedData, generateGeo) {
+function generateGcodeObject(parsedData, gcode) {
+  if (!parsedData) return false;
+  const generateGeo = webgl && !disable3Dgcodepreview;
   if (!parsedData.error) {
     try {
       let result;
@@ -145,6 +147,8 @@ function convertParsedDataToObject(parsedData, generateGeo) {
       result.userData.preciseEstimate = parsedData.preciseEstimate;
       result.userData.toolRanges = parsedData.toolRanges;
       result.userData.flags = parsedData.flags;
+      result.userData.gcode = gcode;
+      result.userData.parsedData =parsedData;
       return result;
     } catch (ex) {
       parsedData.error = ex.toString();
@@ -153,6 +157,18 @@ function convertParsedDataToObject(parsedData, generateGeo) {
   printLog("<span class='fg-red'>[ g-code parser ]</span><span class='fg-darkGreen'> G-code Preview failed</span>");
   printLog("<span class='fg-red'>[ g-code parser ]</span><span class='fg-darkGreen'> " + escapeHTML(parsedData.error) + "</span>");
   return false;
+}
+
+function regenerateGcodeObject() {
+  if (gcodeObject && gcodeObject.geometry) {
+    disposeGeometryAndRemove(gcodeObject);
+
+    gcodeObject = generateGcodeObject(gcodeObject.userData.parsedData, gcodeObject.userData.gcode);
+    object = gcodeObject;
+    if (gcodeObject && gcodeObject.geometry) {
+      scene.add(gcodeObject);
+    }
+  }
 }
 
 function getGcodeLine(pointIndex) {
@@ -191,9 +207,8 @@ function parseGcodeInWebWorker(gcode) {
     } else {
       gcodeWorker.terminate();
       gcodeWorker = undefined;
-      gcodeObject = convertParsedDataToObject(e.data, generateGeo);
+      gcodeObject = generateGcodeObject(e.data, gcode);
       object = gcodeObject;
-      gcodeObject.userData.gcode = gcode;
       if (!viewSettings.toolpath) {
         viewSettings.toolpath = true; // // force-show on load
         $('#viewToolpathSetting:checkbox').prop('checked', true);
@@ -209,7 +224,6 @@ function parseGcodeInWebWorker(gcode) {
           setGridSize(bbox.min.x, bbox.max.x, bbox.min.y, bbox.max.y);
 
           activateContentTab('gcodeviewertab');
-          clearSceneFlag = true;
           resetView(gcodeObject);
         }
         const totalTime = gcodeObject.userData.totalTime;
@@ -381,7 +395,6 @@ function sim(fromLine, paused) {
   $('#simBackBtn').attr('disabled', !paused).css('pointer-events', paused ? 'auto' : 'none');
   $('#simForwardBtn').attr('disabled', !paused).css('pointer-events', paused ? 'auto' : 'none');
 
-  clearSceneFlag = true;
   simRunning = true;
   simPaused = paused;
   $('#simspeedval').text(timefactor);
@@ -640,7 +653,6 @@ function simstop() {
   $('#simText').hide();
   if (SIM_DISPLAY_TYPE == 0)
     $('#gcodesent').html("&nbsp;");
-  clearSceneFlag = true;
   if (cone) {
     cone.material.dispose();
     cone.material = new THREE.MeshPhongMaterial({

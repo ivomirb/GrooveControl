@@ -468,7 +468,7 @@ function onStatus(status) {
 
   updateDro(status);
 
-  if (webgl && !disable3Drealtimepos && !isJogWidget && !simRunning) {
+  if (webgl && !isJogWidget && !simRunning) {
     if (disableConeInterpolation) {
       cone.position.x = status.machine.position.work.x;
       cone.position.y = status.machine.position.work.y;

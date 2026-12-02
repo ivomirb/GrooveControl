@@ -105,7 +105,6 @@ const ThemeData = {
       ThemeData.init();
 
       // Update the 3D view (mostly, gcode movements will keep old colours until gcode is reloaded)
-      pauseAnimation = true;
       resetSplash();
       $('#splash').show();
       if (webgl) {
@@ -118,8 +117,7 @@ const ThemeData = {
         drawWorkspace();
       }
 
-      clearSceneFlag = true;
-      pauseAnimation = false;
+      regenerateGcodeObject();
       animateSplash();
     }
   }

@@ -15,11 +15,7 @@ var gridymin = 0;
 var gridxmax = 307;
 var gridymax = 207;
 
-var clearSceneFlag = false;
 var viewSettings = {grid: true, ruler: true, toolpath: true, tool: true, machine: true, heightmap: true};
-
-// pause Animation when we lose webgl context focus
-var pauseAnimation = false;
 
 var workspace = new THREE.Group();
 workspace.name = "Workspace"
@@ -146,27 +142,25 @@ function drawWorkspace() {
     workspace.add(sky);
   }
 
-  if (!disable3Drealtimepos) {
-    const coneGeo = new THREE.CylinderGeometry(0, 5, 40, CONE_FACE_COUNT, 1, false)
-    coneGeo.rotateX(-Math.PI / 2);
-    coneGeo.translate(0, 0, 20);
+  const coneGeo = new THREE.CylinderGeometry(0, 5, 40, CONE_FACE_COUNT, 1, false)
+  coneGeo.rotateX(-Math.PI / 2);
+  coneGeo.translate(0, 0, 20);
 
-    cone = new THREE.Mesh(coneGeo, new THREE.MeshPhongMaterial({
-      color: Theme.CONE_COLOR,
-      specular: Theme.CONE_SPECULAR,
-      shininess: 100,
-      opacity: 0.8,
-      transparent: true
-    }));
+  cone = new THREE.Mesh(coneGeo, new THREE.MeshPhongMaterial({
+    color: Theme.CONE_COLOR,
+    specular: Theme.CONE_SPECULAR,
+    shininess: 100,
+    opacity: 0.8,
+    transparent: true
+  }));
 
-    cone.position.x = 0;
-    cone.position.y = 0;
-    cone.position.z = 0;
-    cone.castShadow = false;
-    cone.visible = viewSettings.tool;
-    cone.name = "Simulation Marker"
-    workspace.add(cone)
-  }
+  cone.position.x = 0;
+  cone.position.y = 0;
+  cone.position.z = 0;
+  cone.castShadow = false;
+  cone.visible = viewSettings.tool;
+  cone.name = "Simulation Marker"
+  workspace.add(cone)
 
   gridsystem.name = "Grid System"
   workspace.add(gridsystem);
@@ -391,23 +385,21 @@ function init3D() {
     camera.aspect = sceneWidth / sceneHeight;
     camera.updateProjectionMatrix();
 
-    if (!disable3Dcontrols) {
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.target.set(0, 0, 0); // view direction perpendicular to XY-plane
-      setViewControls(viewerOrbitButton);
-      controls.enableRotate = true;
-      controls.enableZoom = true; // optional
-      controls.maxDistance = 8000; // limit max zoom out
-      controls.enableKeys = false; // Disable Keyboard on canvas
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0, 0); // view direction perpendicular to XY-plane
+    setViewControls(viewerOrbitButton);
+    controls.enableRotate = true;
+    controls.enableZoom = true; // optional
+    controls.maxDistance = 8000; // limit max zoom out
+    controls.enableKeys = false; // Disable Keyboard on canvas
 
-      // keep tracking the mouse if it leaves the viewport
-      renderer.domElement.addEventListener('pointerdown', (event) => {
-        renderer.domElement.setPointerCapture(event.pointerId);
-      });
-      renderer.domElement.addEventListener('pointerup', (event) => {
-        renderer.domElement.releasePointerCapture(event.pointerId);
-      });
-    }
+    // keep tracking the mouse if it leaves the viewport
+    renderer.domElement.addEventListener('pointerdown', (event) => {
+      renderer.domElement.setPointerCapture(event.pointerId);
+    });
+    renderer.domElement.addEventListener('pointerup', (event) => {
+      renderer.domElement.releasePointerCapture(event.pointerId);
+    });
 
     drawWorkspace();
 
@@ -440,30 +432,16 @@ function setViewControls(orbitButton) {
 }
 
 function animate() {
-  if (!pauseAnimation) {
-    camera.updateMatrixWorld();
-    simAnimate()
-    toolAnimate();
+  camera.updateMatrixWorld();
+  simAnimate()
+  toolAnimate();
 
-    if (clearSceneFlag) {
-      while (scene.children.length > 1) {
-        disposeGeometryAndRemove(scene.children[1]);
-      }
+  // Limited FPS https://stackoverflow.com/questions/11285065/limiting-framerate-in-three-js-to-increase-performance-requestanimationframe
+  setTimeout(function() {
+    requestAnimationFrame(animate);
+  }, 60);
 
-      if (gcodeObject) {
-        scene.add(gcodeObject)
-      }
-
-      clearSceneFlag = false;
-    } // end clearSceneFlag
-
-    // Limited FPS https://stackoverflow.com/questions/11285065/limiting-framerate-in-three-js-to-increase-performance-requestanimationframe
-    setTimeout(function() {
-      requestAnimationFrame(animate);
-    }, 60);
-
-    renderer.render(scene, camera);
-  }
+  renderer.render(scene, camera);
 }
 
 var previousCenter = undefined;
@@ -515,10 +493,8 @@ function viewExtents(objecttosee, force) {
     camera.rotation.set(0, 0, 0);
     camera.updateProjectionMatrix();
 
-    if (!disable3Dcontrols) {
-      controls.target = target;
-      controls.update();
-    }
+    controls.target = target;
+    controls.update();
   }
 }
 
