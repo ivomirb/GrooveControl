@@ -15,7 +15,7 @@ var gridymin = 0;
 var gridxmax = 307;
 var gridymax = 207;
 
-var viewSettings = {grid: true, ruler: true, toolpath: true, tool: true, machine: true, heightmap: true};
+var viewSettings = {grid: true, ruler: true, toolpath: true, xray: false, colorize: false, tool: true, machine: true, heightmap: true};
 
 var workspace = new THREE.Group();
 workspace.name = "Workspace"
@@ -605,6 +605,8 @@ function readViewSettings() {
   $('#viewGridSetting:checkbox').prop('checked', viewSettings.grid);
   $('#viewRulerSetting:checkbox').prop('checked', viewSettings.ruler);
   $('#viewToolpathSetting:checkbox').prop('checked', viewSettings.toolpath);
+  $('#viewToolpathXraySetting:checkbox').prop('checked', viewSettings.xray);
+  $('#viewToolpathColorizeSetting:checkbox').prop('checked', viewSettings.colorize);
   $('#viewToolSetting:checkbox').prop('checked', viewSettings.tool);
   $('#viewMachineSetting:checkbox').prop('checked', viewSettings.machine);
   $('#viewHeighmtapSetting:checkbox').prop('checked', viewSettings.heightmap);
@@ -622,6 +624,8 @@ function changeViewSettings() {
   viewSettings.grid = $('#viewGridSetting').is(':checked');
   viewSettings.ruler = $('#viewRulerSetting').is(':checked');
   viewSettings.toolpath = $('#viewToolpathSetting').is(':checked');
+  viewSettings.xray = $('#viewToolpathXraySetting').is(':checked');
+  viewSettings.colorize = $('#viewToolpathColorizeSetting').is(':checked');
   viewSettings.tool = $('#viewToolSetting').is(':checked');
   viewSettings.machine = $('#viewMachineSetting').is(':checked');
   viewSettings.heightmap = $('#viewHeighmtapSetting').is(':checked');
@@ -631,8 +635,9 @@ function changeViewSettings() {
 
 function updateViewSettings() {
   if (scene) {
-    if (gcodeObject) {
+    if (gcodeObject && gcodeObject.userData.hasGeo) {
       gcodeObject.visible = viewSettings.toolpath;
+      setGcodeSliceMinute(gcodeObject.userData.lastMinute);
     }
 
     if (cone) {
@@ -658,4 +663,7 @@ function updateViewSettings() {
       heightmap.visible = viewSettings.heightmap;
     }
   }
+
+  $('.toolpath-setting').prop('disabled', !viewSettings.toolpath);
+  enableViaClass($('.toolpath-setting'), viewSettings.toolpath);
 }

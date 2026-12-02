@@ -301,20 +301,27 @@ function onQueueCount(data) {
   const total = data[1];
   const isJob = data[2];
   const done = total - left;
-  const donepercent = total > 0 ? (done * 100) / total : 0;
-  $('#progressbar').data('progress').val(donepercent);
+  let donepercent = total > 0 ? (done * 100) / total : 0;
 
-  if (data[3] && laststatus && laststatus.comms.connectionStatus == 3) {
-    syncEditorLine(data[3] + 1);
-  }
-
-  if (isJob && !isJogWidget && done > 0 && gcodeObject?.userData?.pointCount > 2 && lastJobStartTime) {
-    const timeremain = gcodeObject.userData.totalTime;
-    if (!isNaN(timeremain)) {
-      $('#timeRemaining').html(msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(timeremain));
+  if (!isJogWidget && data[3] != undefined) {
+    if (laststatus && laststatus.comms.connectionStatus == 3) {
+      syncEditorLine(data[3] + 1);
+    }
+    if (gcodeObject) {
+      const totalTime = gcodeObject.userData.totalTime;
+      if (!isNaN(totalTime)) {
+        const time = getGcodeLineTime(data[3]);
+        if (time != undefined) {
+          donepercent = (time * 100) / totalTime;
+          setGcodeSliceMinute(time);
+          $('#timeRemaining').html(msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(totalTime));
+        }
+      }
     }
   }
+
   $('#gcodesent').html("Job Queue: " + data[0]);
+  $('#progressbar').data('progress').val(donepercent);
 }
 
 function toastErrorAlarm(data) {
@@ -480,6 +487,8 @@ function onStatus(status) {
       cone.position.z = status.machine.position.display.z;
       cone.position.a = status.machine.position.display.a;
     }
+
+    setViewMode(status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4 ? 'job' : 'idle');
   }
 
   if (!isJogWidget && safeToUpdateSliders) {

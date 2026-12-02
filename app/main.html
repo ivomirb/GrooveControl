@@ -1094,7 +1094,7 @@ Restore previous origins from history.">
                             <td style="vertical-align:middle;">
                               <label class="toggle contrast"><input type="checkbox" id="viewGridSetting" onchange="changeViewSettings()"/><div></div></label>
                             </td>
-                            <td style="vertical-align:middle;">
+                            <td style="vertical-align:middle;" colspan="2">
                               <span class="text-small" style="padding: 6px; display:inline-block;">Grid</span>
                             </td>
                           </tr>
@@ -1102,7 +1102,7 @@ Restore previous origins from history.">
                             <td style="vertical-align:middle;">
                               <label class="toggle contrast"><input type="checkbox" id="viewRulerSetting" onchange="changeViewSettings()"/><div></div></label>
                             </td>
-                            <td style="vertical-align:middle;">
+                            <td style="vertical-align:middle;" colspan="2">
                               <span class="text-small" style="padding: 6px; display:inline-block;">Ruler</span>
                             </td>
                           </tr>
@@ -1110,15 +1110,37 @@ Restore previous origins from history.">
                             <td style="vertical-align:middle;">
                               <label class="toggle contrast"><input type="checkbox" id="viewToolpathSetting" onchange="changeViewSettings()"/><div></div></label>
                             </td>
-                            <td style="vertical-align:middle;">
+                            <td style="vertical-align:middle;" colspan="2">
                               <span class="text-small" style="padding: 6px; display:inline-block;">Toolpath</span>
                             </td>
                           </tr>
                           <tr onclick="event.stopPropagation()">
+                            <td>&nbsp;</td>
+                            <td style="vertical-align:middle;">
+                              <label class="toggle contrast"><input class="toolpath-setting" type="checkbox" id="viewToolpathXraySetting" onchange="changeViewSettings()"/><div></div></label>
+                            </td>
+                            <td style="vertical-align:middle;" class="toolpath-setting">
+                              <span class="text-small" style="padding: 6px; display:inline-block;">X-Ray <span class="far fa-question-circle ml-1"
+                                title="Highlight the portion of the toolpath immediately before and after the current position of a running job or simulation.
+This is useful when working with a complex overlapping toolpath."></span></span>
+                            </td>
+                          </tr>
+<!--
+                          <tr onclick="event.stopPropagation()">
+                            <td>&nbsp;</td>
+                            <td style="vertical-align:middle;">
+                              <label class="toggle contrast"><input class="toolpath-setting" type="checkbox" id="viewToolpathColorizeSetting" onchange="changeViewSettings()"/><div></div></label>
+                            </td>
+                            <td style="vertical-align:middle;">
+                              <span class="text-small toolpath-setting" style="padding: 6px; display:inline-block;">Color by Tool</span>
+                            </td>
+                          </tr>
+-->
+                          <tr onclick="event.stopPropagation()">
                             <td style="vertical-align:middle;">
                               <label class="toggle contrast"><input type="checkbox" id="viewToolSetting" onchange="changeViewSettings()"/><div></div></label>
                             </td>
-                            <td style="vertical-align:middle;">
+                            <td style="vertical-align:middle;" colspan="2">
                               <span class="text-small" style="padding: 6px; display:inline-block;">Tool marker</span>
                             </td>
                           </tr>
@@ -1126,7 +1148,7 @@ Restore previous origins from history.">
                             <td style="vertical-align:middle;">
                               <label class="toggle contrast"><input type="checkbox" id="viewMachineSetting" onchange="changeViewSettings()"/><div></div></label>
                             </td>
-                            <td style="vertical-align:middle;">
+                            <td style="vertical-align:middle;" colspan="2">
                               <span class="text-small" style="padding: 6px; display:inline-block;">Machine Extents</span>
                             </td>
                           </tr>
@@ -1134,7 +1156,7 @@ Restore previous origins from history.">
                             <td style="vertical-align:middle;">
                               <label class="toggle contrast"><input type="checkbox" id="viewHeighmtapSetting" onchange="changeViewSettings()"/><div></div></label>
                             </td>
-                            <td style="vertical-align:middle;">
+                            <td style="vertical-align:middle;" colspan="2">
                               <span class="text-small" style="padding: 6px; display:inline-block;">Heightmap</span>
                             </td>
                           </tr>

@@ -14,6 +14,8 @@ var simTween = false;
 var frameTime = undefined;
 var lastToolRange = undefined;
 
+var viewMode = ''; // 'idle', 'sim', 'job'
+
 // if SIM_DISPLAY_TYPE is 0, the current line moves with the cone and the XYZ values are at the bottom
 // if SIM_DISPLAY_TYPE is 1, the current line and the XYZ values are at the top left corner
 var SIM_DISPLAY_TYPE = 1;
@@ -34,18 +36,16 @@ function generateGcodeObject(parsedData, gcode) {
         const yArray = parsedData.yArray;
         const zArray = parsedData.zArray;
         const aArray = parsedData.aArray;
+        const startArray = parsedData.startArray;
 
-        const geometry = new THREE.BufferGeometry();
-
-        const material = new THREE.LineBasicMaterial({
-          vertexColors: THREE.VertexColors,
-          transparent: true,
-          opacity: 0.8,
-        });
         const positions = [];
         const colors = [];
 
         const themeColors = Theme.lines;
+
+        let minuteSlices = [];
+        let sliceTime = 0;
+        let firstIndex = 0;
 
         let gLast = undefined;
         let xLast = undefined;
@@ -53,6 +53,11 @@ function generateGcodeObject(parsedData, gcode) {
         let zLast = undefined;
         let aLast = undefined;
         for (let i = 0; i < parsedData.pointCount; i++) {
+          while (startArray[i] >= sliceTime + 1) {
+            minuteSlices.push(firstIndex);
+            firstIndex = positions.length / 3;
+            sliceTime++;
+          }
           const g = gArray[i];
           const x = xArray[i];
           const y = yArray[i];
@@ -100,28 +105,53 @@ function generateGcodeObject(parsedData, gcode) {
           }
           gLast = g;
         }
+        minuteSlices.push(firstIndex, positions.length / 3);
 
-        geometry.addAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geometry.addAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        result = new THREE.Group();
 
-        geometry.computeBoundingSphere();
+        const geometryGrey = new THREE.BufferGeometry();
+        geometryGrey.addAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometryGrey.computeBoundingSphere();
 
-        const line = new THREE.Line(geometry, material);
-        line.geometry.computeBoundingBox();
-        line.userData.pointCount = parsedData.pointCount;
-        line.userData.gArray = parsedData.gArray;
-        line.userData.srcArray = parsedData.srcArray;
-        line.userData.offsetArray = parsedData.offsetArray;
-        line.userData.startArray = parsedData.startArray;
-        line.userData.durationArray = parsedData.durationArray;
-        line.userData.xArray = parsedData.xArray;
-        line.userData.yArray = parsedData.yArray;
-        line.userData.zArray = parsedData.zArray;
-        line.userData.aArray = parsedData.aArray;
-        line.name = 'gcodeobject';
-        result = line;
+        const materialGrey = new THREE.LineBasicMaterial({
+          color: Theme.GREY_LINE_COLOR,
+          transparent: true,
+          opacity: 0.4,
+          depthWrite: false,
+        });
+        const lineGrey = new THREE.Line(geometryGrey, materialGrey);
+        lineGrey.visible = false;
+        result.add(lineGrey);
+
+        const geometryColor = new THREE.BufferGeometry();
+        geometryColor.addAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometryColor.addAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        geometryColor.computeBoundingSphere();
+
+        const materialColor = new THREE.LineBasicMaterial({
+          vertexColors: THREE.VertexColors,
+          transparent: true,
+          opacity: 0.8,
+        });
+        const lineColor = new THREE.Line(geometryColor, materialColor);
+        lineColor.geometry.computeBoundingBox();
+        result.add(lineColor);
+
+        result.userData.hasGeo = true;
+        result.userData.pointCount = parsedData.pointCount;
+        result.userData.gArray = parsedData.gArray;
+        result.userData.srcArray = parsedData.srcArray;
+        result.userData.offsetArray = parsedData.offsetArray;
+        result.userData.startArray = parsedData.startArray;
+        result.userData.durationArray = parsedData.durationArray;
+        result.userData.minuteSlices = minuteSlices;
+        result.userData.xArray = parsedData.xArray;
+        result.userData.yArray = parsedData.yArray;
+        result.userData.zArray = parsedData.zArray;
+        result.userData.aArray = parsedData.aArray;
+        result.name = 'gcodeobject';
       } else {
-        result = {userData:{}};
+        result = {userData: {hasGeo: false}};
       }
       result.userData.bbox = {
         min: {x: parsedData.boundingBox.minX, y: parsedData.boundingBox.minY, z: parsedData.boundingBox.minZ},
@@ -143,6 +173,7 @@ function generateGcodeObject(parsedData, gcode) {
         result.userData.bbox.min.a = 0;
         result.userData.bbox.max.a = 0;
       }
+
       result.userData.totalTime = parsedData.totalTime;
       result.userData.preciseEstimate = parsedData.preciseEstimate;
       result.userData.toolRanges = parsedData.toolRanges;
@@ -160,12 +191,12 @@ function generateGcodeObject(parsedData, gcode) {
 }
 
 function regenerateGcodeObject() {
-  if (gcodeObject && gcodeObject.geometry) {
+  if (gcodeObject && gcodeObject.userData.hasGeo) {
     disposeGeometryAndRemove(gcodeObject);
 
     gcodeObject = generateGcodeObject(gcodeObject.userData.parsedData, gcodeObject.userData.gcode);
     object = gcodeObject;
-    if (gcodeObject && gcodeObject.geometry) {
+    if (gcodeObject && gcodeObject.userData.hasGeo) {
       scene.add(gcodeObject);
     }
   }
@@ -180,6 +211,43 @@ function getGcodeLine(pointIndex) {
   return currentGcode.slice(offset, end >= 0 ? end : undefined);
 }
 
+function getGcodeLineTime(line) {
+  if (gcodeObject && gcodeObject.userData.hasGeo) {
+    let i = gcodeObject.userData.lastLineTime;
+    if (!i || gcodeObject.userData.srcArray[i] > line) {
+      i = 0;
+    }
+
+    let last = i;
+    for (; i < gcodeObject.userData.pointCount; i++) {
+      if (gcodeObject.userData.srcArray[i] > line) {
+        break;
+      }
+      last = i;
+    }
+
+    gcodeObject.userData.lastLineTime = last;
+    return gcodeObject.userData.startArray[last];
+  }
+  return undefined;
+}
+
+function setGcodeSliceMinute(minute) {
+  if (gcodeObject && gcodeObject.userData.hasGeo) {
+    if (minute == undefined || !viewSettings.xray) {
+      gcodeObject.children[1].geometry.setDrawRange(0, Infinity);
+      gcodeObject.children[0].visible = false;
+    } else {
+      minute = Math.floor(minute);
+      const start = gcodeObject.userData.minuteSlices[Math.max(minute - 1, 0)];
+      const end = gcodeObject.userData.minuteSlices[Math.min(minute + 2, gcodeObject.userData.minuteSlices.length - 1)];
+      gcodeObject.children[1].geometry.setDrawRange(start, end - start);
+      gcodeObject.children[0].visible = true;
+    }
+    gcodeObject.userData.lastMinute = minute;
+  }
+}
+
 function parseGcodeInWebWorker(gcode) {
   if (gcodeWorker) {
     gcodeWorker.terminate();
@@ -187,7 +255,7 @@ function parseGcodeInWebWorker(gcode) {
   }
   currentGcode = gcode;
   simstop();
-  if (gcodeObject && gcodeObject.geometry) {
+  if (gcodeObject && gcodeObject.userData.hasGeo) {
     disposeGeometryAndRemove(gcodeObject);
   }
   gcodeObject = false;
@@ -296,6 +364,37 @@ function parseGcodeInWebWorker(gcode) {
   $('#3dviewicon').addClass('fa-pulse');
 }
 
+function setViewMode(mode, force) {
+  if (viewMode != mode || force) {
+    if ((viewMode == 'sim') != (mode == 'sim') || force) {
+      if (cone) {
+        cone.material.dispose();
+        cone.material = new THREE.MeshPhongMaterial({
+          color: (mode == 'sim') ? Theme.SIM_CONE_COLOR : Theme.CONE_COLOR,
+          specular: (mode == 'sim') ? Theme.SIM_CONE_SPECULAR : Theme.CONE_SPECULAR,
+          shininess: 100,
+          opacity: 0.8,
+          transparent: true
+        });
+
+        if (laststatus && mode != 'sim') {
+          cone.position.x = laststatus.machine.position.work.x;
+          cone.position.y = laststatus.machine.position.work.y;
+          cone.position.z = laststatus.machine.position.work.z;
+          cone.position.a = laststatus.machine.position.work.a;
+        }
+      }
+    }
+
+    setGcodeSliceMinute(undefined);
+    if (mode != 'sim' && gcodeObject && gcodeObject.userData.hasGeo) {
+      gcodeObject.rotation.x = (gcodeObject.userData.flags.a && laststatus) ? laststatus.machine.position.work.a * Math.PI / 180 : 0;
+    }
+
+    viewMode = mode;
+  }
+}
+
 function simSpeed(speed) {
   timefactor = speed;
   $('#simspeedval').text(timefactor);
@@ -343,6 +442,17 @@ function setSimIdx(idx) {
       syncEditorLine(srcLine + 2);
     }
   }
+
+  if (gcodeObject && gcodeObject.userData.hasGeo) {
+    let minute;
+    if (simIdx < 0) {
+    } else if (simIdx < gcodeObject.userData.pointCount) {
+      minute = gcodeObject.userData.startArray[simIdx];
+    } else {
+      minute = gcodeObject.userData.totalTime;
+    }
+    setGcodeSliceMinute(minute);
+  }
 }
 
 function sim(fromLine, paused) {
@@ -373,14 +483,8 @@ function sim(fromLine, paused) {
     $('#viewToolSetting:checkbox').prop('checked', true);
     saveViewSettings();
   }
-  cone.material.dispose();
-  cone.material = new THREE.MeshPhongMaterial({
-    color: Theme.SIM_CONE_COLOR,
-    specular: Theme.SIM_CONE_SPECULAR,
-    shininess: 100,
-    opacity: 0.8,
-    transparent: true
-  })
+
+  setViewMode('sim');
 
   $('#runSimBtn').hide();
   $('#simControls').show();
@@ -536,23 +640,26 @@ function simSetProgress(progress) {
   if (gcodeObject && simRunning && !suppressProgress) {
     let newIdx = undefined;
     let partial = 0;
-    if (progress == 100) {
+    if (progress == 0) {
+      newIdx = 0;
+    } else if (progress == 100) {
       newIdx = gcodeObject.userData.pointCount;
     } else {
       const time = gcodeObject.userData.totalTime * progress / 100;
-      for (let i = 0; i < gcodeObject.userData.pointCount; i++) {
-        if (time == 0) {
-          newIdx = i;
-          break;
+
+      let begin = 0;
+      let end = gcodeObject.userData.pointCount;
+      while (begin < end) {
+        const mid = Math.floor((begin + end) / 2);
+        if (gcodeObject.userData.startArray[mid] <= time) {
+          begin = mid + 1;
+        } else {
+          end = mid;
         }
-        const startTime = gcodeObject.userData.startArray[i];
-        const timeMins = gcodeObject.userData.durationArray[i];
-        if (time >= startTime && time < startTime + timeMins) {
-          // TODO: possible binary search optimization
-          newIdx = i;
-          partial = (time - startTime) / timeMins;
-          break;
-        }
+      }
+      newIdx = begin - 1;
+      if (gcodeObject.userData.durationArray[newIdx] > 0) {
+        partial = (time - gcodeObject.userData.startArray[newIdx]) / gcodeObject.userData.durationArray[newIdx];
       }
     }
     if (newIdx != undefined) {
@@ -653,16 +760,7 @@ function simstop() {
   $('#simText').hide();
   if (SIM_DISPLAY_TYPE == 0)
     $('#gcodesent').html("&nbsp;");
-  if (cone) {
-    cone.material.dispose();
-    cone.material = new THREE.MeshPhongMaterial({
-      color: Theme.CONE_COLOR,
-      specular: Theme.CONE_SPECULAR,
-      shininess: 100,
-      opacity: 0.8,
-      transparent: true
-    });
-  }
+  setViewMode('idle');
 }
 
 function simAnimate() {
@@ -670,7 +768,7 @@ function simAnimate() {
   const dt = Math.min(frameTime ? time - frameTime : 0, 0.1);
   frameTime = time;
   let spin = 0;
-  if (simRunning && cone && cone.position) {
+  if (simRunning && cone) {
     let posx = cone.position.x;
     let posy = cone.position.y;
     let posz = cone.position.z;
@@ -681,7 +779,7 @@ function simAnimate() {
       posz /= 25.4;
     }
 
-    gcodeObject.rotation.x = posa * Math.PI / 180;
+    gcodeObject.rotation.x = gcodeObject.userData.flags.a ? posa * Math.PI / 180 : 0;
 
     if (SIM_DISPLAY_TYPE == 0) {
       const conepos = toScreenPosition(cone, camera)
