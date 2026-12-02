@@ -2,6 +2,7 @@
 
 var disableGamepad = true;
 var gamepadShortcuts = {};
+var gamepadShortcutsHold = {};
 var focusedGamepadAction = undefined;
 var gamepadWarningShown = false;
 var gamepadUpAction = undefined;
@@ -10,10 +11,12 @@ var gamepadComboIdx = -1;
 
 var gamepadId = null;
 var gamepadButtonState = [];
+var gamepadButtonStart = {};
 
 var analogJogActive = false;
 var analogJogActiveStart = false;
 var ANALOG_JOG_TIMEOUT = 10000; // deactivate after 10 seconds of inactivity
+var BUTTON_HOLD_TIME = 500; // hold button for 500ms to register as Hold
 var analogStickSettings = {
   deadzone: 10,
   invertX: false,
@@ -168,6 +171,7 @@ function handleButtonPress(button) {
       $('#macrokeyboardshortcut').val(getGamepadButtonName(button));
       $('#macrokeyboardshortcut').parent().removeClass('alert').addClass('primary');
       currentEditMacroButton = button;
+      $('#macroShortcutHoldButtonDiv').show();
     }
     return;
   }
@@ -175,7 +179,7 @@ function handleButtonPress(button) {
   const dlgVisible = $('.dialog').filter((i, dlg) => { return $(dlg).css('visibility') == 'visible'}).length > 0;
 
   for (const action of inputActions) {
-    if (gamepadShortcuts[action.name] == button && action.keydown) {
+    if (gamepadShortcuts[action.name] == button && action.keydown && (!action.hold || !gamepadShortcutsHold[action.name])) {
       if (!dlgVisible || dlgContext[action.dlgContext]) {
         if (gamepadUpAction) {
           gamepadUpAction.keyup();
@@ -192,7 +196,36 @@ function handleButtonPress(button) {
 
   if (!dlgVisible) {
     for (let macroIdx = 0; macroIdx < buttonsarray.length; macroIdx++) {
-      if (buttonsarray[macroIdx].shortcut == button) {
+      if (buttonsarray[macroIdx].shortcut == button && !buttonsarray[macroIdx].hold) {
+        runMacro(macroIdx);
+        return;
+      }
+    }
+  }
+}
+
+function handleButtonHold(button) {
+  const dlgVisible = $('.dialog').filter((i, dlg) => { return $(dlg).css('visibility') == 'visible'}).length > 0;
+
+  for (const action of inputActions) {
+    if (gamepadShortcuts[action.name] == button && action.keydown && action.hold && gamepadShortcutsHold[action.name]) {
+      if (!dlgVisible || dlgContext[action.dlgContext]) {
+        if (gamepadUpAction) {
+          gamepadUpAction.keyup();
+          gamepadUpAction = undefined;
+        }
+        action.keydown(true);
+        if (action.keyup) {
+          gamepadUpAction = action;
+        }
+      }
+      return;
+    }
+  }
+
+  if (!dlgVisible) {
+    for (let macroIdx = 0; macroIdx < buttonsarray.length; macroIdx++) {
+      if (buttonsarray[macroIdx].shortcut == button && buttonsarray[macroIdx].hold) {
         runMacro(macroIdx);
         return;
       }
@@ -236,16 +269,24 @@ function updateGamepad() {
         }
       }
 
+      const now = new Date().getTime();
       for (let i = 0; i < gamepad.buttons.length; i++) {
+        if (i == gamepadComboIdx) continue;
         const button = gamepad.buttons[i];
-        if (i != gamepadComboIdx && (i < gamepadButtonState.length ? gamepadButtonState[i] : false) != button.pressed) {
-          if (button.pressed) {
-            let name = "button " + (i+1);
-            if (isComboPressed) {
-              name = '*' + name;
-            }
-            handleButtonPress(name);
+        let name = "button " + (i+1);
+        if (isComboPressed) {
+          name = '*' + name;
+        }
+        if (button.pressed && !gamepadButtonState[i]) {
+          handleButtonPress(name);
+          gamepadButtonStart[i] = now;
+        } else if (button.pressed) {
+          if (gamepadButtonStart[i] != undefined && gamepadButtonStart[i] + BUTTON_HOLD_TIME <= now) {
+            handleButtonHold(name);
+            delete gamepadButtonStart[i];
           }
+        } else {
+          delete gamepadButtonStart[i];
         }
       }
 
@@ -264,7 +305,7 @@ function updateGamepad() {
         enableAnalogJog = dlgContext.probe;
       }
       if (gamepadShortcuts.analogJogActivate.startsWith("button ")) {
-        if (enableAnalogJog && analogJogActiveStart + ANALOG_JOG_TIMEOUT < new Date().getTime()) {
+        if (enableAnalogJog && analogJogActiveStart + ANALOG_JOG_TIMEOUT < now) {
           enableAnalogJog = false; // timer expired
         }
       }
@@ -305,7 +346,7 @@ function updateGamepad() {
           };
         }
         socket.emit('analogJog', {dx: stickX, dy: stickY, dz: stickZ, settings: jogSettings});
-        analogJogActiveStart = new Date().getTime();
+        analogJogActiveStart = now;
       } else if (analogJogActive) {
         analogJogActive = false;
         socket.emit('analogJog', {stop: true});
@@ -463,14 +504,24 @@ function initGamepadEditor() {
   gamepadEditorShortcuts = {};
   for (const action of inputActions) {
     gamepadEditorShortcuts[action.name] = gamepadShortcuts[action.name];
+    let hold = "";
+    if (action.hold) {
+      hold = `
+
+<div class="cell-sm-1" style="padding-left:6px; padding-right:0px">
+  <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Hold" id="` + action.name + `holdButton"` + (gamepadShortcutsHold[action.name] ? 'checked' : '') + ` />
+</div>
+`;
+    }
+
     $('#gamepadAssignmentForm').append(`
       <div class="row mt-1 ml-1 mr-1">
-        <label class="cell-sm-6" style="margin-top:4px">` + action.label + `</label>
-        <div class="cell-sm-6">
+        <label class="cell-sm-5" style="margin-top:4px">` + action.label + `</label>
+        <div class="cell-sm-6" style="padding-inline:0px; max-width:45%;">
           <input type="text" readonly data-role="input" data-clear-button="true" data-editable="true"
               onfocus="onButtonGetFocus('` + action.name + `')" onblur="onButtonLoseFocus()" onchange="onButtonInputChange('` + action.name + `')"
               id="` + action.name + `newButton" value="` + getGamepadButtonName(gamepadShortcuts[action.name]) + `" />
-        </div>
+        </div>` + hold + `
       </div>`);
   }
 
@@ -519,8 +570,12 @@ function applyGamepadSettings() {
     populateMacroButtons();
   }
   gamepadComboIdx = gamepadEditorComboIdx;
+  gamepadShortcutsHold = {};
   for (const action of inputActions) {
     gamepadShortcuts[action.name] = gamepadEditorShortcuts[action.name];
+    if (action.hold) {
+      gamepadShortcutsHold[action.name] = $('#' + action.name + 'holdButton').prop('checked');
+    }
   }
 
   localStorage.setItem('gamepadShortcuts', JSON.stringify(gamepadShortcuts));
@@ -530,6 +585,7 @@ function applyGamepadSettings() {
   analogStickSettings.invertY = $('#gamepadInvertY').prop('checked');
   analogStickSettings.invertZ = $('#gamepadInvertZ').prop('checked');
   setSettingObject('analogStickSettings', analogStickSettings);
+  setSettingObject('gamepadShortcutsHold', gamepadShortcutsHold);
 
   const disable = !$('#enableGamepad').prop('checked');
 
@@ -595,6 +651,7 @@ function initGamepadActions() {
     // eslint-disable-next-line no-empty
     } catch {}
   }
+  gamepadShortcutsHold = getSettingObject('gamepadShortcutsHold', {});
 
   analogStickSettings = getSettingObject('analogStickSettings', {
     deadzone: 10,

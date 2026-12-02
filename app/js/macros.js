@@ -126,6 +126,7 @@ function onMacroShorcutKeyDown(event) {
       $('#macrokeyboardshortcut').val(capitalizeShortcut(newVal));
       $('#macrokeyboardshortcut').parent().removeClass('alert').addClass('primary');
       currentEditMacroButton = false;
+      $('#macroShortcutHoldButtonDiv').hide();
     }
   }
 }
@@ -157,6 +158,7 @@ function editMacro(buttonIdx, fileName, script) {
   let color = "";
   let tooltip = "";
   let shortcut = "";
+  let hold = false;
   let jsrunonstartup = "";
   let jsrunalways = "";
   currentEditMacroButton = false;
@@ -173,8 +175,9 @@ function editMacro(buttonIdx, fileName, script) {
     if (button.shortcut && button.shortcut.length > 0) {
       shortcut = button.shortcut;
       if (shortcut.startsWith("button ") || shortcut.startsWith("*button ")) {
-        shortcut = getGamepadButtonName(shortcut);
         currentEditMacroButton = shortcut;
+        shortcut = getGamepadButtonName(shortcut);
+        hold = button.hold;
       } else {
         shortcut = capitalizeShortcut(shortcut);
       }
@@ -280,8 +283,13 @@ This setting is for the rare cases when you have a macro that is needed during t
 
           <label class="cell-sm-2">Shortcut</label>
           <div class="cell-sm-10">
-            <input id="macrokeyboardshortcut" readonly class="macrokeyboardshortcutinput" type="text" value="` + shortcut + `" data-role="input" data-clear-button="true" data-editable="true"
-              onfocus="onMacroShortcutGetFocus()" onblur="onMacroShortcutLoseFocus()" onchange="onMacroShortcutInputChange()">
+            <div style="display:flex;">
+              <input id="macrokeyboardshortcut" readonly class="macrokeyboardshortcutinput" type="text" value="` + shortcut + `" data-role="input" data-clear-button="true" data-editable="true"
+                onfocus="onMacroShortcutGetFocus()" onblur="onMacroShortcutLoseFocus()" onchange="onMacroShortcutInputChange()">
+              <div  style="padding-left:10px;" id="macroShortcutHoldButtonDiv">
+                <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Hold" id="macroShortcutHoldButton"` + (hold ? 'checked' : '') + ` />
+              </div>
+            </div>
             <span class="text-small fg-red" id="alreadyAssignedWarnMacro" style="display: none; position:absolute; bottom:-20px;"></span>
             <span class="text-small">Click above to assign a new Keyboard / Gamepad Shortcut to the action.<br>Ctrl, Alt and Shift can be added to create key combinations.</span>
           </div>
@@ -314,6 +322,7 @@ This setting is for the rare cases when you have a macro that is needed during t
           button.colorClass = $('#macrocolor').val();
           button.tooltip = $('#macrotooltip').val();
           button.shortcut = currentEditMacroButton || $('#macrokeyboardshortcut').val().toLowerCase();
+          button.hold = currentEditMacroButton && $('#macroShortcutHoldButton').is(':checked');
           button.jsrunonstartup = $('#jsRunOnStartup').is(':checked');
           button.jsrunalways = $('#jsRunAlways').is(':checked');
           const failed = failedAutorunButtons.indexOf(button);
@@ -335,6 +344,7 @@ This setting is for the rare cases when you have a macro that is needed during t
   });
 
   $('#macrokeyboardshortcut').on('keydown', onMacroShorcutKeyDown);
+  $('#macroShortcutHoldButtonDiv').toggle(!!currentEditMacroButton);
 
   IconPicker.Init({
     // Required: You have to set the path of IconPicker JSON file to "jsonUrl" option. e.g. '/content/plugins/IconPicker/dist/iconpicker-1.5.0.json'
