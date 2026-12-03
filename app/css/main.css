@@ -400,3 +400,11 @@ select {
   border-color: #ddd !important;
   background-color: #ddd !important;
 }
+
+.table.striped tbody tr {
+  background: inherit !important;
+}
+
+.table.striped tbody tr:nth-child(odd of :not(.hidden)) {
+  background: #f8f8f8 !important;
+}
