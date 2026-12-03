@@ -1328,6 +1328,7 @@ function sendAnalogJogCommand() {
       analogJogPosition.x += dx0;
       analogJogPosition.y += dy0;
     }
+    speedXY = Math.max(speedXY, 10);
 
     const gcode = "$J=G53 G90 G21 X" + analogJogPosition.x.toFixed(3) + " Y" + analogJogPosition.y.toFixed(3) + " F" + speedXY.toFixed(3) + "\n";
     machineSendRealtime(gcode);
