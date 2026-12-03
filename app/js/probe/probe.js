@@ -139,10 +139,14 @@ function setStockPosition(position) { // fl, fr, rl, rr, c
 }
 
 function setProbeType(probeType) {
+  if (Array.isArray(probeType)) {
+    probeType = probeType[0];
+  }
   let select = $('#selectProbeType').data('select');
   if (select.val() != probeType) {
     select.val(probeType);
   }
+  probemode.probeType = probeType;
   setSettingEnum('probeType', probeType);
 
   $('.needsXYZProbe').toggle(probeType == "xyz" || probeType == "custom");
