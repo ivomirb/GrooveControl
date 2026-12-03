@@ -1,6 +1,9 @@
 v1.2.0
-* New feature: Support for a rotary module connected to the X or Y axis on a 3-axis machine
 * New feature: Display and simulate rotary toolpaths in the 3D view
+* New feature: Support for a rotary module connected to the X or Y axis on a 3-axis machine
+* Improvement: Support for the G93 command, which is commonly used in rotary programs
+* Improvement: New X-Ray option in the 3D view highlights the toolpath around to the current command of the job
+* Improvement: More accurate job progress based on each line's duratrion instead of just the line count
 
 v1.1.0
 * New feature: Support for a gamepad. You can jog with the analog sticks and assign actions to buttons
