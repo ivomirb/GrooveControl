@@ -324,7 +324,7 @@ window.MoveMacroToGroup = function()
 <div class="row mb-2">
   <label class="cell-sm-4 pt-1" title="Move to existing group">Group:</label>
   <div class="cell-sm-6">
-  <select id="MacroGroup" data-role="select" data-clear-button="true" data-filter="false" onchange="if (Number($('#MacroGroup').val()) == -1) $('#MacroGroupNameRow').show(); else $('#MacroGroupNameRow').hide()">
+  <select id="MacroGroup" data-role="select" data-filter="false" onchange="if (Number($('#MacroGroup').val()) == -1) $('#MacroGroupNameRow').show(); else $('#MacroGroupNameRow').hide()">
     <option value="0">Default</option>
 `;
 	for (var i = 1; i < g_Groups.length; i++)

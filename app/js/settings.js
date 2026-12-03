@@ -308,37 +308,41 @@ More button sets can be added in future versions as needed."></span>
 
 <div class="section" id="rotarySettings" style="height:500px; flex-direction:column; border-bottom: 0px;">
   <div style="display:flex;">
-    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Hide 4th Axis Controls" id="disable4thAxisCheck" />
-    <span class="far fa-question-circle ml-1 mt-2" title="Hide the 4th axis controls if the controller supports a 4th axis but it is not currently in use"></span>
+    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Show 4th Axis Controls" id="enable4thAxisCheck" />
+    <div title="Uncheck this to hide the 4th axis controls if the controller supports a 4th axis but it is not currently in use">
+      <span class="far fa-question-circle ml-1 mt-2"></span>
+    </div>
   </div>
 
-  <div style="display:flex; align-items:center;">
-    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable A Axis Limit Switch" id="settingRotaryLimitSwitch" />
-    <span class="far fa-question-circle ml-1 mb-1" title="Adds a new display in the Help &amp; Troubleshooting screen for the A axis limit switch.
-Check this if your rotary axis has a limit switch for homing and it is connected to the controller."></span>
+  <div style="display:flex;">
+    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable 4th Axis Limit Switch" id="settingRotaryLimitSwitch" />
+    <div title="Enable this if your rotary module is equipped with a limit switch for homing (this is not common, especially on cheaper units).
+This setting will add a new display in the Help &amp; Troubleshooting screen for monitoring the A axis limit switch status.">
+      <span id="settingRotaryLimitIcon" class="far fa-question-circle ml-1 mt-2"></span>
+    </div>
   </div>
 
   <div style="display:flex;">
     <label class="cell-sm-4" style="padding:5px 0px 5px 4px !important; max-width:28%;">Rotary Orientation <span class="far fa-question-circle ml-1"
-      title="This setting will not alter the G-code. To change the orientation of the G-code, you will have to generate it in the CAM software with different settings."></span>
+      title="This setting will not alter the G-code. To change the orientation of the G-code, you will have to generate it again in the CAM software with different settings."></span>
     </label>
     <div class="cell-sm-4">
       <select data-role="select" id="settingRotaryAxis" data-filter="false" class="compact-options" data-on-change="updateSettingsState">
-        <option value="x">Along X Axis</option>
-        <option value="y">Along Y Axis</option>
+        <option value="x">Along the X Axis</option>
+        <option value="y">Along the Y Axis</option>
       </select>
     </div>
   </div>
 
-  <div style="display:flex; align-items:center;" class="rotary-y">
+  <div style="display:flex;" class="rotary-y">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Connect Rotary to X Motor" id="settingRotaryFakeX" onclick="onFakeRotaryClick('settingRotaryFakeX')" />
-    <span class="far fa-question-circle ml-1 mb-1"
+    <span class="far fa-question-circle ml-1 mt-1"
       title="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the X port instead.
 This setting will instruct the software to replace the A coordinates in the G-code with X. For example 'G0 X10 Y20 A180' will become 'G0 Y20 X180'.
-The X axis interface will be disabled. The A axis interfce will control to the machine's X axis.
+The X axis interface will be disabled. The A axis interface will control the machine's X axis.
 
 Important precautions before you switch:
-  * Before changing the wires, jog the X axis to the center of the rotary
+  * Before changing the wires, align the X axis to the center of the rotary
   * It is a good idea to turn off power when changing the wires
   * Make sure you change the Grbl settings for the X axis to work with the rotary motor ($101, $111, $121 and $131)"></span>
   </div>
@@ -348,36 +352,55 @@ Important precautions before you switch:
     <span class="far fa-question-circle ml-1 mb-1"
       title="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the Y port instead.
 This setting will instruct the software to replace the A coordinates in the G-code with Y. For example 'G0 X10 Y20 A180' will become 'G0 X10 Y180'.
-The Y axis interface will be disabled. The A axis interfce will control to the machine's Y axis.
+The Y axis interface will be disabled. The A axis interface will control the machine's Y axis.
 
 Important precautions before you switch:
-  * Before changing the wires, jog the Y axis to the center of the rotary
+  * Before changing the wires, align the Y axis to the center of the rotary
   * If you have two Y motors, you should disconnect both
   * It is a good idea to turn off power when changing the wires
   * Make sure you change the Grbl settings for the Y axis to work with the rotary motor ($102, $112, $122 and $132)"></span>
   </div>
 
-  <div class="mt-4 border-top bd-dialog"></div>
-  <small class="pt-1">Typically G-code for a rotary job assumes that the work origin lies on rotation axis.<br>
-    Sometimes you may need it to have an offset. For example the Z may be above the center when surfacing a round stock.<br><br>
-    If your job requires an offset, enter it here. The offset is the distance from the rotation axis to the work zero. For example if Z0 is above the rotation axis, use a positive number.<br>
-    The offsets will have no effect on the machine operation. They are only needed to draw the correct toolpath in the 3D View.
+  <div class="mt-3 border-top bd-dialog"></div>
+  <small class="pt-2">Typically G-code programs that use the rotary assume that the work origin lies on the axis of rotation. If your program requires an offset, enter it here.<br><br>
+    The offset will have no effect on the CNC operation. It is only used to draw the correct toolpath in the 3D View.
   </small>
 
-  <div style="display:flex; align-items:center; margin-left:-12px;" class="mt-2">
-    <label class="cell-sm-2 rotary-y rotary-fake" style="padding-top:5px; padding-left:20px;">X Offset</label>
-    <div class="cell-sm-4 rotary-y rotary-fake">
-      <input type="number" style="text-align:right;" data-role="input" data-editable="true" data-clear-button="false" data-append="mm" id="settingRotaryOffsetX" />
+  <div class="row mt-2 rotary-y">
+    <div class="cell-sm-3" style="display:flex">
+      <label class="rotary-fake" style="padding-top:5px; padding-left:8px;">X Offset</label>
+      <div class="ml-2 mt-1" title="Enter the X offset from the rotary center. Use a positive number if X0 is to the right of the center, negative otherwise.
+This is unavailable when the X axis is used to drive the rotary motor">
+        <span class="rotary-fake far fa-question-circle"></span>
+      </div>
     </div>
-
-    <label class="cell-sm-2 rotary-x rotary-fake" style="padding-top:5px; padding-left:20px;">Y Offset</label>
-    <div class="cell-sm-4 rotary-x rotary-fake">
-      <input type="number" style="text-align:right;" data-role="input" data-editable="true" data-clear-button="false" data-append="mm" id="settingRotaryOffsetY" />
+    <div class="cell-sm-5 rotary-fake">
+      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetX" data-on-clear-click="clearRotaryOffset('X')" />
     </div>
+  </div>
 
-    <label class="cell-sm-2" style="padding-top:5px; padding-left:20px;">Z Offset</label>
-    <div class="cell-sm-4">
-      <input type="number" style="text-align:right;" data-role="input" data-editable="true" data-clear-button="false" data-append="mm" id="settingRotaryOffsetZ" />
+  <div class="row mt-2 rotary-x">
+    <div class="cell-sm-3" style="display:flex">
+      <label class="rotary-fake" style="padding-top:5px; padding-left:8px;">Y Offset</label>
+      <div class="ml-2 mt-1" title="Enter the Y offset from the rotary center. Use a positive number if Y0 is behind the center, negative otherwise.
+This is unavailable when the Y axis is used to drive the rotary motor">
+        <span class="rotary-fake far fa-question-circle"></span>
+      </div>
+    </div>
+    <div class="cell-sm-5 rotary-fake">
+      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetY" data-on-clear-click="clearRotaryOffset('Y')" />
+    </div>
+  </div>
+
+  <div class="row mt-2">
+    <div class="cell-sm-3" style="display:flex">
+      <label style="padding-top:5px; padding-left:8px;">Z Offset</label>
+      <div class="ml-2 mt-1" title="Enter the Z offset from the rotary center. Use a positive number if Z0 is above the center, negative otherwise">
+        <span class="far fa-question-circle"></span>
+      </div>
+    </div>
+    <div class="cell-sm-5">
+      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetZ" data-on-clear-click="clearRotaryOffset('Z')" />
     </div>
   </div>
 
@@ -388,6 +411,10 @@ Important precautions before you switch:
 
 </div>
 </nav>`;
+
+function clearRotaryOffset(Axis) {
+  $('#settingRotaryOffset' + Axis).val(unit == "in" ? "0.000" : "0.00");
+}
 
 function onFakeRotaryClick(checkbox) {
   editorFakeRotary = $('#' + checkbox).prop('checked');
@@ -455,11 +482,14 @@ function applyAppSettings() {
   }
   socket.emit('enableUpdates', $('#enableUpdatesCheck').prop('checked'));
 
-  disable4thAxis = $('#disable4thAxisCheck').prop('checked');
+  disable4thAxis = !$('#enable4thAxisCheck').prop('checked');
   setSettingBool('disable4thAxis', disable4thAxis);
   updateWcsHistory();
 
-  rotarySettings.enableLimitSwitch = $('#settingRotaryLimitSwitch').prop('checked');
+  if (laststatus.comms.connectionStatus < 2 || laststatus.machine.has4thAxis) {
+    rotarySettings.enableLimitSwitch = $('#settingRotaryLimitSwitch').prop('checked');
+    addRemoveClass($('#apinRow').toggle(rotarySettings.enableLimitSwitch), 'hidden', !rotarySettings.enableLimitSwitch);
+  }
 
   let rotChanged = rotarySettings.orientation != $('#settingRotaryAxis').val();
   rotarySettings.orientation = $('#settingRotaryAxis').val();
@@ -576,7 +606,11 @@ function showAppSettings(category) {
   $('#disableZDist100Check').prop('checked', disableZDist100);
   $('#disableZContCheck').prop('checked', disableZCont);
 
-  $('#disable4thAxisCheck').prop('checked', disable4thAxis);
+  $('#enable4thAxisCheck').prop('checked', !disable4thAxis);
+
+  const has4thAxis = laststatus.comms.connectionStatus < 2 || laststatus.machine.has4thAxis;
+  $('#settingRotaryLimitSwitch').prop('disabled', !has4thAxis)
+  enableViaClass('#settingRotaryLimitIcon', has4thAxis);
 
   $('#settingRotaryLimitSwitch').prop('checked', rotarySettings.enableLimitSwitch);
   $('#settingRotaryAxis').val(rotarySettings.orientation);
@@ -658,6 +692,8 @@ function initSettings() {
     // eslint-disable-next-line no-empty
     } catch {}
   }
+
+  addRemoveClass($('#apinRow').toggle(rotarySettings.enableLimitSwitch), 'hidden', !rotarySettings.enableLimitSwitch);
 }
 
 initSettings();

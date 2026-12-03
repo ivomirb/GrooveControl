@@ -852,7 +852,7 @@ function moveMacroToGroup(buttonIdx) {
 <div class="row mb-2">
   <label class="cell-sm-3 pt-1" title="Move to existing group">Group:</label>
   <div class="cell-sm-9">
-  <select id="macroGroup" class="compact-options" data-role="select" data-clear-button="true" data-filter="false" onchange="if (Number($('#macroGroup').val()) == -1) $('#macroGroupNameRow').show(); else $('#macroGroupNameRow').hide()">
+  <select id="macroGroup" class="compact-options" data-role="select" data-filter="false" onchange="if (Number($('#macroGroup').val()) == -1) $('#macroGroupNameRow').show(); else $('#macroGroupNameRow').hide()">
     <option value="0">Default</option>
 `;
 

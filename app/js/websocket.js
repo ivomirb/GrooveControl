@@ -589,6 +589,7 @@ function onStatus(status) {
   updatePinStatus($('#xpin'), status.machine.inputs.includes('X'), 'TRIGGERED', 'OFF');
   updatePinStatus($('#ypin'), status.machine.inputs.includes('Y'), 'TRIGGERED', 'OFF');
   updatePinStatus($('#zpin'), status.machine.inputs.includes('Z'), 'TRIGGERED', 'OFF');
+  updatePinStatus($('#apin'), status.machine.inputs.includes('A'), 'TRIGGERED', 'OFF');
   updatePinStatus($('#prbpin'), status.machine.inputs.includes('P'), 'TRIGGERED', 'OFF');
   updatePinStatus($('#doorpin'), status.machine.inputs.includes('D'), 'DOOR OPEN', 'DOOR CLOSED');
   updatePinStatus($('#holdpin'), status.machine.inputs.includes('H'), 'HOLD:ON', 'HOLD:OFF');
@@ -665,9 +666,12 @@ function onStatus(status) {
 
   // Enable or disable 4th axis UI elements
   $('.4thaxis-present').toggle(status.machine.has4thAxis);
-  const showRotaryControls = !disable4thAxis && (status.machine.has4thAxis || rotarySettings.fake);
+  const showRotaryControls = status.comms.connectionStatus >= 2 && !disable4thAxis && (status.machine.has4thAxis || rotarySettings.fake);
   $('.4thaxis-active').toggle(showRotaryControls);
   $('#jogcell').css('max-width', showRotaryControls ? '435px' : '348px');
+
+  const showAPin = (status.comms.connectionStatus < 2 || status.machine.has4thAxis) && rotarySettings.enableLimitSwitch;
+  addRemoveClass($('#apinRow').toggle(showAPin), 'hidden', !showAPin);
 
   if (!isJogWidget && (!laststatus || laststatus.misc.trayIcon != status.misc.trayIcon) &&
       (status.driver.platform == 'win32' || status.driver.platform == 'linux')) {

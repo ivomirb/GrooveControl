@@ -1265,7 +1265,7 @@ This is useful when working with a complex overlapping toolpath."></span></span>
                     <i class="fas fa-fw fa-bolt"></i>&nbsp;Inputs / Endstops
                   </div>
                   <div class="card-content">
-                    <table class="table striped compact">
+                    <table class="table striped compact" style="margin-bottom:0.5rem;">
                       <thead>
                         <tr>
                           <th style="width: 40%;">PIN</th>
@@ -1287,6 +1287,10 @@ This is useful when working with a complex overlapping toolpath."></span></span>
                         <tr>
                           <td class="pt-1 mt-0 pb-0 pt-0">Z-Limit</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus" id="zpin">NOCOMM</span></td>
+                        </tr>
+                        <tr class="hidden" style="display:none;" id="apinRow">
+                          <td class="pt-1 mt-0 pb-0 pt-0">A-Limit</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus" id="apin">NOCOMM</span></td>
                         </tr>
                         <tr>
                           <td class="pt-1 mt-0 pb-0 pt-0">Probe</td>
@@ -1314,7 +1318,7 @@ This is useful when working with a complex overlapping toolpath."></span></span>
                     <i class="fas fa-fw fa-power-off"></i>&nbsp;Power Settings
                   </div>
                   <div class="card-content">
-                    <table class="table striped compact">
+                    <table class="table striped compact" style="margin-bottom:0.5rem;">
                       <thead>
                         <tr>
                           <th style="width: 70%;">Setting</th>
@@ -1364,7 +1368,7 @@ This is useful when working with a complex overlapping toolpath."></span></span>
                     <i class="fab fa-fw fa-usb"></i>&nbsp;Communications
                   </div>
                   <div class="card-content" style="min-height: 90px; overflow-x: auto;">
-                    <table class="table striped compact">
+                    <table class="table striped compact" style="margin-bottom:0.5rem;">
                       <thead>
                         <tr>
                           <th style="width: 40%;">Value</th>
@@ -1409,7 +1413,7 @@ This is useful when working with a complex overlapping toolpath."></span></span>
                   <div class="card-header p-1 m-0">
                     <i class="fas fa-fw fa-history"></i>&nbsp;What's new in this version
                   </div>
-                  <div class="card-content" style="height: calc(100vh - 530px); min-height: 120px; overflow-x: auto;">
+                  <div class="card-content" style="height: calc(100vh - 503px); min-height: 120px; overflow-x: auto;">
                     <div id="changelog" class="text-small" style="padding:2px 8px;"></div>
                   </div>
                 </div>
