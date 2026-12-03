@@ -892,6 +892,24 @@ function computeMachineLimits(pulloffOverride) {
   if (isNaN(limits.maxA)) limits.maxA = 0;
   limits.homingMask = homingMask;
 
+  if (rotarySettings.fake) {
+    if (rotarySettings.orientation == 'y') {
+      limits.minA = limits.minX;
+      limits.maxA = limits.maxX;
+      limits.minX = 0;
+      limits.maxX = 0;
+      limits.A0 = limits.X0;
+      limits.X0 = 0;;
+    } else {
+      limits.minA = limits.minY;
+      limits.maxA = limits.maxY;
+      limits.minY = 0;
+      limits.maxY = 0;
+      limits.A0 = limits.Y0;
+      limits.Y0 = 0;
+    }
+  }
+
   return limits;
 }
 

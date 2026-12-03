@@ -281,14 +281,14 @@ The spindle will automatically start when the job is resumed.">
                     <span class="caption">Wizards<br>& Tools</span>
                   </button>
                   <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li onclick="populateSurfaceToolForm();"><a href="#"><i class="fas fa-exchange-alt"></i> Surfacing / Flattening Wizard</a></li>
+                    <li class="xyDisable" onclick="populateSurfaceToolForm();"><a href="#"><i class="fas fa-exchange-alt"></i> Surfacing / Flattening Wizard</a></li>
                     <li onclick="toggleHeightmapTools()" id="toggleHeightmapTools"><a href="#"><i class="mif-chart-bars"></i> Heightmap Tools</a></li>
                     <li onclick="recoverCrashedJob();"><a href="#"><i class="fas fa-fw fa-route"></i> Recover stopped/crashed job </a></li>
                     <li class="divider fg-gray"></li>
                     <li class="disabled grblCalibrationMenu" onclick="xstepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-h fa-fw"></i> Calibrate X-Axes Steps/mm</a></li>
                     <li class="disabled grblCalibrationMenu" onclick="ystepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-v fa-fw"></i> Calibrate Y-Axes Steps/mm</a></li>
                     <li class="disabled grblCalibrationMenu" onclick="zstepscalibrate();"><a href="#"><i class="fas fas fa-sort-amount-down-alt fa-fw"></i> Calibrate Z-Axes Steps/mm</a></li>
-                    <li class="disabled grblCalibrationMenu servo-active" onclick="servocalibrate();"><a href="#"><i class="fas fa-pen fa-fw"></i> Calibrate Servo Pen Up/Down</a></li>
+                    <li class="disabled grblCalibrationMenu servo-active" onclick="servocalibrate();" style="display:none;"><a href="#"><i class="fas fa-pen fa-fw"></i> Calibrate Servo Pen Up/Down</a></li>
                     <li class="divider fg-gray"></li>
                     <li onclick="showJobLog();"><a href="#"><i class="fas fa-history fa-fw"></i> Job Log</a></li>
                     <li class="divider fg-gray"></li>
@@ -610,7 +610,7 @@ Restore previous origins from history.">
                         </div>
                       </td>
                     </tr>
-                    <tr>
+                    <tr id="xPosDroRow">
                       <td>
                         <button class="button light jogbtn setzero" id="setZeroX" onclick="captureWcsHistory('Before <b>Set Zero X</b>'); sendGcode('G10 P0 L20 X0')" style="width: 60px;" data-role="ripple" data-ripple-color="#e21b1b">
                           <span class="fa-layers fa-fw">
@@ -636,17 +636,17 @@ Restore previous origins from history.">
                         <div class="pos-relative">
                           <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li id="gotoXZero"><a href="#" onclick=""><span class="fas fa-chart-line fg-red icon"></span>Goto X0 (Work Coord) ($J=X0)</a></li>
-                            <li id="gotoXMinMpos"><a href="#"><span class="fas fa-chart-line fg-red icon"></span>Goto Machine Left ($J=G53 X<span class="coord">0</span>)</a></li>
-                            <li id="gotoXMaxMpos"><a href="#"><span class="fas fa-chart-line fg-red icon"></span>Goto Machine Right ($J=G53 X<span class="coord">0</span>)</a></li>
+                            <li id="gotoXZero"><a href="#" onclick=""><span class="fas fa-chart-line fg-red icon"></span>Go to X0 (Work Coord) ($J=X0)</a></li>
+                            <li id="gotoXMinMpos"><a href="#"><span class="fas fa-chart-line fg-red icon"></span>Go to Machine Left ($J=G53 X<span class="coord">0</span>)</a></li>
+                            <li id="gotoXMaxMpos"><a href="#"><span class="fas fa-chart-line fg-red icon"></span>Go to Machine Right ($J=G53 X<span class="coord">0</span>)</a></li>
                             <li class="divider"></li>
                             <li class="needsXYZProbe"><a href="#" onclick="openProbeXDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span>Probe X-Zero Wizard</a></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeXYZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span>Probe XYZ-Zero Wizard</a></li>
+                            <li class="needsXYZProbe xyDisable"><a href="#" onclick="openProbeXYZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span>Probe XYZ-Zero Wizard</a></li>
                           </ul>
                         </div>
                       </td>
                     </tr>
-                    <tr>
+                    <tr id="yPosDroRow">
                       <td>
                         <button class="button light jogbtn setzero" id="setZeroY" onclick="captureWcsHistory('Before <b>Set Zero Y</b>'); sendGcode('G10 P0 L20 Y0')" style="width: 60px;" data-role="ripple" data-ripple-color="#5de21b">
                           <span class="fa-layers fa-fw">
@@ -672,12 +672,12 @@ Restore previous origins from history.">
                         <div class="pos-relative">
                           <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li id="gotoYZero"><a href="#"><span class="fas fa-chart-line fg-green icon"></span>Goto Y0 (Work Coord) ($J=Y0)</a></li>
-                            <li id="gotoYMinMpos"><a href="#"><span class="fas fa-chart-line fg-green icon"></span>Goto Machine Front ($J=G53 Y<span class="coord">0</span>)</a></li>
-                            <li id="gotoYMaxMpos"><a href="#"><span class="fas fa-chart-line fg-green icon"></span>Goto Machine Rear ($J=G53 Y<span class="coord">0</span>)</a></li>
+                            <li id="gotoYZero"><a href="#"><span class="fas fa-chart-line fg-green icon"></span>Go to Y0 (Work Coord) ($J=Y0)</a></li>
+                            <li id="gotoYMinMpos"><a href="#"><span class="fas fa-chart-line fg-green icon"></span>Go to Machine Front ($J=G53 Y<span class="coord">0</span>)</a></li>
+                            <li id="gotoYMaxMpos"><a href="#"><span class="fas fa-chart-line fg-green icon"></span>Go to Machine Rear ($J=G53 Y<span class="coord">0</span>)</a></li>
                             <li class="divider"></li>
                             <li class="needsXYZProbe"><a href="#" onclick="openProbeYDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span>Probe Y-Zero Wizard</a></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeXYZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span>Probe XYZ-Zero Wizard</a></li>
+                            <li class="needsXYZProbe xyDisable"><a href="#" onclick="openProbeXYZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span>Probe XYZ-Zero Wizard</a></li>
                           </ul>
                         </div>
                       </td>
@@ -708,12 +708,12 @@ Restore previous origins from history.">
                         <div class="pos-relative">
                           <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li id="gotoZZero"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span>Goto Z0 (Work Coord) ($J=Z0)</a></li>
-                            <li id="gotoZMaxMpos"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span>Goto Machine Top ($J=G53 Z<span class="coord">0</span>)</a></li>
-                            <li id="gotoZMinMpos"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span>Goto Machine Bottom ($J=G53 Z<span class="coord">0</span>) <span style="font-size: 14px; font-weight: 800; color: orangered; ">(use with caution)</span></a></li>
+                            <li id="gotoZZero"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span>Go to Z0 (Work Coord) ($J=Z0)</a></li>
+                            <li id="gotoZMaxMpos"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span>Go to Machine Top ($J=G53 Z<span class="coord">0</span>)</a></li>
+                            <li id="gotoZMinMpos"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span>Go to Machine Bottom ($J=G53 Z<span class="coord">0</span>) <span style="font-size: 14px; font-weight: 800; color: orangered; ">(use with caution)</span></a></li>
                             <li class="divider"></li>
                             <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeXYZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe XYZ-Zero Wizard</a></li>
+                            <li class="needsXYZProbe xyDisable"><a href="#" onclick="openProbeXYZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe XYZ-Zero Wizard</a></li>
                           </ul>
                         </div>
                       </td>
@@ -745,10 +745,10 @@ Restore previous origins from history.">
                         <div class="pos-relative">
                           <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li id="gotoAZero"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Goto A0 (Work Coord) ($J=A0)</a></li>
-                            <li id="gotoAMZero"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Goto A0 (Machine Coord) ($J=G53 A0)</a></li>
-                            <li id="gotoAMinMpos"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Goto CCW limit ($J=G53 A<span class="coord">0</span>)</a></li>
-                            <li id="gotoAMaxMpos"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Goto CW limit ($J=G53 A<span class="coord">0</span>)</a></li>
+                            <li id="gotoAZero"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Go to A0 (Work Coord) ($J=A0)</a></li>
+                            <li id="gotoAMZero"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Go to A0 (Machine Coord) ($J=G53 A0)</a></li>
+                            <li id="gotoAMinMpos"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Go to CCW limit ($J=G53 A<span class="coord">0</span>)</a></li>
+                            <li id="gotoAMaxMpos"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Go to CW limit ($J=G53 A<span class="coord">0</span>)</a></li>
                         </div>
                         </ul>
                       </td>
@@ -779,12 +779,12 @@ Restore previous origins from history.">
                             </span>
                           </button>
                           <ul class="d-menu context drop-shadow" data-role="dropdown">
-                            <li id="gotoXYZero"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>Goto XY Zero (Work Coord) ($J=X0 Y0)</a></li>
+                            <li id="gotoXYZero"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>Go to XY Zero (Work Coord) ($J=X0 Y0)</a></li>
                             <li class="divider fg-gray bg-gray bd-gray"></li>
                             <li class="disabled"><a href="#"><span style="font-size: 14px; font-weight: 800; color: orangered !important;">These commands can plunge down unsafely (use with caution)</span></a></li>
-                            <li id="gotozeroWPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>Goto Zero (Work Coord) ($J=Z5, $J=X0 Y0, $J=Z0) (Retract Z to Work Coord Z5)<span id="gotozeroWPosHotkey" style="position:absolute; right:20px;">(Ctrl+Shift+Q)</span></a></li>
-                            <li id="gotozeroZmPosXYwPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>Goto Zero (Z Machine Coord, XY Work Coord) ($J=G53 Z<span class="coord">0</span>, $J=X0 Y0, $J=Z0) (Retract Z to Machine Coord)</a></li>
-                            <li id="gotozeroMPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>Goto Zero (Machine Coord) (<span class="gcode">$J=G53 Z0, $J=G53 X0 Y0</span>)</a></li>
+                            <li id="gotozeroWPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>Go to Zero (Work Coord) ($J=Z5, $J=X0 Y0, $J=Z0) (Retract Z to Work Coord Z5)<span id="gotozeroWPosHotkey" style="position:absolute; right:20px;">(Ctrl+Shift+Q)</span></a></li>
+                            <li id="gotozeroZmPosXYwPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>Go to Zero (Z Machine Coord, XY Work Coord) ($J=G53 Z<span class="coord">0</span>, $J=X0 Y0, $J=Z0) (Retract Z to Machine Coord)</a></li>
+                            <li id="gotozeroMPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>Go to Zero (Machine Coord) (<span class="gcode">$J=G53 Z0, $J=G53 X0 Y0</span>)</a></li>
                           </ul>
                         </div>
                       </td>
@@ -797,11 +797,11 @@ Restore previous origins from history.">
                             </span>
                           </button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode('G28')"><span class="fas fa-layer-group fg-grayBlue icon"></span>Go to Pre-Defined Position (G28)</a></li>
-                            <li><a href="#" onclick="sendGcode('G30')"><span class="fas fa-layer-group fg-grayBlue icon"></span>Go to Pre-Defined Position (G30)</a></li>
+                            <li><a href="#" onclick="gotoPreDefinedPosition('G28')"><span class="fas fa-layer-group fg-grayBlue icon"></span>Go to Pre-Defined Position (G28)</a></li>
+                            <li><a href="#" onclick="gotoPreDefinedPosition('G30')"><span class="fas fa-layer-group fg-grayBlue icon"></span>Go to Pre-Defined Position (G30)</a></li>
                             <li class="divider fg-gray bg-gray bd-gray"></li>
-                            <li><a href="#" onclick="sendGcode('G28.1')"><span class="fas fa-tasks fg-grayBlue icon"></span>Set Pre-Defined Position (G28.1)</a></li>
-                            <li><a href="#" onclick="sendGcode('G30.1')"><span class="fas fa-tasks fg-grayBlue icon"></span>Set Pre-Defined Position (G30.1)</a></li>
+                            <li><a href="#" onclick="setPreDefinedPosition('G28.1')"><span class="fas fa-tasks fg-grayBlue icon"></span>Set Pre-Defined Position (G28.1)</a></li>
+                            <li><a href="#" onclick="setPreDefinedPosition('G30.1')"><span class="fas fa-tasks fg-grayBlue icon"></span>Set Pre-Defined Position (G30.1)</a></li>
                           </ul>
                         </div>
                       </td>
@@ -829,8 +829,8 @@ Restore previous origins from history.">
                       <td>
                         <button class="button light square xlarge m-0 jogbtn yP jogcursorbtn" id="yP">
                           <span class="fa-layers fa-fw">
-                            <i class="fas fa-arrow-up fg-green" data-fa-transform="shrink-2 down-8.5"></i>
-                            <span class="fa-layers-text fg-green" data-fa-transform="shrink-5 up-8" style="font-weight:600">Y+</span>
+                            <i class="fas fa-arrow-up fg-green yjogbtn" data-fa-transform="shrink-2 down-8.5"></i>
+                            <span class="fa-layers-text fg-green yjogbtn" data-fa-transform="shrink-5 up-8" style="font-weight:600">Y+</span>
                           </span>
                         </button>
                       </td>
@@ -873,8 +873,8 @@ Restore previous origins from history.">
                       <td>
                         <button class="button light square xlarge m-0 jogbtn xM jogcursorbtn" id="xM">
                           <span class="fa-layers fa-fw">
-                            <i class="fas fa-arrow-left fg-red" data-fa-transform="shrink-2 down-8.5"></i>
-                            <span class="fa-layers-text fg-red" data-fa-transform="shrink-5 up-8" style="font-weight:600">X-</span>
+                            <i class="fas fa-arrow-left fg-red xjogbtn" data-fa-transform="shrink-2 down-8.5"></i>
+                            <span class="fa-layers-text fg-red xjogbtn" data-fa-transform="shrink-5 up-8" style="font-weight:600">X-</span>
                           </span>
                         </button>
                       </td>
@@ -882,8 +882,8 @@ Restore previous origins from history.">
                       <td>
                         <button class="button light square xlarge m-0 jogbtn yM jogcursorbtn" id="yM">
                           <span class="fa-layers fa-fw">
-                            <i class="fas fa-arrow-down fg-green" data-fa-transform="shrink-2 down-8.5"></i>
-                            <span class="fa-layers-text fg-green" data-fa-transform="shrink-5 up-8" style="font-weight:600">Y-</span>
+                            <i class="fas fa-arrow-down fg-green yjogbtn" data-fa-transform="shrink-2 down-8.5"></i>
+                            <span class="fa-layers-text fg-green yjogbtn" data-fa-transform="shrink-5 up-8" style="font-weight:600">Y-</span>
                           </span>
                         </button>
                       </td>
@@ -891,8 +891,8 @@ Restore previous origins from history.">
                       <td>
                         <button class="button light square xlarge m-0 jogbtn xP jogcursorbtn" id="xP">
                           <span class="fa-layers fa-fw">
-                            <i class="fas fa-arrow-right fg-red" data-fa-transform="shrink-2 down-8.5"></i>
-                            <span class="fa-layers-text fg-red" data-fa-transform="shrink-5 up-8" style="font-weight:600">X+</span>
+                            <i class="fas fa-arrow-right fg-red xjogbtn" data-fa-transform="shrink-2 down-8.5"></i>
+                            <span class="fa-layers-text fg-red xjogbtn" data-fa-transform="shrink-5 up-8" style="font-weight:600">X+</span>
                           </span>
                         </button>
                       </td>
@@ -1166,7 +1166,7 @@ This is useful when working with a complex overlapping toolpath."></span></span>
                         <i class="fas fa-undo"></i> Reset
                       </button>
                       <div>
-                        <button id="heightmapBtn" onclick="updateHeightmapMenu()" style="margin-left:3px; display:none;" class="button dark dropdown-toggle heightmap"><i class="mif-chart-bars"></i> Heightmap</button>
+                        <button id="heightmapBtn" onclick="updateHeightmapMenu()" style="margin-left:3px; display:none;" class="button dark dropdown-toggle heightmap xyDisable"><i class="mif-chart-bars"></i> Heightmap</button>
                         <ul class="ribbon-dropdown drop-down" id="heightmapMenu" data-role="dropdown" role="menu">
                           <style>#heightmapMenu > li {text-align: left;}</style>
                           <li onclick="editHeightmapSettings()" id="editHeightmapSettings"><a href="#">Heightmap Settings</a></li>
@@ -1532,10 +1532,10 @@ This is useful when working with a complex overlapping toolpath."></span></span>
         <div class="dialog-content" style="max-height: calc(100vh - 100px);overflow-y: auto; overflow-x: hidden;">
           <nav data-role="ribbonmenu">
             <ul class="tabs-holder">
-              <li onclick="setProbeMode('auto');" class="probetab" id="probeautotab"><a href="#">Automatic</a></li>
-              <li onclick="setProbeMode('xyz');" class="probetab" id="probexyztab"><a href="#">XYZ&nbsp;Zero</a></li>
-              <li onclick="setProbeMode('xzero');" class="probetab" id="probexzerotab"><a href="#">X&nbsp;Zero</a></li>
-              <li onclick="setProbeMode('yzero');" class="probetab" id="probeyzerotab"><a href="#">Y&nbsp;Zero</a></li>
+              <li class=" xyDisable" onclick="setProbeMode('auto');" class="probetab" id="probeautotab"><a href="#">Automatic</a></li>
+              <li class=" xyDisable" onclick="setProbeMode('xyz');" class="probetab" id="probexyztab"><a href="#">XYZ&nbsp;Zero</a></li>
+              <li class=" xDisable" onclick="setProbeMode('xzero');" class="probetab" id="probexzerotab"><a href="#">X&nbsp;Zero</a></li>
+              <li class=" yDisable" onclick="setProbeMode('yzero');" class="probetab" id="probeyzerotab"><a href="#">Y&nbsp;Zero</a></li>
               <li onclick="setProbeMode('zzero');" class="probetab" id="probezzerotab"><a href="#">Z&nbsp;Zero</a></li>
               <li onclick="setProbeMode('zplate');" class="probetab" id="probezplatetab"><a href="#">Z&nbsp;Touch&nbsp;Plate</a></li>
             </ul>

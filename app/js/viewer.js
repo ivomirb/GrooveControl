@@ -571,11 +571,11 @@ function resetView(object, force) {
 
 function updateMachineCoordinates() {
   const limits = computeMachineLimits(0);
-  const sizeX = limits.maxX - limits.minX;
-  const sizeY = limits.maxY - limits.minY;
-  const sizeZ = limits.maxZ - limits.minZ;
+  const sizeX = Math.max(limits.maxX - limits.minX, 0.001);
+  const sizeY = Math.max(limits.maxY - limits.minY, 0.001);
+  const sizeZ = Math.max(limits.maxZ - limits.minZ, 0.001);
 
-  if (laststatus == undefined || sizeX <= 0 || sizeY <= 0 || sizeZ <= 0) {
+  if (laststatus == undefined) {
     // if the box is invalid, just make it default size and hide the material
     machineCoordinateSpace.position.set(0, 0, 0);
     machineCoordinateSpace.scale.set(1, 1, 1);

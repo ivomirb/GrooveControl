@@ -66,6 +66,8 @@ var pendingStop = 0; // 0 - no stop, 1 - just issued (ignore next status), 2 - w
 var pendingStopTimeout = undefined;
 var finalizeStopCallback = undefined;
 const finalizeStopStates = ["Idle", "Alarm", "Hold:0", "Door:0", "Door:1"]; // stop is complete if one of these states is reached
+var rotaryAxis;
+var rotaryAxisUpper;
 
 const GRBL_RX_BUFFER_SIZE = 127;
 const GRBLHAL_RX_BUFFER_SIZE = 1023;
@@ -111,10 +113,19 @@ function parseStatusReport(data) {
     const wcoLen = data.substr(startWCO).search(/>|\|/);
     const wcoArray = data.substr(startWCO, wcoLen).split(',', 4).map((x) => parseFloat(x));
 
-    const xOffset = wcoArray[0];
-    const yOffset = wcoArray[1];
-    const zOffset = wcoArray[2];
-    const aOffset = wcoArray.length > 3 ? wcoArray[3] : 0;
+    let xOffset = wcoArray[0];
+    let yOffset = wcoArray[1];
+    let zOffset = wcoArray[2];
+    let aOffset = 0;
+    if (rotaryAxis == 'a') {
+      aOffset = wcoArray.length > 3 ? wcoArray[3] : 0;
+    } else if (rotaryAxis == 'x') {
+      aOffset = xOffset;
+      xOffset = 0;
+    } else if (rotaryAxis == 'y') {
+      aOffset = yOffset;
+      yOffset = 0;
+    }
 
     const offset1 = {...status.machine.position.offset};
     status.machine.position.offset.x = parseFloat(xOffset.toFixed(config.posDecimals));
@@ -141,7 +152,16 @@ function parseStatusReport(data) {
     let xPos = posArray[0];
     let yPos = posArray[1];
     let zPos = posArray[2];
-    let aPos = status.machine.has4thAxis ? posArray[3] : 0;
+    let aPos = 0;
+    if (rotaryAxis == 'a') {
+      aPos = status.machine.has4thAxis ? posArray[3] : 0;
+    } else if (rotaryAxis == 'x') {
+      aPos = xPos;
+      xPos = 0;
+    } else if (rotaryAxis == 'y') {
+      aPos = yPos;
+      yPos = 0;
+    }
 
     if (isMPos) {
       //If the status includes machine coordinates, subtract the offset to convert to work space
@@ -452,6 +472,9 @@ function handleProbe(data, report) {
   const success = data.split(':')[2].split(']')[0];
   status.machine.probe.x = prbData[0];
   status.machine.probe.y = prbData[1];
+  if (rotaryAxis != 'a') {
+    status.machine.probe[rotaryAxis] = 0;
+  }
   status.machine.probe.z = prbData[2].split(':')[0];
   status.machine.probe.state = success;
   if (report) {
@@ -1089,9 +1112,33 @@ const modalCommandsRegExp = new RegExp(modalCommands.join("|"));
 
 // Returns true if a modal command was found
 function addQToEnd(gcode) {
+  const testGcode = gcode.toUpperCase();
+
+  if (rotaryAxisUpper != 'A') {
+    let Aindex = testGcode.indexOf('A');
+    const Windex = testGcode.indexOf(rotaryAxisUpper);
+    if (Windex >= 0) {
+      const tail = gcode.slice(Windex + 1);
+      const nextWord = tail.search(/[A-Z]/);
+      gcode = gcode.slice(0, Windex);
+      if (nextWord >= 0) {
+        gcode += tail.slice(nextWord);
+        if (Aindex > Windex) {
+          Aindex -= nextWord + 1; // account for the removed characters
+        }
+      }
+      if (testGcode.startsWith("$J=") && gcode.search(/[XYZA]/) < 0) {
+        // Special case for jog command with no coordinates - which will move all axes to 0. In this case add the original line as a comment
+        gcodeQueue.push("; " + testGcode);
+        return false;
+      }
+    }
+    if (Aindex >= 0) {
+      gcode = gcode.slice(0, Aindex) + rotaryAxisUpper + gcode.slice(Aindex + 1);
+    }
+  }
   gcodeQueue.push(gcode);
 
-  const testGcode = gcode.toUpperCase();
   if (testGcode.includes("$H")) {
     status.machine.modals.homedRecently = true;
   }
@@ -1337,6 +1384,9 @@ function onAnalogJog(data) {
       analogJogSettings = data.settings;
     }
     analogJogDir = {dx: data.dx, dy: data.dy, dz: data.dz};
+    if (rotaryAxis != 'a') {
+      analogJogDir['d' + rotaryAxis] = 0;
+    }
     if (analogJogState == 0) {
       if (status.comms.runStatus == "Idle" && gcodeQueue.length == 0 && sentBuffer.length == 0 && status.comms.connectionStatus == 2) {
         if (data.dx != 0 || data.dy != 0) {
@@ -1550,6 +1600,12 @@ function onConnection(socket) {
       persistentConfig.spindleDelay = data;
       savePersistentConfig();
     }
+  });
+
+  socket.on('rotaryAxis', function(data) {
+    rotaryAxis = data;
+    rotaryAxisUpper = rotaryAxis.toUpperCase();
+    status.misc.rotaryAxis = rotaryAxis;
   });
 
   socket.on('captureWcsHistory', function(data) {

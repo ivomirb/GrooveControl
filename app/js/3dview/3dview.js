@@ -53,6 +53,16 @@ function generateGcodeObject(parsedData, gcode) {
         let yLast = undefined;
         let zLast = undefined;
         let aLast = undefined;
+        let xCenter = 0;
+        let yCenter = 0;
+        let zCenter = 0;
+        if (rotarySettings.orientation == 'y') {
+          xCenter = -rotarySettings.offsetX;
+          zCenter = -rotarySettings.offsetZ;
+        } else {
+          yCenter = -rotarySettings.offsetY;
+          zCenter = -rotarySettings.offsetZ;
+        }
         for (let i = 0; i < parsedData.pointCount; i++) {
           while (startArray[i] >= sliceTime + 1) {
             minuteSlices.push(firstIndex);
@@ -75,13 +85,22 @@ function generateGcodeObject(parsedData, gcode) {
 
           if (parsedData.flags.a) {
             const a = aArray[i] * Math.PI / 180;
-            if (gLast != undefined) {
-              const r = Math.sqrt(Math.max(yLast*yLast + zLast*zLast, y*y + z*z));
-              const dx = x - xLast;
-              const dy = y - yLast;
-              const dz = z - zLast;
-              const da = a - aLast;
-              const segCount = Math.max(1, Math.ceil(Math.abs(da) * Math.max(2, r / MIN_ROT_SEGMENT_LENGTH)));
+            if (gLast == undefined) {
+              xLast = x;
+              yLast = y;
+              zLast = z;
+              aLast = a;
+            }
+            const dx = x - xLast;
+            const dy = y - yLast;
+            const dz = z - zLast;
+            const da = a - aLast;
+            xLast -=  xCenter;
+            yLast -=  yCenter;
+            zLast -=  zCenter;
+            if (rotarySettings.orientation == 'y') {
+              const r = Math.sqrt(Math.max(xLast*xLast + zLast*zLast, x*x + z*z));
+              const segCount = gLast == undefined ? 1 : Math.max(1, Math.ceil(Math.abs(da) * Math.max(2, r / MIN_ROT_SEGMENT_LENGTH)));
               for (let j = 1; j <= segCount; j++) {
                 const t = j / segCount; // (0..1)
                 const x1 = xLast + dx * t;
@@ -90,16 +109,32 @@ function generateGcodeObject(parsedData, gcode) {
                 const a1 = aLast + da * t;
                 const s = Math.sin(a1);
                 const c = Math.cos(a1);
-                const y2 = y1 * c + z1 * s;
-                const z2 = z1 * c - y1 * s;
+                const x2 = x1 * c + z1 * s + xCenter;
+                const z2 = z1 * c - x1 * s + zCenter;
+                positions.push(x2, y1, z2);
+                colors.push(color.R, color.G, color.B);
+              }
+            } else {
+              const r = Math.sqrt(Math.max(yLast*yLast + zLast*zLast, y*y + z*z));
+              const segCount = gLast == undefined ? 1 : Math.max(1, Math.ceil(Math.abs(da) * Math.max(2, r / MIN_ROT_SEGMENT_LENGTH)));
+              for (let j = 1; j <= segCount; j++) {
+                const t = j / segCount; // (0..1)
+                const x1 = xLast + dx * t;
+                const y1 = yLast + dy * t;
+                const z1 = zLast + dz * t - zCenter;
+                const a1 = aLast + da * t;
+                const s = Math.sin(a1);
+                const c = Math.cos(a1);
+                const y2 = y1 * c + z1 * s + yCenter;
+                const z2 = z1 * c - y1 * s + zCenter;
                 positions.push(x1, y2, z2);
                 colors.push(color.R, color.G, color.B);
               }
             }
-            aLast = a;
             xLast = x;
             yLast = y;
             zLast = z;
+            aLast = a;
           } else {
             positions.push(x, y, z);
             colors.push(color.R, color.G, color.B);

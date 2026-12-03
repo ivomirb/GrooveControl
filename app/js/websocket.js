@@ -227,6 +227,34 @@ function onGrbl(firmware) {
   $('#grblButtons').show();
   $('#firmwarename').html(firmware.platform);
   jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
+
+  if (rotarySettings.fake && !disabledWarnings.fakeRotary) {
+    const Axis = rotarySettings.orientation == 'y' ? 'X' : 'Y';
+    metroTopDialog({
+      clsDialog: 'dark',
+      title: "<i class='fas fa-exclamation-triangle'></i> " + Axis + " Axis Disabled",
+      content: `The ` + Axis + ` Axis is currently configured as rotary. The user interface for that axis` + 
+  ` will be disabled, as it is being controlled by the buttons for the A axis.<br><br>` + 
+  `Features that require full 3D movement like the Heightmap, Surfacing Wizard, and more are also disabled.<br><br>` +
+        `<input id="disableFakeRotaryWarning" type="checkbox" data-role="checkbox" data-style="2" data-caption="Don't show this again"/>`,
+      actions: [{
+        caption: "Open Rotary Settings",
+        cls: "js-dialog-close success",
+        onclick: function() {
+          showAppSettings('rotary');
+        }
+      },
+      {
+        caption: "OK",
+        cls: "js-dialog-close warning",
+        onclick: function() {
+          if ($('#disableFakeRotaryWarning').prop('checked')) {
+            disableWarning("fakeRotary");
+          }
+        }
+      }]
+    });
+  }
 }
 
 function onJobComplete(data) {
@@ -637,8 +665,9 @@ function onStatus(status) {
 
   // Enable or disable 4th axis UI elements
   $('.4thaxis-present').toggle(status.machine.has4thAxis);
-  $('.4thaxis-active').toggle(status.machine.has4thAxis && !disable4thAxis);
-  $('#jogcell').css('max-width', (status.machine.has4thAxis && !disable4thAxis) ? '435px' : '348px');
+  const showRotaryControls = !disable4thAxis && (status.machine.has4thAxis || rotarySettings.fake);
+  $('.4thaxis-active').toggle(showRotaryControls);
+  $('#jogcell').css('max-width', showRotaryControls ? '435px' : '348px');
 
   if (!isJogWidget && (!laststatus || laststatus.misc.trayIcon != status.misc.trayIcon) &&
       (status.driver.platform == 'win32' || status.driver.platform == 'linux')) {
@@ -661,6 +690,9 @@ function onStatus(status) {
     updateGotoLimits();
     updateHomeAxes();
   }
+
+  evaluateXJogDisable();
+  evaluateYJogDisable();
 
   waitingForStatus = false;
   if (firstStatus) {

@@ -5,6 +5,8 @@ var continuousJogRunning = false;
 var safeToUpdateSliders = true;
 var jogRate = {x: 4000, y: 4000, z: 2000, a: 2000};
 var showMCS = false;
+var xJogDisabled = false;
+var yJogDisabled = false;
 var zJogDisabled = false;
 
 const jogDistArray = [ // must have 4 items
@@ -24,7 +26,7 @@ function jogOverride(newVal, temp) {
     jogRate.x = 4000;
     jogRate.y = 4000;
     jogRate.z = 2000;
-    jogRate.a = 2000;
+    jogRate.a = 3600;
 
     if (grblParams.$110 != undefined) {
       jogRate.x = (grblParams.$110 * (newVal / 100)).toFixed(0);
@@ -45,6 +47,26 @@ function jogOverride(newVal, temp) {
     if ($('#jro').data('slider').val() != newVal) {
       $('#jro').data('slider').val(newVal);
     }
+  }
+}
+
+function evaluateXJogDisable() {
+  const fakeX = laststatus && laststatus.comms.connectionStatus >= 2 && laststatus.misc.rotaryAxis == 'x';
+  if (xJogDisabled != fakeX) {
+    xJogDisabled = fakeX;
+    addRemoveClass('.xjogbtn', 'fg-red', !xJogDisabled);
+    addRemoveClass('.xjogbtn', 'fg-gray', xJogDisabled);
+    enableViaClass('#xPosDroRow', !xJogDisabled);
+  }
+}
+
+function evaluateYJogDisable() {
+  const fakeY = laststatus && laststatus.comms.connectionStatus >= 2 && laststatus.misc.rotaryAxis == 'y';
+  if (yJogDisabled != fakeY) {
+    yJogDisabled = fakeY;
+    addRemoveClass('.yjogbtn', 'fg-green', !yJogDisabled);
+    addRemoveClass('.yjogbtn', 'fg-gray', yJogDisabled);
+    enableViaClass('#yPosDroRow', !yJogDisabled);
   }
 }
 
@@ -257,10 +279,11 @@ function onDroKeydown(axis, e) {
     } else {
       const origin = showMCS ? "G53 " : "";
 
+      let feed = jogRate[axis == 'a' ? laststatus.misc.rotaryAxis : axis];
       if (axis != 'a' && unit == "in") {
-        sendGcode("$J=" + origin + "G90 G20 " + Axis + value.toFixed(3) + " F" + (jogRate[axis] / 25.4).toFixed(3));
+        sendGcode("$J=" + origin + "G90 G20 " + Axis + value.toFixed(3) + " F" + (feed / 25.4).toFixed(3));
       } else {
-        sendGcode("$J=" + origin + "G90 G21 " + Axis + value.toFixed(3) + " F" + parseFloat(jogRate[axis]).toFixed(3));
+        sendGcode("$J=" + origin + "G90 G21 " + Axis + value.toFixed(3) + " F" + parseFloat(feed).toFixed(3));
       }
     }
   }
@@ -283,6 +306,7 @@ function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuou
   event.preventDefault();
 
   let Axis = axis.toUpperCase();
+  let feed = jogRate[axis == 'a' ? laststatus.misc.rotaryAxis : axis];
   if (continuousJog) {
     if (!waitingForStatus && (laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Jog")) {
       const currentPos = parseFloat(laststatus.machine.position.offset[axis]) + parseFloat(laststatus.machine.position.work[axis]);
@@ -294,7 +318,7 @@ function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuou
       }
 
       if (minPos < currentPos) {
-        sendGcode("$J=G53 G90 G21 " + Axis + minPos.toFixed(2) + " F" + jogRate[axis]);
+        sendGcode("$J=G53 G90 G21 " + Axis + minPos.toFixed(2) + " F" + feed);
         continuousJogRunning = true;
         waitingForStatus = true;
         rippleEffect($(event.currentTarget), ripple);
@@ -305,7 +329,7 @@ function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuou
       toastJogNotIdle();
     }
   } else {
-    sendGcode("$J=G91 G21 " + Axis + (-jogdist) + " F" + jogRate[axis]);
+    sendGcode("$J=G91 G21 " + Axis + (-jogdist) + " F" + feed);
     rippleEffect($(event.currentTarget), ripple);
   }
   $('#runNewProbeBtn').addClass('disabled');
@@ -319,6 +343,7 @@ function onJogAxisPlus(event, axis, jogdist, pulloffOverride, ripple, continuous
   event.preventDefault();
 
   let Axis = axis.toUpperCase();
+  let feed = jogRate[axis == 'a' ? laststatus.misc.rotaryAxis : axis];
   if (continuousJog) {
     if (!waitingForStatus && (laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Jog")) {
       const currentPos = parseFloat(laststatus.machine.position.offset[axis]) + parseFloat(laststatus.machine.position.work[axis]);
@@ -330,7 +355,7 @@ function onJogAxisPlus(event, axis, jogdist, pulloffOverride, ripple, continuous
       }
 
       if (maxPos > currentPos) {
-        sendGcode("$J=G53 G90 G21 " + Axis + maxPos.toFixed(2) + " F" + jogRate[axis]);
+        sendGcode("$J=G53 G90 G21 " + Axis + maxPos.toFixed(2) + " F" + feed);
         continuousJogRunning = true;
         waitingForStatus = true;
         rippleEffect($(event.currentTarget), ripple);
@@ -341,7 +366,7 @@ function onJogAxisPlus(event, axis, jogdist, pulloffOverride, ripple, continuous
       toastJogNotIdle();
     }
   } else {
-    sendGcode("$J=G91 G21 " + Axis + jogdist + " F" + jogRate[axis]);
+    sendGcode("$J=G91 G21 " + Axis + jogdist + " F" + feed);
     rippleEffect($(event.currentTarget), ripple);
   }
   $('#runNewProbeBtn').addClass('disabled');
@@ -375,6 +400,38 @@ function jogXY(xincrement, yincrement, feed = null) {
 
 function home() {
   sendGcode('$H');
+}
+
+function gotoPreDefinedPosition(gcode) {
+  if (laststatus && laststatus.machine.has4thAxis) {
+    sendGcode(gcode + " G91 X0 Y0 Z0 A0");
+  } else {
+    sendGcode(gcode + " G91 X0 Y0 Z0");
+  }
+}
+
+function setPreDefinedPosition(gcode) {
+  if (rotarySettings.fake) {
+    Metro.dialog.create({
+      title: "Set Pre-Defined Position " + gcode,
+      content: "Setting the pre-defined position is not recommended when a linear axis is configured as rotary.<br><br>Do you want to continue anyway?",
+      clsDialog: 'dark',
+      actions: [{
+          caption: "Yes",
+          cls: "js-dialog-close warning",
+          onclick: function () {
+            sendGcode(gcode);
+          }
+        },
+        {
+          caption: "No",
+          cls: "js-dialog-close",
+          onclick: function() {}
+        }],
+    });
+  } else {
+    sendGcode(gcode);
+  }
 }
 
 function smartHome() {
@@ -424,6 +481,8 @@ function jogDocReady() {
     mmMode();
     $('#mmMode').click();
   }
+  evaluateXJogDisable();
+  evaluateYJogDisable();
   evaluateZJogDisable();
 
   $('#jogTypeContinuous').on('click', function() {
@@ -468,11 +527,13 @@ function jogDocReady() {
     sendGcode("$J=G90 G21 Z0 F" + jogRate.z);
   });
   $('#gotoAZero').on('click', function() {
-    sendGcode("$J=G90 G21 A0 F" + jogRate.a);
+    let feed = jogRate[laststatus.misc.rotaryAxis];
+    sendGcode("$J=G90 G21 A0 F" + feed);
   });
 
   $('#gotoAMZero').on('click', function() {
-    sendGcode("$J=G53 G90 G21 A0 F" + jogRate.a);
+    let feed = jogRate[laststatus.misc.rotaryAxis];
+    sendGcode("$J=G53 G90 G21 A0 F" + feed);
   });
   $('#gotoXYZero').on('click', function() {
     sendGcode("$J=G90 G21 X0 Y0 F" + jogRate.x);
@@ -523,14 +584,16 @@ function jogDocReady() {
   $('#gotoAMinMpos').on('click', function() {
     if (grblParams.$22 > 0) {
       const minA = computeMachineLimits().minA;
-      sendGcode("$J=G53 G90 G21 A" + minA.toFixed(2) + " F" + jogRate.a);
+      let feed = jogRate[laststatus.misc.rotaryAxis];
+      sendGcode("$J=G53 G90 G21 A" + minA.toFixed(2) + " F" + feed);
     }
   });
 
   $('#gotoAMaxMpos').on('click', function() {
     if (grblParams.$22 > 0) {
       const maxA = computeMachineLimits().maxA;
-      sendGcode("$J=G53 G90 G21 A" + maxA.toFixed(2) + " F" + jogRate.a);
+      let feed = jogRate[laststatus.misc.rotaryAxis];
+      sendGcode("$J=G53 G90 G21 A" + maxA.toFixed(2) + " F" + feed);
     }
   });
 
@@ -554,19 +617,19 @@ function jogDocReady() {
     }
   });
 
-  $('#xM').on('touchstart mousedown', (event) => { onJogAxisMinus(event, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
+  $('#xM').on('touchstart mousedown', (event) => { if (!xJogDisabled) onJogAxisMinus(event, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
   $('#probexM').on('touchstart mousedown', (event) => { onJogAxisMinus(event, 'x', jogdistXYZ, 1, "#e21b1b", true); });
   $('.xM').on('touchend mouseup', onJogAxisCancel);
 
-  $('#xP').on('touchstart mousedown', (event) => {  onJogAxisPlus(event, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
+  $('#xP').on('touchstart mousedown', (event) => { if (!xJogDisabled) onJogAxisPlus(event, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
   $('#probexP').on('touchstart mousedown', (event) => {  onJogAxisPlus(event, 'x', jogdistXYZ, 1, "#e21b1b", true); });
   $('.xP').on('touchend mouseup', onJogAxisCancel);
 
-  $('#yM').on('touchstart mousedown', (event) => { onJogAxisMinus(event, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
+  $('#yM').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisMinus(event, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
   $('#probeyM').on('touchstart mousedown', (event) => { onJogAxisMinus(event, 'y', jogdistXYZ, 1, "#5de21b", true); });
   $('.yM').on('touchend mouseup', onJogAxisCancel);
 
-  $('#yP').on('touchstart mousedown', (event) => {  onJogAxisPlus(event, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
+  $('#yP').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisPlus(event, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
   $('#probeyP').on('touchstart mousedown', (event) => {  onJogAxisPlus(event, 'y', jogdistXYZ, 1, "#5de21b", true); });
   $('.yP').on('touchend mouseup', onJogAxisCancel);
 

@@ -100,6 +100,9 @@ function setConnectBar(val, status) {
     $('#portUSB').parent('.select').removeClass('alert');
     enableViaClass('.macrobtn-grbl,.macrobtn-js', true);
     enableViaClass('.grblCalibrationMenu', false);
+    enableViaClass('.xyDisable', true);
+    enableViaClass('.xDisable', true);
+    enableViaClass('.yDisable', true);
 
     if (!wcsHistoryEmpty) {
       clearWcsHistory();
@@ -125,7 +128,10 @@ function setConnectBar(val, status) {
     $('#portUSB').val(status.comms.interfaces.activePort);
 
     enableViaClass('.macrobtn-grbl,.macrobtn-js', val == 2);
-    enableViaClass('.grblCalibrationMenu', val == 2); // enable calibration only during idle
+    enableViaClass('.grblCalibrationMenu', val == 2 && !xJogDisabled && !yJogDisabled); // enable calibration only during idle
+    enableViaClass('.xyDisable', !xJogDisabled && !yJogDisabled);
+    enableViaClass('.xDisable', !xJogDisabled);
+    enableViaClass('.yDisable', !yJogDisabled);
   }
 }
 
@@ -168,7 +174,7 @@ function setControlBar(val, status) {
     // Enable the Stop button if running or paused
     $('#stopBtn').show().attr('disabled', !activeJob);
 
-    $('#chkSize').show().attr('disabled', val != 2 || isJogWidget || !gcodeObject);
+    $('#chkSize').show().attr('disabled', val != 2 || isJogWidget || !gcodeObject || xJogDisabled || yJogDisabled);
 
     // Disable the Home button during a job or if the homing feature is disabled
     $('#homeBtn').show().attr('disabled', activeJob || grblParams.$22 == 0);
