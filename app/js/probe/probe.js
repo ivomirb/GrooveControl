@@ -71,7 +71,7 @@ function probeDocReady() {
 
   $('#probesecondpass').on('click', function() {
     probemode.secondpass = $(this).is(':checked');
-    setSettingBool('z0secondpass', probemode.secondpass);
+    setSettingBool('probesecondpass', probemode.secondpass);
   });
 
   $('#probediameterxyz').keyup(function() {
@@ -103,6 +103,8 @@ function openProbeDialog() {
 
   const jro = $('#jro').data('slider').val();
   $('#probeJro').data('slider').val(getSettingNumber('probejro', jro, 1, 100));
+
+  $('#probesecondpass').prop('checked', probemode.secondpass);
 
   setProbeType(probemode.probeType);
 }
