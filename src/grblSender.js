@@ -1282,8 +1282,8 @@ function sendAnalogJogCommand() {
       dt /= 2; // use 5ms for machines with larger planning buffer to improve cornering responsiveness
     }
 
-    let dx = analogJogDir.dx;
-    let dy = analogJogDir.dy;
+    let dx = rotaryAxis == 'x' ? 0 : analogJogDir.dx;
+    let dy = rotaryAxis == 'y' ? 0 : analogJogDir.dy;
     if (Math.abs(dx) < analogJogDeadzone.x) {
       dx = 0;
     } else if (analogJogDeadzone.x > 0) {
@@ -1308,12 +1308,12 @@ function sendAnalogJogCommand() {
       let dy1 = analogJogPosition.y;
       if (dx0 < 0) {
         analogJogPosition.x = Math.max(analogJogPosition.x + dx0, Math.min(analogJogPosition.x, analogJogSettings.minX));
-      } else {
+      } else if (dx0 > 0) {
         analogJogPosition.x = Math.min(analogJogPosition.x + dx0, Math.max(analogJogPosition.x, analogJogSettings.maxX));
       }
       if (dy0 < 0) {
         analogJogPosition.y = Math.max(analogJogPosition.y + dy0, Math.min(analogJogPosition.y, analogJogSettings.minY));
-      } else {
+      } else if (dy0 > 0) {
         analogJogPosition.y = Math.min(analogJogPosition.y + dy0, Math.max(analogJogPosition.y, analogJogSettings.maxY));
       }
       dx1 = analogJogPosition.x - dx1;
@@ -1330,7 +1330,14 @@ function sendAnalogJogCommand() {
     }
     speedXY = Math.max(speedXY, 10);
 
-    const gcode = "$J=G53 G90 G21 X" + analogJogPosition.x.toFixed(3) + " Y" + analogJogPosition.y.toFixed(3) + " F" + speedXY.toFixed(3) + "\n";
+    let gcode = "$J=G53 G90 G21 ";
+    if (rotaryAxis != 'x') {
+      gcode += "X" + analogJogPosition.x.toFixed(3);
+    }
+    if (rotaryAxis != 'y') {
+      gcode += " Y" + analogJogPosition.y.toFixed(3);
+    }
+    gcode += " F" + speedXY.toFixed(3) + "\n";
     machineSendRealtime(gcode);
   }
   if (analogJogType == "z") {
