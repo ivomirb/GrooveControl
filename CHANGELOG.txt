@@ -1,3 +1,7 @@
+v1.2.0
+* New feature: Support for a rotary module connected to the X or Y axis on a 3-axis machine
+* New feature: Display and simulate rotary toolpaths in the 3D view
+
 v1.1.0
 * New feature: Support for a gamepad. You can jog with the analog sticks and assign actions to buttons
 * New feature: Large monitor support. You can view two panels at the same time (e.g. the 3d view and the G-code editor)

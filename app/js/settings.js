@@ -308,8 +308,9 @@ More button sets can be added in future versions as needed."></span>
 
 <div class="section" id="rotarySettings" style="height:500px; flex-direction:column; border-bottom: 0px;">
   <div style="display:flex;">
-    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Show 4th Axis Controls" id="enable4thAxisCheck" />
-    <div title="Uncheck this to hide the 4th axis controls if the controller supports a 4th axis but it is not currently in use">
+    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Rotary Controls" id="enable4thAxisCheck" />
+    <div title="Enable the A axis display and jog buttons.
+Uncheck this to hide the A axis controls if the controller supports a 4th axis but it is not currently in use">
       <span class="far fa-question-circle ml-1 mt-2"></span>
     </div>
   </div>
@@ -336,7 +337,7 @@ This setting will add a new display in the Help &amp; Troubleshooting screen for
 
   <div style="display:flex;" class="rotary-y">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Connect Rotary to X Motor" id="settingRotaryFakeX" onclick="onFakeRotaryClick('settingRotaryFakeX')" />
-    <span class="far fa-question-circle ml-1 mt-1"
+    <span class="far fa-question-circle ml-1 mt-2"
       title="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the X port instead.
 This setting will instruct the software to replace the A coordinates in the G-code with X. For example 'G0 X10 Y20 A180' will become 'G0 Y20 X180'.
 The X axis interface will be disabled. The A axis interface will control the machine's X axis.
@@ -347,9 +348,9 @@ Important precautions before you switch:
   * Make sure you change the Grbl settings for the X axis to work with the rotary motor ($101, $111, $121 and $131)"></span>
   </div>
 
-  <div style="display:flex; align-items:center;" class="rotary-x">
+  <div style="display:flex;" class="rotary-x">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Connect Rotary to Y Motor" id="settingRotaryFakeY" onclick="onFakeRotaryClick('settingRotaryFakeY')" />
-    <span class="far fa-question-circle ml-1 mb-1"
+    <span class="far fa-question-circle ml-1 mt-2"
       title="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the Y port instead.
 This setting will instruct the software to replace the A coordinates in the G-code with Y. For example 'G0 X10 Y20 A180' will become 'G0 X10 Y180'.
 The Y axis interface will be disabled. The A axis interface will control the machine's Y axis.

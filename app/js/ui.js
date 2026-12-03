@@ -191,7 +191,7 @@ function updateWcsHistory(wcs) {
   $('#wcsHistory').nextAll().remove();
 
   wcs = wcs || laststatus.machine.modals.coordinatesys;
-  const has4thAxis = laststatus.machine.has4thAxis && !disable4thAxis;
+  const has4thAxis = !disable4thAxis && (laststatus.machine.has4thAxis || rotarySettings.fake);
   const history = wcsHistory[wcs];
 
   let elements = ``;
@@ -239,7 +239,7 @@ function captureWcsHistory(name, tooltip, isRunJob) {
 
 function captureWcsHistoryInternal(position, wcs, name, tooltip, isRunJob) {
 
-  const has4thAxis = laststatus.machine.has4thAxis && !disable4thAxis;
+  const has4thAxis = !disable4thAxis && (laststatus.machine.has4thAxis || rotarySettings.fake);
   const history = wcsHistory[wcs];
 
   if (!isRunJob && lastWcsCapture.wcs == wcs && new Date().getTime() < lastWcsCapture.time + WCS_HISTORY_TIMEOUT)
@@ -302,7 +302,7 @@ function captureWcsHistoryInternal(position, wcs, name, tooltip, isRunJob) {
 
 function gotoHistory(index) {
   const wcs = laststatus.machine.modals.coordinatesys;
-  const has4thAxis = laststatus.machine.has4thAxis && !disable4thAxis;
+  const has4thAxis = !disable4thAxis && (laststatus.machine.has4thAxis || rotarySettings.fake);
   const history = wcsHistory[wcs];
 
   if (index >= 0 && index < history.length) {
