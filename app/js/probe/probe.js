@@ -167,6 +167,15 @@ function setProbeType(probeType) {
 }
 
 function setProbeMode(mode) {
+  if (xJogDisabled) {
+		if (mode == 'auto' || mode == 'xyz' || mode == 'xzero') {
+			mode = 'zzero';
+		}
+	} else if (yJogDisabled) {
+		if (mode == 'auto' || mode == 'xyz' || mode == 'yzero') {
+			mode = 'zzero';
+		}
+	}
   probemode.mode = mode; // auto, xyz, xzero, yzero, zzero, zplate
   setSettingString('probeMode', mode);
 

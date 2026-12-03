@@ -57,6 +57,8 @@ function evaluateXJogDisable() {
     addRemoveClass('.xjogbtn', 'fg-red', !xJogDisabled);
     addRemoveClass('.xjogbtn', 'fg-gray', xJogDisabled);
     enableViaClass('#xPosDroRow', !xJogDisabled);
+    addRemoveClass('#probexM, #probexP', 'alert', !xJogDisabled);
+    enableViaClass('#probexM, #probexP', !xJogDisabled);
   }
 }
 
@@ -67,6 +69,8 @@ function evaluateYJogDisable() {
     addRemoveClass('.yjogbtn', 'fg-green', !yJogDisabled);
     addRemoveClass('.yjogbtn', 'fg-gray', yJogDisabled);
     enableViaClass('#yPosDroRow', !yJogDisabled);
+    addRemoveClass('#probeyM, #probeyP', 'success', !yJogDisabled);
+    enableViaClass('#probeyM, #probeyP', !yJogDisabled);
   }
 }
 
@@ -618,19 +622,19 @@ function jogDocReady() {
   });
 
   $('#xM').on('touchstart mousedown', (event) => { if (!xJogDisabled) onJogAxisMinus(event, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
-  $('#probexM').on('touchstart mousedown', (event) => { onJogAxisMinus(event, 'x', jogdistXYZ, 1, "#e21b1b", true); });
+  $('#probexM').on('touchstart mousedown', (event) => { if (!xJogDisabled) onJogAxisMinus(event, 'x', jogdistXYZ, 1, "#e21b1b", true); });
   $('.xM').on('touchend mouseup', onJogAxisCancel);
 
   $('#xP').on('touchstart mousedown', (event) => { if (!xJogDisabled) onJogAxisPlus(event, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
-  $('#probexP').on('touchstart mousedown', (event) => {  onJogAxisPlus(event, 'x', jogdistXYZ, 1, "#e21b1b", true); });
+  $('#probexP').on('touchstart mousedown', (event) => {  if (!xJogDisabled) onJogAxisPlus(event, 'x', jogdistXYZ, 1, "#e21b1b", true); });
   $('.xP').on('touchend mouseup', onJogAxisCancel);
 
   $('#yM').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisMinus(event, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
-  $('#probeyM').on('touchstart mousedown', (event) => { onJogAxisMinus(event, 'y', jogdistXYZ, 1, "#5de21b", true); });
+  $('#probeyM').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisMinus(event, 'y', jogdistXYZ, 1, "#5de21b", true); });
   $('.yM').on('touchend mouseup', onJogAxisCancel);
 
   $('#yP').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisPlus(event, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
-  $('#probeyP').on('touchstart mousedown', (event) => {  onJogAxisPlus(event, 'y', jogdistXYZ, 1, "#5de21b", true); });
+  $('#probeyP').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisPlus(event, 'y', jogdistXYZ, 1, "#5de21b", true); });
   $('.yP').on('touchend mouseup', onJogAxisCancel);
 
   $('#zM').on('touchstart mousedown', (event) => { if (!zJogDisabled) onJogAxisMinus(event, 'z', jogdistXYZ, 1, "#1ba1e2", continuousJogMode); });
@@ -638,7 +642,7 @@ function jogDocReady() {
   $('.zM').on('touchend mouseup', onJogAxisCancel);
 
   $('#zP').on('touchstart mousedown', (event) => { if (!zJogDisabled)  onJogAxisPlus(event, 'z', jogdistXYZ, 1, "#1ba1e2", continuousJogMode); });
-  $('#probezP').on('touchstart mousedown', (event) => {  onJogAxisPlus(event, 'z', jogdistXYZ, 1, "#1ba1e2", true); });
+  $('#probezP').on('touchstart mousedown', (event) => { onJogAxisPlus(event, 'z', jogdistXYZ, 1, "#1ba1e2", true); });
   $('.zP').on('touchend mouseup', onJogAxisCancel);
 
   // A axis has unlimited rotation if $133 == 0, otherwise assume pulloff 0
