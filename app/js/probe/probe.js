@@ -517,7 +517,7 @@ function runProbeAuto() {
 
   socket.off('prbResult'); // Disable old listeners
 
-  captureWcsHistory('Before <b>Hole Finder</b>');
+  captureWcsHistory('Before <b>Probe XYZ</b>');
   const holefindermacroStep1 = `
   ; Header
 
