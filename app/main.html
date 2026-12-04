@@ -330,7 +330,7 @@ The spindle will automatically start when the job is resumed.">
                 <button class="ribbon-button" id="unlockBtn" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
                     <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                      <i id="navbellBtn2" class="fas fa-bell fg-red" style="display: none;"></i>
+                      <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
@@ -460,7 +460,7 @@ The spindle will automatically start when the job is resumed.">
                 <button class="ribbon-button" id="unlockBtn2" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
                     <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                      <i id="navbellBtn3" class="fas fa-bell fg-red" style="display: none;"></i>
+                      <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
@@ -532,7 +532,7 @@ The spindle will automatically start when the job is resumed.">
                 <button class="ribbon-button" id="unlockBtn3" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
                     <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                      <i id="navbellBtn1" class="fas fa-bell fg-red" style="display: none;"></i>
+                      <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
@@ -1404,7 +1404,7 @@ Restore previous origins from history.">
               <div>
                 <span class="badge inline bg-openbuilds fg-white" style="width: 100%;">
                   <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" style="margin-right:4px;" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                    <i id="navbell" class="fas fa-bell fg-red" style="display: none;"></i>
+                    <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                     <i class="far fa-bell"></i>
                   </span>
                   <span id="timeRemaining"></span>

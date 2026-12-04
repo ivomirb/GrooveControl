@@ -4,7 +4,6 @@ var socket, laststatus, lastsysinfo;
 var serverPort;
 var serverURL;
 var grblParams = {}
-var bellstate = false;
 var waitingForStatus = false;
 var openErrorDialogs = [];
 var froBuffer = undefined, troBuffer = undefined;
@@ -596,9 +595,7 @@ function onStatus(status) {
   setConnectBar(status.comms.connectionStatus, status);
   setControlBar(status.comms.connectionStatus, status);
   $('#cancelJogBtn').css('visibility', (status.comms.connectionStatus == 2 && status.comms.runStatus == "Jog") ? 'visible' : 'hidden');
-  if (status.comms.connectionStatus != 5) {
-    bellstate = false;
-  }
+  $('.navbell').toggle(status.comms.connectionStatus == 5);
   if (status.comms.connectionStatus == 0) {
     $('#grblButtons').hide();
     $('#firmwarename').html('');
@@ -745,15 +742,6 @@ function initSocket() {
       $(this).removeAttr('disabled');
     }
   });
-
-  setInterval(function() {
-    if (laststatus && laststatus.comms.connectionStatus == 5) {
-      bellstate = !bellstate;
-      $('#navbell, #navbellBtn1, #navbellBtn2, #navbellBtn3').toggle(bellstate);
-    } else {
-      $('#navbell, #navbellBtn1, #navbellBtn2, #navbellBtn3').hide();
-    }
-  }, 200);
 }
 
 function scanNetwork() {

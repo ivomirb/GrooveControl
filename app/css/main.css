@@ -384,6 +384,16 @@ select {
   border-color: #ddd !important;
 }
 
+@keyframes ani-blink-alarm {
+  50% {
+    visibility: hidden;
+  }
+}
+
+.ani-blink-alarm {
+  animation: ani-blink-alarm 0.4s steps(1, start) infinite;
+}
+
 #sidePanel {
   background-color: #f5f6f7;
 }
