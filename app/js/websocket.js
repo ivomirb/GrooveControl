@@ -394,13 +394,13 @@ function errorsCleared(data) {
 function onStatus(status) {
   let featuresChanged = false;
   let offsetChanged = false;
+  let refreshPorts = !laststatus;
 
   if (laststatus !== undefined) {
 
     featuresChanged = !_.isEqual(status.machine.firmware.features, laststatus.machine.firmware.features);
     offsetChanged = !_.isEqual(status.machine.position.offset, laststatus.machine.position.offset);
 
-    let refreshPorts = false;
     if (!_.isEqual(status.comms.interfaces.ports, laststatus.comms.interfaces.ports)) {
       let string = "Detected a change in available ports: ";
       for (const port of status.comms.interfaces.ports) {
@@ -414,7 +414,6 @@ function onStatus(status) {
       const source = "usb ports"
       const printLogCls = "fg-dark"
       printLogModern(icon, source, string, printLogCls)
-      laststatus.comms.interfaces.ports = status.comms.interfaces.ports;
       refreshPorts = true;
     }
 
@@ -432,11 +431,7 @@ function onStatus(status) {
       //const string = string
       const printLogCls = "fg-dark"
       printLogModern(icon, source, string, printLogCls)
-      laststatus.comms.interfaces.networkDevices = status.comms.interfaces.networkDevices;
       refreshPorts = true;
-    }
-    if (refreshPorts) {
-      populatePortsMenu();
     }
   }
 
@@ -652,6 +647,9 @@ function onStatus(status) {
   if (firstStatus) {
     onFirstStatus(status);
   }
+  if (refreshPorts) {
+    populatePortsMenu();
+  }
 }
 
 function onFeatures(data) {
@@ -673,13 +671,10 @@ function initSocket() {
   }
   socket = io.connect(serverURL, {timeout: 60000});
   const icon = ''
-  const source = "websocket"
-  const string = "Bidirectional Websocket Interface Started Succesfully"
+  const source = "welcome"
+  const string = "Groove Control Started Succesfully"
   const printLogCls = "fg-darkGreen"
   printLogModern(icon, source, string, printLogCls)
-  setTimeout(function() {
-    populatePortsMenu();
-  }, 2000);
 
   socket.on('connect', onSocketConnect);
 
@@ -824,58 +819,55 @@ function selectPort(port) {
 
 function closePort() {
   socket.emit('closePort');
-  populatePortsMenu();
   $('#controlTab').click();
   activateContentTab('consoletab');
 }
 
 function populatePortsMenu() {
-  if (laststatus) {
-    const lastGrblPort = getSettingString('lastGrblPort', "");
-    let foundPort = false;
-    let response = ``
-    if (laststatus.comms.interfaces.ports.length == 0) {
-      response += `<optgroup label="USB/Serial Ports">`
-      response += `<option value="">No USB/Serial Ports</option>`
-    } else {
-      response += `<optgroup label="USB Ports">`
-      for (const port of laststatus.comms.interfaces.ports) {
-        response += `<option value="` + port.path + `">` + port.path.replace("/dev/tty.", "") + (port.note ? ": " + port.note : "") + `</option>`;
-        if (lastGrblPort == port.path) {
-          foundPort = true;
-        }
+  const lastGrblPort = getSettingString('lastGrblPort', "");
+  let foundPort = false;
+  let response = ``
+  if (laststatus.comms.interfaces.ports.length == 0) {
+    response += `<optgroup label="USB/Serial Ports">`
+    response += `<option value="">No USB/Serial Ports</option>`
+  } else {
+    response += `<optgroup label="USB Ports">`
+    for (const port of laststatus.comms.interfaces.ports) {
+      response += `<option value="` + port.path + `">` + port.path.replace("/dev/tty.", "") + (port.note ? ": " + port.note : "") + `</option>`;
+      if (lastGrblPort == port.path) {
+        foundPort = true;
       }
     }
-    response += `</optgroup>`
-
-    // Add the Network Ports to the list then populate the Machine Connection selection
-    if (laststatus.comms.interfaces.networkDevices.length == 0) {
-      response += `<optgroup label="Network Ports">`
-      response += `<option value="">No Network Ports</option>`
-    } else {
-      response += `<optgroup label="Network Ports">`
-      for (const device of laststatus.comms.interfaces.networkDevices) {
-        const name = device.ip;
-        if (device.type) {
-          response += `<option value="` + name + `">` + name + " [ " + device.type + ` ]</option>`;
-        } else {
-          response += `<option value="` + name + `">` + name + `</option>`;
-        }
-        if (lastGrblPort == name) {
-          foundPort = true;
-        }
-      };
-    }
-    response += `</optgroup>`
-    const select = $('#portUSB').data('select');
-    select.data(response);
-    if (foundPort) {
-      select.val(lastGrblPort);
-    }
-
-    $('#portUSB').parent('.select').removeClass('disabled')
-    $('#connectBtn').attr('disabled', false);
   }
+  response += `</optgroup>`
+
+  // Add the Network Ports to the list then populate the Machine Connection selection
+  if (laststatus.comms.interfaces.networkDevices.length == 0) {
+    response += `<optgroup label="Network Ports">`
+    response += `<option value="">No Network Ports</option>`
+  } else {
+    response += `<optgroup label="Network Ports">`
+    for (const device of laststatus.comms.interfaces.networkDevices) {
+      const name = device.ip;
+      if (device.type) {
+        response += `<option value="` + name + `">` + name + " [ " + device.type + ` ]</option>`;
+      } else {
+        response += `<option value="` + name + `">` + name + `</option>`;
+      }
+      if (lastGrblPort == name) {
+        foundPort = true;
+      }
+    };
+  }
+  response += `</optgroup>`
+  const select = $('#portUSB').data('select');
+  select.data(response);
+  if (foundPort) {
+    select.val(lastGrblPort);
+  }
+
+  $('#portUSB').parent('.select').removeClass('disabled')
+  $('#connectBtn').attr('disabled', false);
 }
 
 function sendGcode(gcode) {
