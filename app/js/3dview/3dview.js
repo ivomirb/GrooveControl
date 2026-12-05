@@ -168,20 +168,22 @@ function parseGcodeInWebWorker(gcode) {
         saveViewSettings();
       }
 
+      let xmin = 0;
+      let ymin = 0;
+      let xmax = DEFAULT_GRID_MAXX;
+      let ymax = DEFAULT_GRID_MAXY;
       if (gcodeObject) {
-        if (generateGeo) {
+        if (generateGeo && gcodeObject.userData.pointCount > 0) {
           scene.add(gcodeObject);
-          lastToolRange = undefined;
-
-          const bbox = gcodeObject.userData.bbox;
-          setGridSize(bbox.min.x, bbox.max.x, bbox.min.y, bbox.max.y);
-
-          activateContentTab('gcodeviewertab');
-          clearSceneFlag = true;
-          resetView(gcodeObject);
+          xmin = gcodeObject.userData.bbox.min.x;
+          ymin = gcodeObject.userData.bbox.min.y;
+          xmax = gcodeObject.userData.bbox.max.x;
+          ymax = gcodeObject.userData.bbox.max.y;
         }
-        const totalTime = gcodeObject.userData.totalTime;
 
+        activateContentTab('gcodeviewertab');
+
+        const totalTime = gcodeObject.userData.totalTime;
         if (!isNaN(totalTime)) {
           // output formattedTime to UI here
           $('#timeRemaining').html("Estimate: " + minToTime(totalTime));
@@ -189,21 +191,23 @@ function parseGcodeInWebWorker(gcode) {
         } else {
           $('#timeRemaining').html("");
         }
-        $('.3dviewicon').removeClass('fa-pulse');
-        $('.3dviewlabel').html(' 3D View');
-        if (gcodeWorkerCallback) {
-          gcodeWorkerCallback({success:true});
-        }
       } else {
         // Didn't get an Object
         activateContentTab('consoletab');
         $('#timeRemaining').html("");
-        $('.3dviewicon').removeClass('fa-pulse');
-        $('.3dviewlabel').html(' 3D View');
-        if (gcodeWorkerCallback) {
-          gcodeWorkerCallback({success:false});
-        }
       }
+
+      setGridSize(xmin, xmax, ymin, ymax);
+      resetView(gcodeObject);
+
+      $('.3dviewicon').removeClass('fa-pulse');
+      $('.3dviewlabel').html(' 3D View');
+      if (gcodeWorkerCallback) {
+        gcodeWorkerCallback({success:!!gcodeObject});
+      }
+
+      lastToolRange = undefined;
+      clearSceneFlag = true;
     }
 
   }, false);
