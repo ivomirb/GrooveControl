@@ -311,6 +311,12 @@ function grblPopulate() {
   <div id="grbl-settings-advanced">
       <div id="grblSettingsTableView">
         <style>
+          .help-icon {
+            font-size: 16px;
+            position: absolute;
+            right: 0px;
+            top: 2px;
+          }
           .param-label {
             display: flex;
             align-items: center;
@@ -358,12 +364,14 @@ function grblPopulate() {
     const key2 = key.substr(1);
     const revertButton = `<button class="button small revert-button" type="button" title="Revert change"` + 
       `onclick="revertGrblSetting('` + key + `')"><i class="fas fa-undo"></i></button>`;
-    if (grblSettingsTemplate[key2] !== undefined) {
+    const setting = grblSettingsTemplate[key2];
+    if (setting) {
+      const title = setting.description.length > 0 ? `<span class="far fa-question-circle help-icon" title="` + setting.description + `"></span>` : ``;
       template += `<tr>
-              <td>` + grblSettingsTemplate[key2].key + `</td>
-              <td><div class="param-label">` + grblSettingsTemplate[key2].title + revertButton + `</div></td>
-              <td>` + grblSettingsTemplate[key2].template + `</td>
-              <td>` + grblSettingsTemplate[key2].utils + `</td>
+              <td><div>` + setting.key + title + `</div></td>
+              <td><div class="param-label">` + setting.title + revertButton + `</div></td>
+              <td>` + setting.template + `</td>
+              <td>` + setting.utils + `</td>
             </tr>`
     } else {
       template += `
@@ -718,15 +726,7 @@ function setFluidNcConfig(data) {
 function setup_settings_table() {
   for (let key in grblParams) {
     const key2 = key.substr(1);
-    const input = $('#val-' + key2 + '-input');
-    if (input.length > 0) {
-      input.val(getEditorParamValue(key));
-      const setting = grblSettingsTemplate[key2];
-      // Metro UI destroys the tooltips for td and tr elements - re-adding here
-      if (setting !== undefined && setting.description.length > 0) {
-        input.closest('td').prev().attr('title', setting.description);
-      }
-    }
+    $('#val-' + key2 + '-input').val(getEditorParamValue(key));
   }
   settingsUIConstructed = true;
 

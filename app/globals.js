@@ -140,5 +140,6 @@ const usedFunctions = {
   runGcodeSection,
   addReloadHandler,
   pinTab,
+  unpinTab,
   toggleSyncLine,
 };

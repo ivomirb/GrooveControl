@@ -10,10 +10,13 @@ var CONE_FACE_COUNT = 8;
 
 var controls;
 
+const DEFAULT_GRID_MAXX = 307;
+const DEFAULT_GRID_MAXY = 207;
+
 var gridxmin = 0;
 var gridymin = 0;
-var gridxmax = 307;
-var gridymax = 207;
+var gridxmax = DEFAULT_GRID_MAXX;
+var gridymax = DEFAULT_GRID_MAXY;
 
 var viewSettings = {grid: true, ruler: true, toolpath: true, xray: false, colorize: false, tool: true, machine: true, heightmap: true};
 

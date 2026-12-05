@@ -62,7 +62,7 @@
           <button class="button mr-1" onclick="socket.emit('clearAlarm', 2)">
             <span class="icon">
               <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                <i id="navbellBtn3" class="fas fa-bell fg-red" style="display: none;"></i>
+                <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                 <i class="far fa-bell"></i>
               </span>
             </span>
@@ -372,7 +372,7 @@
               <div>
                 <span class="badge inline bg-openbuilds fg-white" style="width: 100%; font-size: 0.5em;">
                   <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                    <i id="navbell" class="fas fa-bell fg-red" style="display: none;"></i>
+                    <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                     <i class="far fa-bell"></i>
                   </span>
                 </span>

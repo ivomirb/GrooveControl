@@ -384,6 +384,16 @@ select {
   border-color: #ddd !important;
 }
 
+@keyframes ani-blink-alarm {
+  50% {
+    visibility: hidden;
+  }
+}
+
+.ani-blink-alarm {
+  animation: ani-blink-alarm 0.4s steps(1, start) infinite;
+}
+
 #sidePanel {
   background-color: #f5f6f7;
 }
@@ -394,6 +404,12 @@ select {
   border-bottom: 1px solid #dadbdc;
   -webkit-box-pack: start;
   justify-content: flex-start;
+}
+
+#sidePanelTabs li {
+  background-color: #ffffff !important;
+  border: 1px solid #dadbdc !important;
+  border-bottom-color: transparent !important;
 }
 
 .gutter {

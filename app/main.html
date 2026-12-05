@@ -330,7 +330,7 @@ The spindle will automatically start when the job is resumed.">
                 <button class="ribbon-button" id="unlockBtn" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
                     <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                      <i id="navbellBtn2" class="fas fa-bell fg-red" style="display: none;"></i>
+                      <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
@@ -349,15 +349,24 @@ The spindle will automatically start when the job is resumed.">
               </div>
 
 
-              <!-- A dummy tab in the top right corner to indicate the pinned selection -->
+              <!-- Two dummy tabs in the top right corner to indicate the pinned selection -->
               <nav data-role="ribbonmenu" style="margin-left:auto; margin-top:auto;">
-                <ul class="tabs-holder" style="margin-bottom:-5px;">
-                  <li><a href="#" id="sidePanelTab" onclick="event.stopPropagation()">
-                  <span id="gcodeviewertab2"><i class="mif-3d-rotation fa-fw fg-blue 3dviewicon"></i><span class="3dviewlabel"> 3D View</span></span>
-                  <span id="consoletab2"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> Console</span>
-                  <span id="macrostab2"><i class="fas fa-th fa-fw fg-darkOrange"></i> Macros</span>
-                  <span id="gcodeeditortab2"><i class="far fa-fw fa-edit fg-darkLime"></i> G-code Editor</span>
-                    <button class="button small light pinbutton" title="Unpin this tab from the right side" onclick="pinTab(event, '')">
+                <ul id="sidePanelTabs" class="tabs-holder" style="margin-bottom:-5px;">
+                  <li style="display:none;"><a href="#" id="sidePanelTab1" onclick="event.stopPropagation()">
+                    <span id="gcodeviewertab1"><i class="mif-3d-rotation fa-fw fg-blue 3dviewicon"></i><span class="3dviewlabel"> 3D View</span></span>
+                    <span id="consoletab1"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> Console</span>
+                    <span id="macrostab1"><i class="fas fa-th fa-fw fg-darkOrange"></i> Macros</span>
+                    <span id="gcodeeditortab1"><i class="far fa-fw fa-edit fg-darkLime"></i> G-code Editor</span>
+                    <button class="button small light pinbutton" title="Unpin this tab from the right side" onclick="unpinTab(event, pinnedTabName1)">
+                      <i class="fas fa-thumbtack" style="margin-bottom:3px;"></i>
+                    </button>
+                  </a></li>
+                  <li style="display:none;"><a href="#" id="sidePanelTab2" onclick="event.stopPropagation()">
+                    <span id="gcodeviewertab2"><i class="mif-3d-rotation fa-fw fg-blue 3dviewicon"></i><span class="3dviewlabel"> 3D View</span></span>
+                    <span id="consoletab2"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> Console</span>
+                    <span id="macrostab2"><i class="fas fa-th fa-fw fg-darkOrange"></i> Macros</span>
+                    <span id="gcodeeditortab2"><i class="far fa-fw fa-edit fg-darkLime"></i> G-code Editor</span>
+                    <button class="button small light pinbutton" title="Unpin this tab from the right side" onclick="unpinTab(event, pinnedTabName2)">
                       <i class="fas fa-thumbtack" style="margin-bottom:3px;"></i>
                     </button>
                   </a></li>
@@ -460,7 +469,7 @@ The spindle will automatically start when the job is resumed.">
                 <button class="ribbon-button" id="unlockBtn2" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
                     <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                      <i id="navbellBtn3" class="fas fa-bell fg-red" style="display: none;"></i>
+                      <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
@@ -532,7 +541,7 @@ The spindle will automatically start when the job is resumed.">
                 <button class="ribbon-button" id="unlockBtn3" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
                     <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                      <i id="navbellBtn1" class="fas fa-bell fg-red" style="display: none;"></i>
+                      <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
@@ -1016,7 +1025,7 @@ Restore previous origins from history.">
               <nav data-role="ribbonmenu" style="height: calc(100vh - 465px); display:flex; flex-direction:column;">
                 <div style="display:flex">
 
-                  <!-- When adding a new tab here, also add a matching <span> entry to the sidePanelTab -->
+                  <!-- When adding a new tab here, also add a matching <span> entry to sidePanelTab1 and sidePanelTab2 -->
                   <ul class="tabs-holder">
                     <li><a href="#tab-three" id="gcodeviewertab"><i class="mif-3d-rotation fa-fw fg-blue 3dviewicon"></i><span class="3dviewlabel"> 3D View</span>
                       <button class="button small light pinbutton" title="Pin this tab to the right side of the window" onclick="pinTab(event, 'gcodeviewertab')">
@@ -1072,7 +1081,7 @@ Restore previous origins from history.">
                       <button style="margin:1px;" title="Update the 3D View with the edited G-code" class="button success editorEnabled" onclick="previewGcode()" id="previewGcode"><i class="mif-3d-rotation fa-fw"></i> Update 3D View</button>&nbsp;
                       <button style="margin:1px;" title="Save G-code to file" class="button primary editorEnabled" onclick="saveGcode();"><i class="fa fa-save icon"></i></button>&nbsp;
                       <button style="margin:1px;" title="Find and Replace" class="button dark editorEnabled" onclick="editor.execCommand('replace')"><i class="fas fa-search"></i> Find/Replace</button>&nbsp;
-                      <button style="margin:1px;" title="Select All" class="button dark editorEnabled" onclick="editor.execCommand('selectall')">Select All</button>&nbsp;
+                      <button style="margin:1px;" title="Select All" class="button dark editorEnabled" onclick="editor.execCommand('selectall'); editor.focus();">Select All</button>&nbsp;
                       <button style="margin:1px;" title="Undo" class="button dark editorEnabled" onclick="editor.execCommand('undo')"><i class="fas fa-undo"></i> Undo</button>&nbsp;
                       <button style="margin:1px;" title="Redo" class="button dark editorEnabled" onclick="editor.execCommand('redo')"><i class="fas fa-redo"></i> Redo</button>&nbsp;
                       <button style="margin:1px;" title="Go to End" class="button dark editorEnabled" onclick="editor.execCommand('gotoend')"><i class="fas fa-chevron-down"></i></button>&nbsp;
@@ -1250,7 +1259,10 @@ This is useful when working with a complex overlapping toolpath."></span></span>
             </div>
             <!-- End controlLogs -->
           </center>
-          <div id="sidePanel" style="height:calc(100vh - 224px);"></div>
+          <div id="sidePanel" style="height:calc(100vh - 224px);" data-role="splitter" data-split-mode="vertical" data-min-sizes="250, 250" data-gutter-size="6">
+            <div id="sidePanel1"></div>
+            <div id="sidePanel2"></div>
+          </div>
         </div>
         <div id="grblPanel" style="display: none;">
           <div id="grblconfig"></div>
@@ -1430,7 +1442,7 @@ This is useful when working with a complex overlapping toolpath."></span></span>
               <div>
                 <span class="badge inline bg-openbuilds fg-white" style="width: 100%;">
                   <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" style="margin-right:4px;" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
-                    <i id="navbell" class="fas fa-bell fg-red" style="display: none;"></i>
+                    <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                     <i class="far fa-bell"></i>
                   </span>
                   <span id="timeRemaining"></span>
