@@ -1,6 +1,6 @@
 v1.1.0
 * New feature: Support for a gamepad. You can jog with the analog sticks and assign actions to buttons
-* New feature: Large monitor support. You can view two panels at the same time (e.g. the 3d view and the G-code editor)
+* New feature: On a wide monitor you can pin up to two panels to the right side. This lets you view 3 things at once (e.g. the 3d view, the G-code and the console)
 * Improvement: More acurrate job duration estimate
 * Improvement: Added checks if the job is going to exceed the machine limits
 * Improvement: Updated alarm and error messages for FluidNC

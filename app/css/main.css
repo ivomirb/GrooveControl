@@ -406,6 +406,12 @@ select {
   justify-content: flex-start;
 }
 
+#sidePanelTabs li {
+  background-color: #ffffff !important;
+  border: 1px solid #dadbdc !important;
+  border-bottom-color: transparent !important;
+}
+
 .gutter {
   border-color: #ddd !important;
   background-color: #ddd !important;

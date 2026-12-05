@@ -349,15 +349,24 @@ The spindle will automatically start when the job is resumed.">
               </div>
 
 
-              <!-- A dummy tab in the top right corner to indicate the pinned selection -->
+              <!-- Two dummy tabs in the top right corner to indicate the pinned selection -->
               <nav data-role="ribbonmenu" style="margin-left:auto; margin-top:auto;">
-                <ul class="tabs-holder" style="margin-bottom:-5px;">
-                  <li><a href="#" id="sidePanelTab" onclick="event.stopPropagation()">
-                  <span id="gcodeviewertab2"><i class="mif-3d-rotation fa-fw fg-blue 3dviewicon"></i><span class="3dviewlabel"> 3D View</span></span>
-                  <span id="consoletab2"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> Console</span>
-                  <span id="macrostab2"><i class="fas fa-th fa-fw fg-darkOrange"></i> Macros</span>
-                  <span id="gcodeeditortab2"><i class="far fa-fw fa-edit fg-darkLime"></i> G-code Editor</span>
-                    <button class="button small light pinbutton" title="Unpin this tab from the right side" onclick="pinTab(event, '')">
+                <ul id="sidePanelTabs" class="tabs-holder" style="margin-bottom:-5px;">
+                  <li style="display:none;"><a href="#" id="sidePanelTab1" onclick="event.stopPropagation()">
+                    <span id="gcodeviewertab1"><i class="mif-3d-rotation fa-fw fg-blue 3dviewicon"></i><span class="3dviewlabel"> 3D View</span></span>
+                    <span id="consoletab1"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> Console</span>
+                    <span id="macrostab1"><i class="fas fa-th fa-fw fg-darkOrange"></i> Macros</span>
+                    <span id="gcodeeditortab1"><i class="far fa-fw fa-edit fg-darkLime"></i> G-code Editor</span>
+                    <button class="button small light pinbutton" title="Unpin this tab from the right side" onclick="unpinTab(event, pinnedTabName1)">
+                      <i class="fas fa-thumbtack" style="margin-bottom:3px;"></i>
+                    </button>
+                  </a></li>
+                  <li style="display:none;"><a href="#" id="sidePanelTab2" onclick="event.stopPropagation()">
+                    <span id="gcodeviewertab2"><i class="mif-3d-rotation fa-fw fg-blue 3dviewicon"></i><span class="3dviewlabel"> 3D View</span></span>
+                    <span id="consoletab2"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> Console</span>
+                    <span id="macrostab2"><i class="fas fa-th fa-fw fg-darkOrange"></i> Macros</span>
+                    <span id="gcodeeditortab2"><i class="far fa-fw fa-edit fg-darkLime"></i> G-code Editor</span>
+                    <button class="button small light pinbutton" title="Unpin this tab from the right side" onclick="unpinTab(event, pinnedTabName2)">
                       <i class="fas fa-thumbtack" style="margin-bottom:3px;"></i>
                     </button>
                   </a></li>
@@ -1016,7 +1025,7 @@ Restore previous origins from history.">
               <nav data-role="ribbonmenu" style="height: calc(100vh - 465px); display:flex; flex-direction:column;">
                 <div style="display:flex">
 
-                  <!-- When adding a new tab here, also add a matching <span> entry to the sidePanelTab -->
+                  <!-- When adding a new tab here, also add a matching <span> entry to sidePanelTab1 and sidePanelTab2 -->
                   <ul class="tabs-holder">
                     <li><a href="#tab-three" id="gcodeviewertab"><i class="mif-3d-rotation fa-fw fg-blue 3dviewicon"></i><span class="3dviewlabel"> 3D View</span>
                       <button class="button small light pinbutton" title="Pin this tab to the right side of the window" onclick="pinTab(event, 'gcodeviewertab')">
@@ -1228,7 +1237,10 @@ Restore previous origins from history.">
             </div>
             <!-- End controlLogs -->
           </center>
-          <div id="sidePanel" style="height:calc(100vh - 224px);"></div>
+          <div id="sidePanel" style="height:calc(100vh - 224px);" data-role="splitter" data-split-mode="vertical" data-min-sizes="250, 250" data-gutter-size="6">
+            <div id="sidePanel1"></div>
+            <div id="sidePanel2"></div>
+          </div>
         </div>
         <div id="grblPanel" style="display: none;">
           <div id="grblconfig"></div>

@@ -671,7 +671,7 @@ function initSocket() {
   }
   socket = io.connect(serverURL, {timeout: 60000});
   const icon = ''
-  const source = "welcome"
+  const source = "Welcome"
   const string = "Groove Control Started Succesfully"
   const printLogCls = "fg-darkGreen"
   printLogModern(icon, source, string, printLogCls)
