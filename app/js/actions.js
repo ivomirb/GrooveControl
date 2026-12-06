@@ -8,7 +8,7 @@ const inputActions = [
     friendlyName: "Activate Joystick Move",
     label: `Activate Joystick Move<br><span class="text-small">Click to activate joysticks</span>`,
     defaultKey: "",
-    keydown: activateAnalogJog,
+    buttondown: activateAnalogJog,
     gamepad: true,
     dlgContext: "probe",
   },
@@ -172,9 +172,17 @@ const inputActions = [
     friendlyName: "Abort",
     label: `<i class="far fa-hand-paper fg-red fa-fw"></i> Abort`,
     defaultKey: "esc",
-    keydown: (gamepad) => {
+    keydown: () => {
       const icon = "";
-      const source =  gamepad ? "gamepad" : "keyboard";
+      const source =  "keyboard";
+      const string = "Abort requested";
+      const printLogCls = "fg-red";
+      printLogModern(icon, source, string, printLogCls);
+      socket.emit('stop', 'abort');
+    },
+    buttondown: () => {
+      const icon = "";
+      const source =  "gamepad";
       const string = "Abort requested";
       const printLogCls = "fg-red";
       printLogModern(icon, source, string, printLogCls);
