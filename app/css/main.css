@@ -417,6 +417,10 @@ select {
   background-color: #ddd !important;
 }
 
+.tippy-content {
+  font-size: 12px;
+}
+
 .tippy-box {
   color: #000000 !important;
   background: #fffee4 !important;

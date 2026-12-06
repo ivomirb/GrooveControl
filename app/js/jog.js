@@ -152,8 +152,9 @@ function onDroClick(axis) {
     value /= 25.4;
   }
   input.show().focus().val(value.toFixed(3));
-  setTooltip('#' + axis + 'PosInput', showMCS ? "Enter to Go" : "Enter to Go, Shift+Enter to Set");
+  setTooltip('#' + axis + 'PosInput', showMCS ? "<b>Enter</b> to Go" : "<b>Enter</b> to Go, <b>Shift+Enter</b> to Set");
   input[0].select();
+  enableTooltip('#xPosDro, #yPosDro, #zPosDro, #aPosDro', false);
 }
 
 // Round small negative values to 0 so they don't show up as -0
@@ -274,6 +275,7 @@ function onDroLoseFocus(axis) {
   main.removeClass('drop-shadow');
   view.show();
   input.hide();
+  enableTooltip('#xPosDro, #yPosDro, #zPosDro, #aPosDro', true);
 }
 
 function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuousJog) {
