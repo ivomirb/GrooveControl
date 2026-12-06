@@ -416,3 +416,18 @@ select {
   border-color: #ddd !important;
   background-color: #ddd !important;
 }
+
+.tippy-box {
+  color: #000000 !important;
+  background: #fffee4 !important;
+  border: 1px solid #000 !important;
+}
+
+.tippy-box > .tippy-svg-arrow > svg:first-child {
+  fill: #000;
+}
+
+/* The fill */
+.tippy-box > .tippy-svg-arrow > svg:last-child {
+  fill: #fffee4;
+}

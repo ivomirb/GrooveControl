@@ -427,7 +427,7 @@ const shortcutTooltips = [
   },
   {
     id: '#stopBtnDiv',
-    tooltip: "Stops the running job",
+    tooltip: "Stop the running job",
     tooltip2: "$stop",
   },
   {
