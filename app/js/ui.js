@@ -504,12 +504,14 @@ function onWindowResize() {
 }
 
 function initTippy() {
+  const tippyArrow = '<svg width="16" height="6" viewBox="0 0 16 6"><path d="M3 6L8 0L13 6H3Z"/></svg>';
   tippy.setDefaultProps({
     allowHTML: true,
     placement: 'bottom-start',
     maxWidth: 800,
     trigger: 'mouseenter',
     delay: [600, 0],
+    arrow: tippyArrow + tippyArrow,
     onShow(tip) {
       clearTimeout(tip.autoHide);
       const delay = tip.reference.getAttribute('data-auto-hide') || 5000;

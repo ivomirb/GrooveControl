@@ -698,34 +698,3 @@ body.theme_dark, .theme_dark div.window, .theme_dark .card {
 .theme_dark .pinbutton:hover {
   background-color: #333 !important;
 }
-
-/* Adapted from tippy.js/themes/light.css */
-.theme_dark .tippy-box {
-  color: #26323d;
-  box-shadow: 0 0 20px 4px rgba(154,161,177,.15),0 4px 80px -8px rgba(36,40,47,.25),0 4px 4px -2px rgba(91,94,105,.15);
-  background-color: #fff;
-}
-
-.theme_dark .tippy-box[data-placement^=top] > .tippy-arrow:before {
-  border-top-color: #fff;
-}
-
-.theme_dark .tippy-box[data-placement^=bottom] > .tippy-arrow:before {
-  border-bottom-color: #fff;
-}
-
-.theme_dark .tippy-box[data-placement^=left] > .tippy-arrow:before {
-  border-left-color: #fff;
-}
-
-.theme_dark .tippy-box[data-placement^=right] > .tippy-arrow:before {
-  border-right-color: #fff;
-}
-
-.theme_dark .tippy-box > .tippy-backdrop {
-  background-color: #fff;
-}
-
-.theme_dark .tippy-box > .tippy-svg-arrow {
-  fill: #fff;
-}
