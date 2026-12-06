@@ -68,7 +68,7 @@ function onDocKeyDown(event) {
             keyboardUpAction.keyup();
             keyboardUpAction = undefined;
           }
-          action.keydown(false);
+          action.keydown();
           if (action.keyup) {
             keyboardUpAction = action;
           }

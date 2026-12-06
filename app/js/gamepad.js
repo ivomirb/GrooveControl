@@ -179,13 +179,13 @@ function handleButtonPress(button) {
   const dlgVisible = $('.dialog').filter((i, dlg) => { return $(dlg).css('visibility') == 'visible'}).length > 0;
 
   for (const action of inputActions) {
-    if (gamepadShortcuts[action.name] == button && action.keydown && (!action.hold || !gamepadShortcutsHold[action.name])) {
+    if (gamepadShortcuts[action.name] == button && (action.buttondown || action.keydown) && (!action.hold || !gamepadShortcutsHold[action.name])) {
       if (!dlgVisible || dlgContext[action.dlgContext]) {
         if (gamepadUpAction) {
           gamepadUpAction.keyup();
           gamepadUpAction = undefined;
         }
-        action.keydown(true);
+        (action.buttondown || action.keydown)();
         if (action.keyup) {
           gamepadUpAction = action;
         }
@@ -208,14 +208,14 @@ function handleButtonHold(gamepad, button) {
   const dlgVisible = $('.dialog').filter((i, dlg) => { return $(dlg).css('visibility') == 'visible'}).length > 0;
 
   for (const action of inputActions) {
-    if (gamepadShortcuts[action.name] == button && action.keydown && action.hold && gamepadShortcutsHold[action.name]) {
+    if (gamepadShortcuts[action.name] == button && (action.buttondown || action.keydown) && action.hold && gamepadShortcutsHold[action.name]) {
       if (!dlgVisible || dlgContext[action.dlgContext]) {
         if (gamepadUpAction) {
           gamepadUpAction.keyup();
           gamepadUpAction = undefined;
         }
         gamepad.vibrationActuator.playEffect("dual-rumble", {startDelay: 0, duration: 70, strongMagnitude: 0, weakMagnitude: 0.5});
-        action.keydown(true);
+        (action.buttondown || action.keydown)();
         if (action.keyup) {
           gamepadUpAction = action;
         }

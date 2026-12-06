@@ -550,6 +550,18 @@ function setTooltip(selector, tip) {
   }
 }
 
+function enableTooltip(selector, enable) {
+  for (const element of document.querySelectorAll(selector)) {
+    if (element._tippy) {
+      if (enable) {
+        element._tippy.enable();
+      } else {
+        element._tippy.disable();
+      }
+    }
+  }
+}
+
 function uiDocReady() {
   $(window).on('resize', onWindowResize);
   if (getSettingString('pinnedTab1', null) == null) { // on first run show the viewer
