@@ -67,6 +67,8 @@ $(document).ready(function() {
   else {
     resetSplash();
     initSplash();
+
+    initTippy(); // go first to set the tippy defaults
     init3D();
 
     jogDocReady();

@@ -152,7 +152,7 @@ function onDroClick(axis) {
     value /= 25.4;
   }
   input.show().focus().val(value.toFixed(3));
-  input.attr('title', showMCS ? "Enter to Go" : "Enter to Go, Shift+Enter to Set");
+  setTooltip('#' + axis + 'PosInput', showMCS ? "Enter to Go" : "Enter to Go, Shift+Enter to Set");
   input[0].select();
 }
 
@@ -171,7 +171,7 @@ function prettyCoord(val, dec) {
 function updateDro(status) {
   if (!status || status.comms.connectionStatus < 2) {
     $('#xPos, #yPos, #zPos, #aPos').html('0.00');
-    $('#xPosDro, #yPosDro, #zPosDro, #aPosDro').attr('title', '');
+    clearTooltip('#xPosDro, #yPosDro, #zPosDro, #aPosDro');
     return;
   }
 
@@ -187,31 +187,31 @@ function updateDro(status) {
   }
 
   if (unit == "in") {
-    $('#xPosDro').attr('title', 'X Machine: ' + ((status.machine.position.work.x + status.machine.position.offset.x) / 25.4).toFixed(3) + unit +
-      "\nX Work: " + (status.machine.position.work.x / 25.4).toFixed(3) + unit);
-    $('#yPosDro').attr('title', 'Y Machine: ' + ((status.machine.position.work.y + status.machine.position.offset.y) / 25.4).toFixed(3) + unit +
-      "\nY Work: " + (status.machine.position.work.y / 25.4).toFixed(3) + unit);
-    $('#zPosDro').attr('title', 'Z Machine: ' + ((status.machine.position.work.z + status.machine.position.offset.z) / 25.4).toFixed(3) + unit +
-      "\nZ Work: " + (status.machine.position.work.z / 25.4).toFixed(3) + unit);
+    setTooltip('#xPosDro', 'X Machine: ' + ((status.machine.position.work.x + status.machine.position.offset.x) / 25.4).toFixed(3) + unit +
+      "<br>X Work: " + (status.machine.position.work.x / 25.4).toFixed(3) + unit);
+    setTooltip('#yPosDro', 'Y Machine: ' + ((status.machine.position.work.y + status.machine.position.offset.y) / 25.4).toFixed(3) + unit +
+      "<br>Y Work: " + (status.machine.position.work.y / 25.4).toFixed(3) + unit);
+    setTooltip('#zPosDro', 'Z Machine: ' + ((status.machine.position.work.z + status.machine.position.offset.z) / 25.4).toFixed(3) + unit +
+      "<br>Z Work: " + (status.machine.position.work.z / 25.4).toFixed(3) + unit);
 
     xpos = prettyCoord(xpos / 25.4, 3).toFixed(3) + unit;
     ypos = prettyCoord(ypos / 25.4, 3).toFixed(3) + unit;
     zpos = prettyCoord(zpos / 25.4, 3).toFixed(3) + unit;
   } else {
-    $('#xPosDro').attr('title', 'X Machine: ' + (status.machine.position.work.x + status.machine.position.offset.x).toFixed(3) + unit +
-      "\nX Work: " + status.machine.position.work.x.toFixed(3) + unit);
-    $('#yPosDro').attr('title', 'Y Machine: ' + (status.machine.position.work.y + status.machine.position.offset.y).toFixed(3) + unit +
-      "\nY Work: " + status.machine.position.work.y.toFixed(3) + unit);
-    $('#zPosDro').attr('title', 'Z Machine: ' + (status.machine.position.work.z + status.machine.position.offset.z).toFixed(3) + unit +
-      "\nZ Work: " + status.machine.position.work.z.toFixed(3) + unit);
+    setTooltip('#xPosDro', 'X Machine: ' + (status.machine.position.work.x + status.machine.position.offset.x).toFixed(3) + unit +
+      "<br>X Work: " + status.machine.position.work.x.toFixed(3) + unit);
+    setTooltip('#yPosDro', 'Y Machine: ' + (status.machine.position.work.y + status.machine.position.offset.y).toFixed(3) + unit +
+      "<br>Y Work: " + status.machine.position.work.y.toFixed(3) + unit);
+    setTooltip('#zPosDro', 'Z Machine: ' + (status.machine.position.work.z + status.machine.position.offset.z).toFixed(3) + unit +
+      "<br>Z Work: " + status.machine.position.work.z.toFixed(3) + unit);
 
     xpos = prettyCoord(xpos, 2).toFixed(2) + unit;
     ypos = prettyCoord(ypos, 2).toFixed(2) + unit;
     zpos = prettyCoord(zpos, 2).toFixed(2) + unit;
   }
 
-  $('#aPosDro').attr('title', 'A Machine: ' + (status.machine.position.work.a + status.machine.position.offset.a).toFixed(3) + "\u{00B0}" +
-    "\nA Work: " + status.machine.position.work.a.toFixed(3) + "\u{00B0}");
+  setTooltip('#aPosDro', 'A Machine: ' + (status.machine.position.work.a + status.machine.position.offset.a).toFixed(3) + "\u{00B0}" +
+    "<br>A Work: " + status.machine.position.work.a.toFixed(3) + "\u{00B0}");
   apos = prettyCoord(apos, 2).toFixed(2) + "&deg;";
 
   if ($('#xPos').html() != xpos) {

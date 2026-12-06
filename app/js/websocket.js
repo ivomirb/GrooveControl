@@ -99,7 +99,7 @@ function onRecentFiles(recentFiles) {
 
     let elements = ``;
     for (const file of recentFiles) {
-      elements += `<li title="` + file +`"><a href="#" onclick="reloadJobFile('` + file.replaceAll('\\', '\\\\') + 
+      elements += `<li data-tippy-placement="right" data-tippy-content="` + file +`"><a href="#" onclick="reloadJobFile('` + file.replaceAll('\\', '\\\\') + 
         `')"><span class="fas fa-file-alt fg-darkGray icon"></span> ` + file.split(/[/\\]/).at(-1) + `</a></li>\n`;
     }
     $('#recentFilesList').after(elements);
@@ -623,7 +623,7 @@ function onStatus(status) {
 
   if (!isJogWidget && (!laststatus || laststatus.misc.trayIcon != status.misc.trayIcon) &&
       (status.driver.platform == 'win32' || status.driver.platform == 'linux')) {
-    $('#mainCloseBtn').attr( "title", status.misc.trayIcon ? "Close to Tray" : "Close");
+    setTooltip('#mainCloseBtn', status.misc.trayIcon ? "Close to Tray" : "Close");
   }
 
   if (!isJogWidget && (!laststatus || laststatus.comms.interfaces.activePort != status.comms.interfaces.activePort)) {

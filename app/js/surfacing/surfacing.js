@@ -47,8 +47,8 @@ const surfacingWizardTemplate = `
 
           <div class="row mb-2 pb-2 border-bottom bd-dialog">
             <label class="cell-sm-6"
-               title="Allows the center of the bit to travel the full Width and Length, which effctively extends the surfaced area by the bit's radius.
-Best when surfacing the entire spoilboard. Use with caution when flattening stock">Extend by Tool Radius</label>
+               data-tippy-content="Allows the center of the bit to travel the full Width and Length, which effctively extends the surfaced area by the bit's radius.<br>
+                 Best when surfacing the entire spoilboard. Use with caution when flattening stock">Extend by Tool Radius</label>
             <div class="cell-sm-6">
               <select id="extendRadius" data-role="input" data-clear-button="false">
                 <option value="enabled">Enabled</option>

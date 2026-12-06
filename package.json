@@ -35,6 +35,7 @@
     "serialport": "^12.0.0",
     "socket.io": "^4.6.1",
     "systeminformation": "^5.27.11",
+    "tippy.js": "^6.3.7",
     "xmodem.js": "^0.1.0"
   },
   "type": "module",

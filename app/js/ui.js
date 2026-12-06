@@ -225,7 +225,7 @@ function updateWcsHistory(wcs) {
       if (history[i].tooltip)
         tooltip += "\n" + history[i].tooltip;
 
-      elements += `<li title="` + tooltip +`"><a href="#" onclick="gotoHistory(` + i + 
+      elements += `<li data-tippy-placement="right" data-tippy-content="` + tooltip +`"><a href="#" onclick="gotoHistory(` + i + 
         `)"><span class="far fa-bookmark fg-darkGray icon"></span> ` + history[i].name + `</a></li>\n`;
     }
   }
@@ -494,6 +494,51 @@ function onWindowResize() {
     $('.pinbutton').hide();
     $('#sidePanel').hide();
     $('#manualControlPanel > .gutter').hide();
+  }
+}
+
+function initTippy() {
+  tippy.setDefaultProps({
+    allowHTML: true,
+    placement: 'bottom-start',
+    maxWidth: 800,
+    trigger: 'mouseenter',
+    delay: [600, 0],
+    onShow(tip) {
+      clearTimeout(tip.autoHide);
+      const delay = tip.reference.getAttribute('data-auto-hide') || 5000;
+      tip.autoHide = setTimeout(() => {tip.hide();}, delay);
+    },
+    onHide(tip) {
+      clearTimeout(tip.autoHide);
+      tip.autoHide = undefined;
+    },
+  });
+  tippy('[data-tippy-content]');
+  tippy.delegate(document.body, {
+    target: '[data-tippy-content]',
+  });
+}
+
+function clearTooltip(selector) {
+  for (const element of document.querySelectorAll(selector)) {
+    if (element._tippy) {
+      element._tippy.destroy();
+    }
+  }
+}
+
+function setTooltip(selector, tip) {
+  if (!tip) {
+    clearTooltip(selector);
+    return;
+  }
+  for (const element of document.querySelectorAll(selector)) {
+    if (element._tippy) {
+      element._tippy.setContent(tip);
+    } else {
+      tippy(element, {content: tip});
+    }
   }
 }
 
