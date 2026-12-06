@@ -140,7 +140,7 @@ const appSettingsDlg = `
   </div>
 
   <div class="row ml-3 pt-2">
-    <button class="button" title="Resets &quot;Don't show this again&quot; for all warning dialogs" onclick="resetWarnings()">Reset Warnings</button>
+    <button class="button" data-tippy-content="Resets &quot;Don't show this again&quot; for all warning dialogs" onclick="resetWarnings()">Reset Warnings</button>
   </div>
 
   <div id="startupSettings">
@@ -176,9 +176,9 @@ const appSettingsDlg = `
 
   <div class="row ml-3">
     <label class="cell-sm-3" style="padding-left:0px; padding-top:5px;">Spindle Delay <span class="far fa-question-circle ml-1"
-      title="Insert a pause after the spindle starts. Useful primarily for Grbl.
-For GrblHAL use parameter $394 instead and for FluidNC use the spinup_ms setting.
-Ignored in Laser mode."></span>
+      data-tippy-content="Insert a pause after the spindle starts. Useful primarily for Grbl.<br>
+        For GrblHAL use parameter <b>$394</b> instead and for FluidNC use the spinup_ms setting.<br>
+        Ignored in Laser mode."></span>
     </label>
     <div class="cell-sm-5">
       <select data-role="select" id="spindleDelay" data-filter="false" class="compact-options">
@@ -192,9 +192,8 @@ Ignored in Laser mode."></span>
 
   <div class="row ml-3 mt-1">
     <label class="cell-sm-3" style="padding-left:0px; padding-top:5px;">Disable Z Jog <span class="far fa-question-circle ml-1"
-      title="You can disable the Z jog buttons for large step sizes or in continuous jogging mode.
-This is a safety feature to prevent accidental plunge down into the table."></span>
-      :
+      data-tippy-content="You can disable the Z jog buttons for large step sizes or in continuous jogging mode.<br>
+        This is a safety feature to prevent accidental plunge down into the table."></span>:
     </label>
     <div class="cell-sm-4">
       <input type="checkbox" data-role="checkbox" data-style="2" data-caption="For large step sizes" id="disableZDist100Check"/>
@@ -206,7 +205,7 @@ This is a safety feature to prevent accidental plunge down into the table."></sp
 
   <div class="row border-top mt-3 bd-dialog" style="margin-left:-4px; font-weight:700;">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable 3D Viewer" id="enable3DviewerCheck" onclick="updateSettingsState()"/>
-    <span class="far fa-question-circle ml-1 mt-2" title="You may try disabling the 3D Viewer for slower computers"></span>
+    <span class="far fa-question-circle ml-1 mt-2" data-tippy-content="You may try disabling the 3D Viewer for slower computers"></span>
   </div>
 
   <div class="row">
@@ -217,8 +216,8 @@ This is a safety feature to prevent accidental plunge down into the table."></sp
 
       <div class="row" style="padding-left:20px;">
         <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Position Interpolation" id="enableConeInterpolation" />
-        <span class="far fa-question-circle ml-1 mt-2" id="enableConeInterpolationTip" title="Doubles the update frequency of the position marker in the 3D viewer by creating in-between frames.
-The animation is smoother at the expense of some accuracy and a small lag of around 100ms"></span>
+        <span class="far fa-question-circle ml-1 mt-2" id="enableConeInterpolationTip" data-tippy-content="Doubles the update frequency of the position marker in the 3D viewer by creating in-between frames.<br>
+          The animation is smoother at the expense of some accuracy and a small lag of around 100ms"></span>
       </div>
 
       <div class="row" style="padding-left:20px;">
@@ -284,9 +283,9 @@ The animation is smoother at the expense of some accuracy and a small lag of aro
       </div>
       <div class="row mb-1">
         <label style="margin-top:4px; padding-left:4px; width:160px;">Button Name Set
-          <span class="far fa-question-circle ml-1" title="Select the button name set that best fits your controller.
-The choice doesn't change how the gamepad will function, only how the button names are shown in the UI.
-More button sets can be added in future versions as needed."></span>
+          <span class="far fa-question-circle ml-1" data-tippy-content="Select the button name set that best fits your controller.<br>
+            The choice doesn't change how the gamepad will function, only how the button names are shown in the UI.<br>
+            More button sets can be added in future versions as needed."></span>
         </label>
         <div style="margin-left:10px; width:200px;">
           <select data-role="select" id="selectButtonPreset" data-filter="false" data-on-change="onGamepadPresetChange" class="compact-options">

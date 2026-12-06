@@ -362,11 +362,11 @@ function grblPopulate() {
   });
   for (const key of sortedKeys) {
     const key2 = key.substr(1);
-    const revertButton = `<button class="button small revert-button" type="button" title="Revert change"` + 
+    const revertButton = `<button class="button small revert-button" type="button" data-tippy-content="Revert change"` + 
       `onclick="revertGrblSetting('` + key + `')"><i class="fas fa-undo"></i></button>`;
     const setting = grblSettingsTemplate[key2];
     if (setting) {
-      const title = setting.description.length > 0 ? `<span class="far fa-question-circle help-icon" title="` + setting.description + `"></span>` : ``;
+      const title = setting.description.length > 0 ? `<span class="far fa-question-circle help-icon" data-auto-hide="20000" data-tippy-content="` + setting.description + `"></span>` : ``;
       template += `<tr>
               <td><div>` + setting.key + title + `</div></td>
               <td><div class="param-label">` + setting.title + revertButton + `</div></td>

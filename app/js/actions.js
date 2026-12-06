@@ -373,7 +373,7 @@ const shortcutTooltips = [
     tooltip2: "$zM",
   },
   {
-    id: "#axP",
+    id: "#aP",
     tooltip2: "$aP",
   },
   {
@@ -388,7 +388,7 @@ const shortcutTooltips = [
   {
     id: '#dist01label, #dist1label, #dist10label, #dist100label',
     tooltip: "Select step size for incremental jog",
-    tooltip2: "Decrease $stepM\nIncrease $stepP",
+    tooltip2: "Decrease $stepM<br>Increase $stepP",
   },
   {
     id: '#cancelJogBtn',
@@ -396,37 +396,37 @@ const shortcutTooltips = [
     tooltip2: "$jogstop",
   },
   {
-    id: '*:has(>#jro)',
+    id: '#jrocell',
     tooltip: "Jog speed",
-    tooltip2: "Decrease $jogSpeedM\nIncrease $jogSpeedP",
+    tooltip2: "Decrease $jogSpeedM<br>Increase $jogSpeedP",
   },
   {
-    id: '*:has(>#fro)',
+    id: '#frocell',
     tooltip: "Feed rate override",
-    tooltip2: "Decrease $froDec\nIncrease $froInc",
+    tooltip2: "Decrease $froDec<br>Increase $froInc",
   },
   {
-    id: '*:has(>#tro)',
+    id: '#trocell',
     tooltip: "Tool speed override",
-    tooltip2: "Decrease $troDec\nIncrease $troInc",
+    tooltip2: "Decrease $troDec<br>Increase $troInc",
   },
   {
-    id: '#runBtn',
+    id: '#runBtnDiv',
     tooltip: "Start the job",
     tooltip2: "$playpause",
   },
   {
-    id: '#resumeBtn',
+    id: '#resumeBtnDiv',
     tooltip: "Resume the paused job",
     tooltip2: "$playpause",
   },
   {
-    id: '#pauseBtn',
+    id: '#pauseBtnDiv',
     tooltip: "Pause the running job",
     tooltip2: "$playpause",
   },
   {
-    id: '#stopBtn',
+    id: '#stopBtnDiv',
     tooltip: "Stops the running job",
     tooltip2: "$stop",
   },
@@ -436,18 +436,18 @@ const shortcutTooltips = [
     tooltip2: "$estop",
   },
   {
-    id: '#unlockBtn, #unlockBtn2, #unlockBtn3',
+    id: '#unlockBtnDiv, #unlockBtn2Div, #unlockBtn3Div',
     tooltip: "Clear the alarm and unlock the controller",
     tooltip2: "$unlockAlarm",
   },
   {
-    id: "#grblProbeMenu",
+    id: "#grblProbeMenuDiv",
     tooltip: "Open the Probe dialog",
     tooltip2: "$probe",
   },
   {
     id: "#confirmNewProbeBtn",
-    tooltip2: "Confirm Probe Position\n$probe",
+    tooltip2: "Confirm Probe Position<br>$probe",
   },
   {
     id: "#runNewProbeBtn",
@@ -455,12 +455,12 @@ const shortcutTooltips = [
     tooltip2: "$probe",
   },
   {
-    id: '#chkSize',
-    tooltip: "Outlines the XY bounding area of the current job by jogging around the perimeter\nSafety tip: Before you run this, raise the spindle to a sufficient height to avoid any obstacles",
+    id: '#chkSizeDiv',
+    tooltip: "Outlines the XY bounding area of the current job by jogging around the perimeter<br><b>Safety tip:</b> Before you run this, raise the spindle to a sufficient height to avoid any obstacles",
     tooltip2: "$checkSize",
   },
   {
-    id: '#homeBtn',
+    id: '#homeBtnDiv',
     tooltip: "Home all axes",
     tooltip2: "$home",
   },
@@ -479,7 +479,7 @@ const shortcutTooltips = [
     tooltip2: "$openFile",
   },
   {
-    id: '#reloadGcodeBtn',
+    id: '#reloadGcodeDiv',
     tooltip: "Reload the last G-Code file",
     tooltip2: "$reloadFile",
   },
@@ -498,7 +498,7 @@ function replaceHotkeyTokens(tooltip, forMenu) {
             hotkey = capitalizeShortcut(hotkey);
           }
           else {
-            hotkey = "Shortcut: " + capitalizeShortcut(hotkey);
+            hotkey = "Shortcut: <b>" + capitalizeShortcut(hotkey) + "</b>";
           }
         }
       }
@@ -511,7 +511,7 @@ function replaceHotkeyTokens(tooltip, forMenu) {
           if (forMenu && button.length > 2) {
             hotkey += button;
           } else {
-            hotkey += "Gamepad: " + button;
+            hotkey += "Gamepad: <b>" + button + "</b>";
           }
         }
       }
@@ -532,17 +532,17 @@ function updateButtonTooltips() {
         tooltip = "Reload " + loadedFileName;
       }
       let tooltip2 = replaceHotkeyTokens(tip.tooltip2, false);
+      let tippyTip = "";
       if (tooltip2) {
         if (tooltip) {
-          $(tip.id).attr('title', tooltip + "\n" + tooltip2);
+          tippyTip = tooltip + "<br>" + tooltip2;
         } else {
-          $(tip.id).attr('title', tooltip2);
+          tippyTip = tooltip2;
         }
       } else if (tooltip) {
-        $(tip.id).attr('title', tooltip);
-      } else {
-        $(tip.id).attr('title', "");
+        tippyTip = tooltip;
       }
+      setTooltip(tip.id, tippyTip);
     } else if (tip.menu) {
       let menu = replaceHotkeyTokens(tip.menu, true);
       $(tip.id).html(menu);

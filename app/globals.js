@@ -12,6 +12,7 @@ const _ = {};
 const YAML = {};
 const ace = {};
 const IconPicker = {};
+const tippy = {};
 
 // Dummy reference to functions that are used by html
 // eslint-disable-next-line no-unused-vars

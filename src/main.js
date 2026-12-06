@@ -541,7 +541,7 @@ function onConnection(socket) {
   });
 
   socket.on('minimisetotray', function() {
-    if (persistentConfig.trayIcon) {
+    if (process.platform != 'darwin' && persistentConfig.trayIcon) {
       jogWindow.hide();
     } else {
       exitApp();

@@ -362,7 +362,8 @@ function updateGamepad() {
 }
 
 function onGamepadConnected(event) {
-  $('#gamepadDisplay').removeClass('disabled').parent().attr('title', "Gamepad connected");
+  $('#gamepadDisplay').removeClass('disabled');
+  setTooltip('#gamepadDisplayDiv', "Gamepad connected");
   gamepadId = event.gamepad.index;
 
   if (gamepadEditorActive) {
@@ -373,8 +374,8 @@ function onGamepadConnected(event) {
 }
 
 function onGamepadDisconnected() {
-  $('#gamepadDisplay').addClass('disabled').parent().attr('title', `Gamepad disconnected
-Press a button on the gamepad to activate`);
+  $('#gamepadDisplay').addClass('disabled');
+  setTooltip('#gamepadDisplayDiv', "Gamepad disconnected<br>Press a button on the gamepad to activate");
   gamepadId = null;
   if (analogJogActive) {
     analogJogActive = false;

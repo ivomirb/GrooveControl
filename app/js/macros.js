@@ -77,9 +77,10 @@ function populateMacroButtons(firstRun, safeMode) {
       }
     }
 
+    const tooltip = button.tooltip ? `data-tippy-allowhtml="false" data-tippy-content="` + button.tooltip + `"` : "";
     const buttonHtml = `
-      <button id="macroBtn` + i + `" class="` + buttonClass + ` m-1 command-button command-button-macro drop-shadow outline ` + button.colorClass + `" title="` + button.tooltip + `" oncontextmenu="macroContextMenu(` + i + `)" onclick="runMacro('` + i + `');">
-        <span title="Code Type: ` + button.codetype + `" class="macrotype">` + codetypeDisplay + `</span>
+      <button id="macroBtn` + i + `" class="` + buttonClass + ` m-1 command-button command-button-macro drop-shadow outline ` + button.colorClass + `" ` + tooltip + ` oncontextmenu="macroContextMenu(` + i + `)" onclick="runMacro('` + i + `');">
+        <span data-tippy-content="Code Type: ` + button.codetype + `" class="macrotype">` + codetypeDisplay + `</span>
         <div class="macrotitle">
           <span class="` + button.icon + ` icon"></span>
           <span class="caption mt-2">` + button.title + `</span>
@@ -263,17 +264,17 @@ function editMacro(buttonIdx, fileName, script) {
             </div>
             <div id="macroJavascriptEditField" style="display:none;" >
               <span class="text-small">Enter JavaScript code to execute</span>
-              <span class="far fa-question-circle" title="You can prototype your code using the browser's development console. Press Ctrl+Shift+I to activate it."></span>
+              <span class="far fa-question-circle" data-tippy-placement="top-start" data-tippy-content="You can prototype your code using the browser's development console.<br>Press Ctrl+Shift+I to activate it."></span>
               <textarea wrap="off" id="macrojs" type="text" value="" style="overflow-y: auto; height: calc(100vh - 568px); resize: none; tab-size: 2;" rows="4"  data-editable="true"></textarea>
               <div class="row">
                 <div style="margin-left:12px;">
                   <input type="checkbox" data-role="checkbox" data-caption="Autorun on startup" data-caption-position="left" data-style="2" id="jsRunOnStartup" ` + jsrunonstartup + `>
                 </div>
-                <span class="far fa-question-circle ml-1 mt-2" title="The macro script will execute on startup. You can suppress autorun macros with the -safeMode command line parameter"></span>
+                <span class="far fa-question-circle ml-1 mt-2" data-tippy-content="The macro script will execute on startup. You can suppress autorun macros with the <b>-safeMode</b> command line parameter"></span>
                 <div style="margin-left:12px;">
                   <input type="checkbox" data-role="checkbox" data-caption="Can run while a job is in progress" data-caption-position="left" data-style="2" id="jsRunAlways" ` + jsrunalways + `>
                 </div>
-                <span class="far fa-question-circle ml-1 mt-2" title="Normally macros are disabled while a job is actively streaming because most of the functionality will interfere with the operation.
+                <span class="far fa-question-circle ml-1 mt-2" data-tippy-content="Normally macros are disabled while a job is actively streaming because most of the functionality will interfere with the operation.<br>
 This setting is for the rare cases when you have a macro that is needed during that time, for example for some emergency action."></span>
               </div>
             </div>
@@ -850,7 +851,7 @@ function rebuildMacroGroups() {
 function moveMacroToGroup(buttonIdx) {
   let dialogContent = `
 <div class="row mb-2">
-  <label class="cell-sm-3 pt-1" title="Move to existing group">Group:</label>
+  <label class="cell-sm-3 pt-1" data-tippy-content="Move to existing group">Group:</label>
   <div class="cell-sm-9">
   <select id="macroGroup" class="compact-options" data-role="select" data-filter="false" onchange="if (Number($('#macroGroup').val()) == -1) $('#macroGroupNameRow').show(); else $('#macroGroupNameRow').hide()">
     <option value="0">Default</option>
@@ -868,7 +869,7 @@ function moveMacroToGroup(buttonIdx) {
   </div>
 </div>
 <div id="macroGroupNameRow" class="row mb-2">
-  <label class="cell-sm-3 pt-1" title="Enter the name for the new group">Group Name:</label>
+  <label class="cell-sm-3 pt-1" data-tippy-content="Enter the name for the new group">Group Name:</label>
   <div class="cell-sm-9">
     <input id="macroGroupName" data-role="input" data-clear-button="false" data-editable="true" />
   </div>
