@@ -308,23 +308,23 @@ const appSettingsDlg = `
 <div class="section" id="rotarySettings" style="height:500px; flex-direction:column; border-bottom: 0px;">
   <div style="display:flex;">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Rotary Controls" id="enable4thAxisCheck" />
-    <div title="Enable the A axis display and jog buttons.
-Uncheck this to hide the A axis controls if the controller supports a 4th axis but it is not currently in use">
+    <div data-tippy-content="Enable the A axis display and jog buttons.<br>
+      Uncheck this to hide the A axis controls if the controller supports a 4th axis but it is not currently in use">
       <span class="far fa-question-circle ml-1 mt-2"></span>
     </div>
   </div>
 
   <div style="display:flex;">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable 4th Axis Limit Switch" id="settingRotaryLimitSwitch" />
-    <div title="Enable this if your rotary module is equipped with a limit switch for homing (this is not common, especially on cheaper units).
-This setting will add a new display in the Help &amp; Troubleshooting screen for monitoring the A axis limit switch status.">
+    <div data-tippy-content="Enable this if your rotary module is equipped with a limit switch for homing (this is not common, especially on cheaper units).<br>
+      This setting will add a new display in the Help &amp; Troubleshooting screen for monitoring the A axis limit switch status.">
       <span id="settingRotaryLimitIcon" class="far fa-question-circle ml-1 mt-2"></span>
     </div>
   </div>
 
   <div style="display:flex;">
     <label class="cell-sm-4" style="padding:5px 0px 5px 4px !important; max-width:28%;">Rotary Orientation <span class="far fa-question-circle ml-1"
-      title="This setting will not alter the G-code. To change the orientation of the G-code, you will have to generate it again in the CAM software with different settings."></span>
+      data-tippy-content="This setting will not alter the G-code. To change the orientation of the G-code, you will have to generate it again in the CAM software with different settings."></span>
     </label>
     <div class="cell-sm-4">
       <select data-role="select" id="settingRotaryAxis" data-filter="false" class="compact-options" data-on-change="updateSettingsState">
@@ -336,29 +336,31 @@ This setting will add a new display in the Help &amp; Troubleshooting screen for
 
   <div style="display:flex;" class="rotary-y">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Connect Rotary to X Motor" id="settingRotaryFakeX" onclick="onFakeRotaryClick('settingRotaryFakeX')" />
-    <span class="far fa-question-circle ml-1 mt-2"
-      title="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the X port instead.
-This setting will instruct the software to replace the A coordinates in the G-code with X. For example 'G0 X10 Y20 A180' will become 'G0 Y20 X180'.
-The X axis interface will be disabled. The A axis interface will control the machine's X axis.
-
-Important precautions before you switch:
-  * Before changing the wires, align the X axis to the center of the rotary
-  * It is a good idea to turn off power when changing the wires
-  * Make sure you change the Grbl settings for the X axis to work with the rotary motor ($101, $111, $121 and $131)"></span>
+    <span class="far fa-question-circle ml-1 mt-2" data-auto-hide="20000"
+      data-tippy-content="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the X port instead.<br>
+        This setting will instruct the software to replace the A coordinates in the G-code with X. For example <b>G0 X10 Y20 A180</b> will become <b>G0 Y20 X180</b>.<br>
+        The X axis interface will be disabled. The A axis interface will control the machine's X axis.<br><br>
+        Important precautions before you switch:<br>
+        <ul>
+          <li>Before changing the wires, align the X axis to the center of the rotary</li>
+          <li>It is a good idea to turn off power when changing the wires</li>
+          <li>Make sure you change the Grbl settings for the X axis to work with the rotary motor ($101, $111, $121 and $131)</li>
+        </ul>"></span>
   </div>
 
   <div style="display:flex;" class="rotary-x">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Connect Rotary to Y Motor" id="settingRotaryFakeY" onclick="onFakeRotaryClick('settingRotaryFakeY')" />
-    <span class="far fa-question-circle ml-1 mt-2"
-      title="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the Y port instead.
-This setting will instruct the software to replace the A coordinates in the G-code with Y. For example 'G0 X10 Y20 A180' will become 'G0 X10 Y180'.
-The Y axis interface will be disabled. The A axis interface will control the machine's Y axis.
-
-Important precautions before you switch:
-  * Before changing the wires, align the Y axis to the center of the rotary
-  * If you have two Y motors, you should disconnect both
-  * It is a good idea to turn off power when changing the wires
-  * Make sure you change the Grbl settings for the Y axis to work with the rotary motor ($102, $112, $122 and $132)"></span>
+    <span class="far fa-question-circle ml-1 mt-2" data-auto-hide="20000"
+      data-tippy-content="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the Y port instead.<br>
+        This setting will instruct the software to replace the A coordinates in the G-code with Y. For example <b>G0 X10 Y20 A180</b> will become <b>G0 X10 Y180</b>.<br>
+        The Y axis interface will be disabled. The A axis interface will control the machine's Y axis.<br><br>
+        Important precautions before you switch:<br>
+        <ul>
+          <li>Before changing the wires, align the Y axis to the center of the rotary</li>
+          <li>If you have two Y motors, you should disconnect both</li>
+          <li>It is a good idea to turn off power when changing the wires</li>
+          <li>Make sure you change the Grbl settings for the Y axis to work with the rotary motor ($102, $112, $122 and $132)</li>
+        </ul>"></span>
   </div>
 
   <div class="mt-3 border-top bd-dialog"></div>
@@ -369,8 +371,8 @@ Important precautions before you switch:
   <div class="row mt-2 rotary-y">
     <div class="cell-sm-3" style="display:flex">
       <label class="rotary-fake" style="padding-top:5px; padding-left:8px;">X Offset</label>
-      <div class="ml-2 mt-1" title="Enter the X offset from the rotary center. Use a positive number if X0 is to the right of the center, negative otherwise.
-This is unavailable when the X axis is used to drive the rotary motor">
+      <div class="ml-2 mt-1" data-tippy-content="Enter the X offset from the rotary center. Use a positive number if X0 is to the right of the center, negative otherwise.<br>
+        This is unavailable when the X axis is used to drive the rotary motor">
         <span class="rotary-fake far fa-question-circle"></span>
       </div>
     </div>
@@ -382,8 +384,8 @@ This is unavailable when the X axis is used to drive the rotary motor">
   <div class="row mt-2 rotary-x">
     <div class="cell-sm-3" style="display:flex">
       <label class="rotary-fake" style="padding-top:5px; padding-left:8px;">Y Offset</label>
-      <div class="ml-2 mt-1" title="Enter the Y offset from the rotary center. Use a positive number if Y0 is behind the center, negative otherwise.
-This is unavailable when the Y axis is used to drive the rotary motor">
+      <div class="ml-2 mt-1" data-tippy-content="Enter the Y offset from the rotary center. Use a positive number if Y0 is behind the center, negative otherwise.<br>
+        This is unavailable when the Y axis is used to drive the rotary motor">
         <span class="rotary-fake far fa-question-circle"></span>
       </div>
     </div>
@@ -395,7 +397,7 @@ This is unavailable when the Y axis is used to drive the rotary motor">
   <div class="row mt-2">
     <div class="cell-sm-3" style="display:flex">
       <label style="padding-top:5px; padding-left:8px;">Z Offset</label>
-      <div class="ml-2 mt-1" title="Enter the Z offset from the rotary center. Use a positive number if Z0 is above the center, negative otherwise">
+      <div class="ml-2 mt-1" data-tippy-content="Enter the Z offset from the rotary center. Use a positive number if Z0 is above the center, negative otherwise">
         <span class="far fa-question-circle"></span>
       </div>
     </div>
