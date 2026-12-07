@@ -368,7 +368,7 @@ function grblPopulate() {
     if (setting) {
       const title = setting.description.length > 0 ? `<span class="far fa-question-circle help-icon" data-auto-hide="20000" data-tippy-content="` + setting.description + `"></span>` : ``;
       template += `<tr>
-              <td><div>` + setting.key + title + `</div></td>
+              <td><div style="min-width:36px;">` + setting.key + title + `</div></td>
               <td><div class="param-label">` + setting.title + revertButton + `</div></td>
               <td>` + setting.template + `</td>
               <td>` + setting.utils + `</td>
