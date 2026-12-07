@@ -24,23 +24,10 @@
     <link rel="stylesheet" href="/lib/metro4/css/metro-all.css" />
     <link rel="stylesheet" href="/css/buttons.css" />
     <link rel="stylesheet" href="/css/main.css" />
+    <link rel="stylesheet" href="/css/mobilejog.css" />
   </head>
 
   <body>
-
-    <style>
-      .button.square.large {
-        margin: 0px 5px;
-      }
-
-      .distbtn {
-        width: 65px;
-        height: 30px;
-        line-height: 28px;
-        padding:0;
-        margin-right:8px;
-      }
-    </style>
 
     <div class="window" style="height: 100vh;">
       <div class="window-caption bg-openbuilds" style="-webkit-app-region: drag;">
@@ -357,13 +344,51 @@
                       <input id="jro" data-on-stop="jogOverride(arguments[0])" data-role="slider" data-accuracy="1" data-vertical="false" data-min="1" data-max="100" data-value="100" data-hint="true" data-hint-always="true"
                         data-hint-position="bottom" data-hint-mask="Jog Rate: $1%" data-cls-hint="bg-light
                             fg-dark shadow-1" data-cls-complete="bg-openbuilds">
-                      <button class="button light jogbtn distbtn mb-1" onclick="jogOverride(100);" style="font-weight:900; font-family:Arial; font-size:12px; color:#444;">reset</button>
+                      <button class="button light jogbtn mb-1" onclick="jogOverride(100);" style="font-weight:900; font-family:Arial; font-size:12px; color:#444;">reset</button>
                     </div>
                   </td>
                 </tr>
               </table>
             </center>
           </div>
+
+          <center>
+            <nav data-role="ribbonmenu" class="mt-1">
+              <div class="content-holder" style="width:fit-content;">
+                <div class="section active">
+                  <button id="runBtn2" class="ribbon-button button-hold">
+                    <span class="hold-progress"></span>
+                    <span class="icon">
+                      <i class="fas fa-play"></i>
+                    </span>
+                    <span class="caption">Run</span>
+                  </button>
+
+                  <button id="resumeBtn2" class="ribbon-button" onclick="socket.emit('resume', true)">
+                    <span class="icon">
+                      <i class="fas fa-play"></i>
+                    </span>
+                    <span class="caption">Resume</span>
+                  </button>
+
+                  <button id="pauseBtn2" class="ribbon-button" onclick="socket.emit('pause', true)">
+                    <span class="icon">
+                      <i class="fas fa-pause"></i>
+                    </span>
+                    <span class="caption">Pause</span>
+                  </button>
+
+                  <button id="stopBtn2" class="ribbon-button" onclick="socket.emit('stop', 'stop');">
+                    <span class="icon">
+                      <i class="fas fa-stop"></i>
+                    </span>
+                    <span class="caption">Stop</span>
+                  </button>
+                </div>
+              </div>
+            </nav>
+          </center>
+
         </div>
 
         <div class="fixed-bottom">

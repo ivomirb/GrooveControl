@@ -2,8 +2,38 @@
 
 var isJogWidget = true;
 
-$(document).ready(function() {
+function initHoldButton(button, callback) {
+  const progress = button.find('.hold-progress');
 
+  let isHolding = false;
+
+  button.on('pointerdown', function(event) {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+
+    isHolding = true;
+    progress.stop(true).animate({height: '100%'}, 500, 'linear', function() {
+      isHolding = false;
+      progress.stop(true).css({ height: '0%' });
+      callback();
+    });
+  });
+
+  button.on('pointerup pointerleave pointercancel', function() {
+    isHolding = false;
+    progress.stop(true).animate({height: '0%'}, 50,'easeOutExpo');
+  });
+
+  button.on("contextmenu", function(event) {
+    event.preventDefault();
+    if (isHolding) {
+      isHolding = false;
+      progress.stop(true).animate({height: '0%'}, 50,'easeOutExpo');
+      callback();
+    }
+  });
+}
+
+function widgetDocReady() {
   const iOS = !!navigator.platform && /iPad|iPhone|iPod/.test(navigator.platform);
 
   if (!iOS) {
@@ -26,8 +56,12 @@ $(document).ready(function() {
     });
   }
 
-  $('#jro').data('slider').val(100);
-});
+  $('#jro').data('slider').val(0);
+  initHoldButton($('#runBtn2'), function() {
+    const val=$('#jro').data('slider').val();
+    $('#jro').data('slider').val(val+1);
+  });
+}
 
 
 /* View in fullscreen */

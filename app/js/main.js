@@ -63,6 +63,7 @@ async function initSplash() {
 $(document).ready(function() {
   if (isJogWidget) {
     jogDocReady();
+    widgetDocReady();
   }
   else {
     resetSplash();
