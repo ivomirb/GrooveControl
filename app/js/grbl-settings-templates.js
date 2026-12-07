@@ -153,8 +153,8 @@ const grblSettingsTemplate = {
   },
   13: {
     key: `$13`,
-    title: `Report in inches, boolean (Groove Control needs $13=0)`,
-    description: `This setting only affects the internal communication between the controller and Groove Control. $13=0 (report in millimeters) is required because it provides the best accuracy. It does not change the ability of the DRO to display inches and the ability to execute G-code using inches`,
+    title: `Report in inches, boolean`,
+    description: `This setting only affects the internal communication between the controller and Groove Control. It does not change the ability of the DRO to display inches and the ability to execute G-code using inches. <b>Disable</b> (report in millimeters) is recommended because it provides better accuracy than inches`,
     template: `<select id="val-13-input">
              <option value="0">&#x2717; Disable</option>
              <option value="1">&#x2713; Enable</option>

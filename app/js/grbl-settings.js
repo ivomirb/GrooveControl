@@ -368,7 +368,7 @@ function grblPopulate() {
     if (setting) {
       const title = setting.description.length > 0 ? `<span class="far fa-question-circle help-icon" data-auto-hide="20000" data-tippy-content="` + setting.description + `"></span>` : ``;
       template += `<tr>
-              <td><div>` + setting.key + title + `</div></td>
+              <td><div style="min-width:36px;">` + key + title + `</div></td>
               <td><div class="param-label">` + setting.title + revertButton + `</div></td>
               <td>` + setting.template + `</td>
               <td>` + setting.utils + `</td>
@@ -748,7 +748,11 @@ function setup_settings_table() {
 function toggleModifiedFilter(checked) {
   const table = $('#grblMetroTable').data('table');
   if (checked) {
-    settingsFilterIndex = table.addFilter((row) => Object.hasOwn(editedGrblParams, row[0]), true);
+    settingsFilterIndex = table.addFilter(function(row) { // >$10<
+			const key = row[0].match(/\$\d+/);
+//console.log(row[0], key);
+			return key && Object.hasOwn(editedGrblParams, key[0]);
+		}, true);
   } else if (settingsFilterIndex != undefined) {
     table.removeFilter(settingsFilterIndex, true);
     settingsFilterIndex = undefined;
