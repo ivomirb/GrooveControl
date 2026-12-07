@@ -391,17 +391,19 @@
 
             <div class="section" id="section-grbl">
               <div class="group" id="backupSettingsGroup">
-                <button class="ribbon-button disabled" onclick="grblSaveSettings();" id="saveBtn" disabled>
-                  <span class="icon">
-                    <span class="fa-layers fa-fw">
-                      <i id="saveBtnIcon" class="fas fa-save fg-gray" data-fa-transform="grow-8"></i>
-                      <i id="grblSettingsBadge" class="fas fa-exclamation-circle fg-red" data-fa-transform="shrink-4 right-10 up-10" style="display: none;"></i>
+                <div data-tippy-content="Save the edited settings to the machine">
+                  <button class="ribbon-button disabled" onclick="grblSaveSettings();" id="saveBtn" disabled>
+                    <span class="icon">
+                      <span class="fa-layers fa-fw">
+                        <i id="saveBtnIcon" class="fas fa-save fg-gray" data-fa-transform="grow-8"></i>
+                        <i id="grblSettingsBadge" class="fas fa-exclamation-circle fg-red" data-fa-transform="shrink-4 right-10 up-10" style="display: none;"></i>
+                      </span>
                     </span>
-                  </span>
-                  <span class="caption">Save<br> to Firmware</span>
-                </button>
+                    <span class="caption">Save<br> to Firmware</span>
+                  </button>
+                </div>
 
-                <button class="ribbon-button" onclick="backupGrblSettings()">
+                <button class="ribbon-button" onclick="backupGrblSettings()" data-tippy-content="Save the current settings to a file">
                   <span class="icon">
                     <i class="fas fa-download fg-lightOrange"></i>
                   </span>
@@ -409,7 +411,7 @@
                 </button>
 
                 <div>
-                  <button id="" class="ribbon-button dropdown-toggle">
+                  <button id="" class="ribbon-button dropdown-toggle" data-tippy-content="Load settings from a file or from Groove Control's internal backup history">
                     <span class="icon">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-upload"></i>
@@ -426,32 +428,16 @@
                   </ul>
                 </div>
 
+                <button class="ribbon-button" onclick="refreshGrblSettings()" data-tippy-content="Clear all unsaved edits and read all settings from the machine again">
+                  <span class="icon">
+                    <i class="fas fa-sync-alt"></i>
+                  </span>
+                  <span class="caption">Refresh<br>Settings</span>
+                </button>
+
                 <span class="title">Grbl Settings</span>
               </div>
-              <div class="group">
-                <div class="ribbon-group" style="width: 90px;">
-                  <button class="ribbon-icon-button" onclick="socket.emit('resetMachine')">
-                    <span class="icon">
-                      <span class="mif-loop"></span>
-                    </span>
-                    <span class="caption">Restart</span>
-                  </button>
-                  <button class="ribbon-icon-button" onclick="sendGcode('$X')">
-                    <span class="icon">
-                      <span class="mif-unlock"></span>
-                    </span>
-                    <span class="caption">Unlock</span>
-                  </button>
-                  <button class="ribbon-icon-button" onclick="refreshGrblSettings();">
-                    <span class="icon">
-                      <i class="fas fa-sync-alt"></i>
-                    </span>
-                    <span class="caption">Refresh</span>
-                  </button>
 
-                </div>
-                <span class="title">Grbl</span>
-              </div>
               <div class="group">
                 <div class="ribbon-group">
                   <button class="ribbon-icon-button" data-tippy-content="Clear coordinate system offsets, set G28 and G30 to zero ($RST=#)" onclick="clearWCO();">
