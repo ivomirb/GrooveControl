@@ -46,6 +46,8 @@ var connectionCancelToken;
 // Status parsing
 var oldPinsList;
 var grblStatusLoop;
+var statusScaleXYZ = 1;
+var statusScaleA = 1;
 
 // Queue
 var gcodeQueue = [];
@@ -111,10 +113,10 @@ function parseStatusReport(data) {
     const wcoLen = data.substr(startWCO).search(/>|\|/);
     const wcoArray = data.substr(startWCO, wcoLen).split(',', 4).map((x) => parseFloat(x));
 
-    const xOffset = wcoArray[0];
-    const yOffset = wcoArray[1];
-    const zOffset = wcoArray[2];
-    const aOffset = wcoArray.length > 3 ? wcoArray[3] : 0;
+    const xOffset = wcoArray[0] * statusScaleXYZ;
+    const yOffset = wcoArray[1] * statusScaleXYZ;
+    const zOffset = wcoArray[2] * statusScaleXYZ;
+    const aOffset = wcoArray.length > 3 ? wcoArray[3] * statusScaleA : 0;
 
     const offset1 = {...status.machine.position.offset};
     status.machine.position.offset.x = parseFloat(xOffset.toFixed(config.posDecimals));
@@ -138,10 +140,10 @@ function parseStatusReport(data) {
 
     status.machine.has4thAxis = posArray.length > 3;
 
-    let xPos = posArray[0];
-    let yPos = posArray[1];
-    let zPos = posArray[2];
-    let aPos = status.machine.has4thAxis ? posArray[3] : 0;
+    let xPos = posArray[0] * statusScaleXYZ;
+    let yPos = posArray[1] * statusScaleXYZ;
+    let zPos = posArray[2] * statusScaleXYZ;
+    let aPos = status.machine.has4thAxis ? posArray[3] * statusScaleA : 0;
 
     if (isMPos) {
       //If the status includes machine coordinates, subtract the offset to convert to work space
@@ -193,7 +195,7 @@ function parseStatusReport(data) {
     const fs = data.replace(">", "").substr(startFS).split(/,|\|/);
     if (Array.isArray(fs)) {
       if (fs[0]) {
-        status.machine.overrides.realFeed = parseInt(fs[0]);
+        status.machine.overrides.realFeed = parseFloat(fs[0]) * statusScaleXYZ;
       }
       if (fs[1]) {
         status.machine.overrides.realSpindle = parseInt(fs[1]);
@@ -207,7 +209,7 @@ function parseStatusReport(data) {
     const f = data.replace(">", "").substr(startF).split(/,|\|/);
     if (Array.isArray(f)) {
       if (f[0]) {
-        status.machine.overrides.realFeed = parseInt(f[0]);
+        status.machine.overrides.realFeed = parseFloat(f[0]) * statusScaleXYZ;
       }
     }
   }
@@ -680,6 +682,29 @@ function onParserData(data) {
   }
   else if (data.startsWith('error') && status.comms.connectionStatus >= 2) {
     handleError(data, command); // Error received -> stay blocked stops queue
+  }
+  else if (data.startsWith("$13=")) {
+    const newScaleXYZ = parseInt(data.substr(4)) == 1 ? 25.4 : 1;
+    if (statusScaleXYZ != newScaleXYZ) {
+      const ds = newScaleXYZ / statusScaleXYZ;
+      status.machine.position.offset.x = parseFloat((status.machine.position.offset.x * ds).toFixed(config.posDecimals));
+      status.machine.position.offset.y = parseFloat((status.machine.position.offset.y * ds).toFixed(config.posDecimals));
+      status.machine.position.offset.z = parseFloat((status.machine.position.offset.z * ds).toFixed(config.posDecimals));
+      status.machine.position.work.x = parseFloat((status.machine.position.work.x * ds).toFixed(config.posDecimals));
+      status.machine.position.work.y = parseFloat((status.machine.position.work.y * ds).toFixed(config.posDecimals));
+      status.machine.position.work.z = parseFloat((status.machine.position.work.z * ds).toFixed(config.posDecimals));
+      status.machine.overrides.realFeed *= ds;
+      statusScaleXYZ = newScaleXYZ;
+    }
+
+    const newScaleA = (persistentConfig.grblInchScaleA && status.machine.firmware.platform == "gnea") ? newScaleXYZ : 1;
+    if (statusScaleA != newScaleA) {
+      const ds = newScaleA / statusScaleA;
+      status.machine.position.offset.a = parseFloat((status.machine.position.offset.a * ds).toFixed(config.posDecimals));
+      status.machine.position.work.a = parseFloat((status.machine.position.work.a * ds).toFixed(config.posDecimals));
+      status.machine.overrides.realFeed *= ds;
+      statusScaleA = newScaleA;
+    }
   }
   else if (data.startsWith("$32=")) {
     // detect laser mode to know if the spindle delay should be used
@@ -1601,6 +1626,14 @@ function onPortClose() {
   sentBuffer.length = 0; // dump bufferSizes
   queuePointer = 0;
   jobStatusInternal = 0;
+  status.machine.position.offset.x = 0;
+  status.machine.position.offset.y = 0;
+  status.machine.position.offset.z = 0;
+  status.machine.position.offset.a = 0;
+  status.machine.position.work.x = 0;
+  status.machine.position.work.y = 0;
+  status.machine.position.work.z = 0;
+  status.machine.position.work.a = 0;
 }
 
 function runJobRequest(req, res) {

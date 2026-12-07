@@ -47,6 +47,7 @@ const persistentConfig = {
   persistDisplayMode: false,
   grblWaitResponse: 1, // timeout for a response from Ctrl+X
   grblWaitReboot: 2, // timeout for bootloader to reboot after DTR toggle. this may have to be a large number for FluidNC, which takes a long time to start up
+  grblInchScaleA: true, // if $13=1 on Grbl, scale the A axis the same as XYZ
   spindleDelay: 0,
   enableUpdates: true,
   forceDevMode: false,

@@ -207,7 +207,7 @@ function onSocketData(data) {
     if (grblParams.$13 != '0') {
     const icon = '';
     const source = "$$";
-    const string = "Grbl setting $13 is " + grblParams.$13 + ". Groove Control requires it to be 0. The DRO values will be wrong.";
+    const string = "Grbl setting $13 is " + grblParams.$13 + ". It is recommended to set it to 0 for best accuracy.";
     const printLogCls = "fg-red";
     printLogModern(icon, source, string, printLogCls);
     }
