@@ -338,7 +338,8 @@ const appSettingsDlg = `
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Connect Rotary to X Motor" id="settingRotaryFakeX" onclick="onFakeRotaryClick('settingRotaryFakeX')" />
     <span class="far fa-question-circle ml-1 mt-2" data-auto-hide="20000"
       data-tippy-content="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the X port instead.<br>
-        This setting will instruct the software to replace the A coordinates in the G-code with X. For example <b>G0 X10 Y20 A180</b> will become <b>G0 Y20 X180</b>.<br>
+        This setting will instruct the software to replace the A coordinates in the G-code with X. For example <b>G0 X10 Y20 A180</b> will become <b>G0 Y20 X180</b>
+        (the substitution will only work correctly for programs that use millimeter units).<br>
         The X axis interface will be disabled. The A axis interface will control the machine's X axis.<br><br>
         Important precautions before you switch:<br>
         <ul>
@@ -352,7 +353,8 @@ const appSettingsDlg = `
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Connect Rotary to Y Motor" id="settingRotaryFakeY" onclick="onFakeRotaryClick('settingRotaryFakeY')" />
     <span class="far fa-question-circle ml-1 mt-2" data-auto-hide="20000"
       data-tippy-content="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the Y port instead.<br>
-        This setting will instruct the software to replace the A coordinates in the G-code with Y. For example <b>G0 X10 Y20 A180</b> will become <b>G0 X10 Y180</b>.<br>
+        This setting will instruct the software to replace the A coordinates in the G-code with Y. For example <b>G0 X10 Y20 A180</b> will become <b>G0 X10 Y180</b>
+        (the substitution will only work correctly for programs that use millimeter units).<br>
         The Y axis interface will be disabled. The A axis interface will control the machine's Y axis.<br><br>
         Important precautions before you switch:<br>
         <ul>

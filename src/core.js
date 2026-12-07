@@ -47,6 +47,7 @@ const persistentConfig = {
   persistDisplayMode: false,
   grblWaitResponse: 1, // timeout for a response from Ctrl+X
   grblWaitReboot: 2, // timeout for bootloader to reboot after DTR toggle. this may have to be a large number for FluidNC, which takes a long time to start up
+  grblInchScaleA: true, // if $13=1 on Grbl, scale the A axis the same as XYZ
   spindleDelay: 0,
   enableUpdates: true,
   forceDevMode: false,
@@ -231,10 +232,16 @@ function savePersistentConfig() {
 }
 
 function loadPersistentConfig() {
-  let configExists = true;
+  let saveConfig = false;
   try {
     const text = fs.readFileSync(configFilePath, 'utf8');
     const stored = JSON.parse(text);
+    for (let prop in persistentConfig) {
+      if (!Object.hasOwn(stored, prop)) {
+        saveConfig = true;
+        break;
+      }
+    }
     for (let prop in stored) {
       if (prop in persistentConfig && typeof(stored[prop]) == typeof(persistentConfig[prop])) {
         persistentConfig[prop] = stored[prop];
@@ -243,7 +250,7 @@ function loadPersistentConfig() {
   } catch (err) {
     console.log("CONFIG FILE ERROR", err.message, err.code);
     debug_log(err);
-    configExists = (err.code != "ENOENT");
+    saveConfig = (err.code == "ENOENT");
   }
 
   persistentConfig.grblWaitResponse = Math.max(persistentConfig.grblWaitResponse, 0.1);
@@ -254,11 +261,11 @@ function loadPersistentConfig() {
   }
   status.misc.spindleDelay = persistentConfig.spindleDelay;
 
-  return configExists;
+  return saveConfig;
 }
 
 function initCore() {
-  if (!loadPersistentConfig()) {
+  if (loadPersistentConfig()) {
     savePersistentConfig();
   }
 }
