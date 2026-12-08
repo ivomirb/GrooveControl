@@ -627,8 +627,12 @@ function onStatus(status) {
   $('#command, #sendCommand').attr('disabled', status.comms.connectionStatus != 2 && status.comms.connectionStatus != 5);
 
   // Set the Connection Toolbar option
-  setConnectBar(status.comms.connectionStatus, status);
-  setControlBar(status.comms.connectionStatus, status);
+  if (isJogWidget) {
+    setJogWidget(status.comms.connectionStatus, status);
+  } else {
+    setConnectBar(status.comms.connectionStatus, status);
+    setControlBar(status.comms.connectionStatus, status);
+  }
   $('#cancelJogBtn').css('visibility', (status.comms.connectionStatus == 2 && status.comms.runStatus == "Jog") ? 'visible' : 'hidden');
   $('.navbell').toggle(status.comms.connectionStatus == 5);
   if (status.comms.connectionStatus == 0) {

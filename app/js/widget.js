@@ -1,5 +1,11 @@
 "use strict";
 
+var widgetState = {
+  hasJob: false,
+  jobStarting: false,
+  probeState: 0, // 0 - closed, 1 - opened, 2 - probe confirmed
+};
+
 function jogWidget() {
   // new QRCode(document.getElementById('qrcode'), "http://jindo.dev.naver.com/collie");
 
@@ -15,6 +21,5 @@ function jogWidget() {
     correctLevel: QRCode.CorrectLevel.H
   });
 
-  Metro.dialog.open('#jogWidgetDialog')
-
+  Metro.dialog.open('#jogWidgetDialog');
 }

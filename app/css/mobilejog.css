@@ -1,3 +1,7 @@
+.toolbar::before {
+  display: none;
+}
+
 .button.square.large {
   margin: 0px 5px;
 }
@@ -7,7 +11,6 @@
   height: 30px;
   line-height: 28px;
   padding:0;
-  margin-right:8px;
 }
 
 .ribbon-button {

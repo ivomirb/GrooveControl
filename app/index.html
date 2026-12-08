@@ -30,23 +30,17 @@
   <body>
 
     <div class="window" style="height: 100vh;">
-      <div class="window-caption bg-openbuilds" style="-webkit-app-region: drag;">
-        <span class="icon"><img src="/icon_w.png" style="vertical-align:baseline;"/></span>
-        <span class="title" id="windowtitle">Groove Control</span>
-        <div class="buttons" style="-webkit-app-region: no-drag">
-        </div>
-      </div>
       <div class="window-content" style="height: 100%; overflow: hidden  !important;">
 
-        <div class="toolbar" data-role="buttongroup">
-
+        <div class="toolbar" style="align-items:center; padding:0;">
+          <span class="icon mr-1"><img src="/icon_b.png" style="height:36px; padding:4px; background-color:#e8e8e8;"/></span>
           <select class="success" data-role="select" data-filter="false" id="portUSB" disabled>
             <option value="">Waiting for USB</option>
           </select>
-          <button class="button success mb-2 mr-1" onclick="selectPort()" id="connectBtn" type="button" disabled><i class="fas fa-plug"></i></button>
-          <button class="button alert mb-2 mr-1" style="display:none;" onclick="closePort()" id="disconnectBtn" type="button"><i class="fas fa-plug"></i> Disconnect</button>
+          <button class="button success" onclick="selectPort()" id="connectBtn" type="button" disabled><i class="fas fa-plug"></i></button>
+          <button class="button alert" style="display:none;" onclick="closePort()" id="disconnectBtn" type="button"><i class="fas fa-plug"></i> Disconnect</button>
 
-          <button class="button mr-1" onclick="socket.emit('clearAlarm', 2)">
+          <button class="button mr-1 ml-1" id="unlockBtn" onclick="socket.emit('clearAlarm', 2)">
             <span class="icon">
               <span class="fa-layers">
                 <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
@@ -67,7 +61,7 @@
 
         </div>
 
-        <div style="overflow-y: auto; height: calc(100vh - 100px);">
+        <div>
 
           <center>
             <table class="drotable mt-1">
@@ -182,6 +176,43 @@
                   </div>
                 </td>
               </tr>
+
+
+
+              <tr>
+                <td class="p-2">
+                  <button class="button light jogbtn setzero" onclick="captureWcsHistory('Before <b>Set Zero A</b>'); sendGcode('G10 P0 L20 A0')" style="width: 60px;" data-role="ripple" data-ripple-color="#fa6800">
+                    <span class="fa-layers fa-fw">
+                      <i class="fas fa-crosshairs fg-openbuilds" data-fa-transform="shrink-2 down-8 left-12"></i>
+                      <span class="fa-layers-text fg-orange" data-fa-transform="down-9 right-8" style="font-weight:900; font-family: Arial; font-size: 12px;">A</span>
+                      <span class="fa-layers-text fg-openbuilds" data-fa-transform="up-8 " style="font-weight:900; font-family: Arial; font-size: 12px;">setzero</span>
+                    </span>
+                  </button>
+                </td>
+                <td class="p-2">
+                  <div class="dro">
+                    <div class="float-left fg-orange">
+                      <span class="fa-layers fa-fw">
+                        <span class="fa-layers-text fg-orange" data-fa-transform="right-3">A</span>
+                        <span class="fa-layers-text fg-orange" id="Zwork" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;">WORK</span>
+                      </span>
+                    </div>
+                    <div class="float-right fg-orange" id="aPos" data-editable>0.000</div>
+                  </div>
+                </td>
+                <td class="p-2">
+                  <div class="pos-relative">
+                    <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
+                    <ul class="d-menu context drop-shadow" data-role="dropdown" style="right:0px;">
+                      <li id="gotoAZero"><a href="#" style="padding:0 1rem 0 2.5rem;"><span class="fas fa-chart-line fg-orange icon"></span>Go to A0 (Work Coord) ($J=A0)</a></li>
+                      <li id="gotoAMZero"><a href="#" style="padding:0 1rem 0 2.5rem;"><span class="fas fa-chart-line fg-orange icon"></span>Go to A0 (Machine Coord) ($J=G53 A0)</a></li>
+                      <li id="gotoAMinMpos"><a href="#" style="padding:0 1rem 0 2.5rem;"><span class="fas fa-chart-line fg-orange icon"></span>Go to CCW limit ($J=G53 A<span class="coord">0</span>)</a></li>
+                      <li id="gotoAMaxMpos"><a href="#" style="padding:0 1rem 0 2.5rem;"><span class="fas fa-chart-line fg-orange icon"></span>Go to CW limit ($J=G53 A<span class="coord">0</span>)</a></li>
+                    </ul>
+                  </div>
+                </td>
+              </tr>
+
               <tr>
                 <td class="p-2">
                   <button class="button light jogbtn setzero" onclick="captureWcsHistory('Before <b>Set Zero XYZ</b>'); sendGcode('G10 P0 L20 X0 Y0 Z0')" style="width: 60px;" data-role="ripple">
@@ -244,6 +275,12 @@
               <table class="jogtable">
                 <tr>
                   <td class="p-2">
+                    <button class="button light square large jogbtn aM" id="aM">
+                      <span class="fa-layers fa-fw">
+                        <i class="fas fa-undo fg-orange" data-fa-transform="shrink-2 down-8.5"></i>
+                        <span class="fa-layers-text fg-orange" data-fa-transform="shrink-5 up-8" style="font-weight:600">A-</span>
+                      </span>
+                    </button>
                   </td>
 
                   <td class="p-2">
@@ -256,6 +293,12 @@
                   </td>
 
                   <td class="p-2">
+                    <button class="button light square large jogbtn aP" id="aP">
+                      <span class="fa-layers fa-fw">
+                        <i class="fas fa-redo fg-orange" data-fa-transform="shrink-2 down-8.5"></i>
+                        <span class="fa-layers-text fg-orange" data-fa-transform="shrink-5 up-8" style="font-weight:600">A+</span>
+                      </span>
+                    </button>
                   </td>
 
                   <td class="p-2">
@@ -306,44 +349,49 @@
               </table>
               <table class="jogtable">
                 <tr>
-                  <td class="p-2">
+                  <td style="padding: 4px 0px 4px 0px;">
                     <table style="width: 300px;">
                       <tr>
-                        <td style="text-align:right;"><span class="text-small">Incremental Jog</span></td>
-                        <td class="pb-1">
+                        <td>
+                          <button class="button light jogbtn distbtn" id="distAAxis">
+                            <span id="distAAxislabel" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">A: 10&deg;</span>
+                          </button>
+                        </td>
+                        <td class="pb-2" style="text-align:right; padding-left:4px"><span class="text-small">Incremental Jog</span></td>
+                        <td style="padding-bottom:10px;">
                           <label class="toggle" style="margin-inline:auto;">
                             <input type="checkbox" id="jogTypeContinuous" />
                             <div>app-notifition</div>
                           </label>
                         </td>
-                        <td style="text-align:left;"><span class="text-small">Continuous Jog</span></td>
+                        <td class="pb-2" style="text-align:left;"><span class="text-small">Continuous Jog</span></td>
                       </tr>
                     </table>
                   </td>
                 </tr>
                 <tr>
-                  <td ="p-2">
-                    <button class="button light jogbtn distbtn" id="dist01" style="margin-left:0;">
-                      <span id="dist01label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">0.1mm</span>
-                    </button>
-                    <button class="button light jogbtn distbtn" id="dist1">
-                      <span id="dist1label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">1mm</span>
-                    </button>
-                    <button class="button light jogbtn distbtn" id="dist10">
-                      <span id="dist10label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">10mm</span>
-                    </button>
-                    <button class="button light jogbtn distbtn" id="dist100" style="margin-right:0;">
-                      <span id="dist100label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">100mm</span>
-                    </button>
+                  <td class="pb-2">
+                    <div style="display:flex; justify-content:space-between;">
+                      <button class="button light jogbtn distbtn" id="dist01" style="margin-left:0;">
+                        <span id="dist01label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">0.1mm</span>
+                      </button>
+                      <button class="button light jogbtn distbtn" id="dist1">
+                        <span id="dist1label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">1mm</span>
+                      </button>
+                      <button class="button light jogbtn distbtn" id="dist10">
+                        <span id="dist10label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">10mm</span>
+                      </button>
+                      <button class="button light jogbtn distbtn" id="dist100" style="margin-right:0;">
+                        <span id="dist100label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">100mm</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
                 <tr>
-                  <td>
-                    <div id="jrocell" style="width: 280px;">
-
-                      <input id="jro" data-on-stop="jogOverride(arguments[0])" data-role="slider" data-accuracy="1" data-vertical="false" data-min="1" data-max="100" data-value="100" data-hint="true" data-hint-always="true"
-                        data-hint-position="bottom" data-hint-mask="Jog Rate: $1%" data-cls-hint="bg-light
-                            fg-dark shadow-1" data-cls-complete="bg-openbuilds">
+                  <td class="pb-6">
+                    <div style="display:flex; justify-content:space-between;">
+                      <input data-size="220" id="jro" data-on-stop="jogOverride(arguments[0])" data-role="slider" data-accuracy="1" data-vertical="false" data-min="1" data-max="100" data-value="100" data-hint="true" data-hint-always="true"
+                        data-hint-position="bottom" data-hint-mask="Jog Rate: $1%" data-cls-hint="bg-light fg-dark shadow-1" data-cls-complete="bg-openbuilds">
                       <button class="button light jogbtn mb-1" onclick="jogOverride(100);" style="font-weight:900; font-family:Arial; font-size:12px; color:#444; width: 65px; height:30px; line-height: 28px;">reset</button>
                     </div>
                   </td>
@@ -352,11 +400,11 @@
             </center>
           </div>
 
-          <center>
+          <center id="controlBtnGrp">
             <nav data-role="ribbonmenu" class="mt-1">
               <div class="content-holder" style="width:fit-content;">
                 <div class="section active">
-                  <button id="runBtn2" class="ribbon-button button-hold">
+                  <button id="runBtn" class="ribbon-button button-hold">
                     <span class="hold-progress"></span>
                     <span class="icon">
                       <i class="fas fa-play"></i>
@@ -364,25 +412,49 @@
                     <span class="caption">Run</span>
                   </button>
 
-                  <button id="resumeBtn2" class="ribbon-button" onclick="socket.emit('resume', true)">
+                  <button id="resumeBtn" class="ribbon-button" onclick="socket.emit('resume', true)">
                     <span class="icon">
                       <i class="fas fa-play"></i>
                     </span>
                     <span class="caption">Resume</span>
                   </button>
 
-                  <button id="pauseBtn2" class="ribbon-button" onclick="socket.emit('pause', true)">
+                  <button id="pauseBtn" class="ribbon-button" onclick="socket.emit('pause', true)">
                     <span class="icon">
                       <i class="fas fa-pause"></i>
                     </span>
                     <span class="caption">Pause</span>
                   </button>
 
-                  <button id="stopBtn2" class="ribbon-button" onclick="socket.emit('stop', 'stop');">
+                  <button id="stopBtn" class="ribbon-button" onclick="socket.emit('stop', 'stop');">
                     <span class="icon">
                       <i class="fas fa-stop"></i>
                     </span>
                     <span class="caption">Stop</span>
+                  </button>
+                  <button id="toolStopBtn" class="ribbon-button" onclick="pauseSpindle()">
+                    <span class="icon">
+                      <span class="fa-layers fa-fw">
+                        <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
+                        <i class="fas fa-screwdriver" data-fa-transform="rotate-135 down-3"></i>
+                        <i class="fas fa-times fg-red" data-fa-transform="down-3"></i>
+                      </span>
+                    </span>
+                    <span class="caption">Tool Off</span>
+                  </button>
+                  <button id="grblProbeMenu" class="ribbon-button" onclick="openProbeDialog();" disabled>
+                    <span class="icon">
+                      <span class="fa-layers fa-fw">
+                        <i class="fas fa-podcast fa-rotate-180"></i>
+                      </span>
+                    </span>
+                    <span class="caption grblmode">Probe</span>
+                  </button>
+                  <button id="homeBtn" class="ribbon-button">
+                    <span class="icon">
+                      <i class="fas fa-home"></i>
+                    </span>
+                    <span class="caption grblmode">Home</span>
                   </button>
                 </div>
               </div>
@@ -393,9 +465,9 @@
 
         <div class="fixed-bottom">
           <div class="row">
-            <div class="cell-3 pl-1 pr-1">
+            <div class="cell-6 pl-1 pr-1">
               <div>
-                <span class="badge inline bg-openbuilds fg-white" style="width: 100%; font-size: 0.5em;">
+                <span class="badge inline bg-openbuilds fg-white" style="width: 100%; font-size: 12px;">
                   <span class="fa-layers">
                     <i class="fas fa-bell fg-red navbell ani-blink-alarm" style="display: none;"></i>
                     <i class="far fa-bell"></i>
@@ -403,19 +475,9 @@
                 </span>
               </div>
             </div>
-            <div class="cell-3  pl-1 pr-1">
+            <div class="cell-6  pl-1 pr-1">
               <div>
-                <span class="badge inline bg-openbuilds fg-white" id="connectStatus" style="width: 100%; font-size: 0.5em;">Not Connected</span>
-              </div>
-            </div>
-            <div class="cell-3  pl-1 pr-1">
-              <div>
-                <span class="badge inline bg-openbuilds fg-white" id="runStatus" style="width: 100%; font-size: 0.5em;">Not Connected</span>
-              </div>
-            </div>
-            <div class="cell-3  pl-1 pr-1">
-              <div>
-                <span class="badge inline bg-openbuilds fg-white" id="gcodesent" style="width: 100%; font-size: 0.5em;">Job Queue: 0</span>
+                <span class="badge inline bg-openbuilds fg-white" id="runStatus" style="width: 100%; font-size: 12px;">Not Connected</span>
               </div>
             </div>
           </div>

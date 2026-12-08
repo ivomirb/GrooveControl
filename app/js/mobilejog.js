@@ -36,7 +36,7 @@ function initHoldButton(button, callback) {
 function widgetDocReady() {
   const iOS = !!navigator.platform && /iPad|iPhone|iPod/.test(navigator.platform);
 
-  if (!iOS) {
+/*  if (!iOS) {
     Metro.dialog.create({
       title: "Fullscreen View",
       content: "<div>Would you like to view Jog in Fullscreen mode?</div>",
@@ -54,7 +54,7 @@ function widgetDocReady() {
         }
       ]
     });
-  }
+  }*/
 
   $('#jro').data('slider').val(0);
   initHoldButton($('#runBtn2'), function() {
@@ -78,5 +78,51 @@ function openFullscreen() {
   } else if (elem.msRequestFullscreen) {
     /* IE/Edge */
     elem.msRequestFullscreen();
+  }
+}
+
+function setJogWidget(val, status) {
+  if (val == 0) { // Not Connected Yet
+    $('#connectStatus').html("Port: Not Connected");
+    $('#disconnectBtn').hide();
+    $('#connectBtn').show().attr('disabled', $('#portUSB').val() == "");
+
+    $('#portUSB').parent().show();
+    $('#portUSB').parent('.select').addClass('success');
+    $('#portUSB').parent('.select').removeClass('alert');
+
+    $('#controlBtnGrp').attr('disabled', true);
+    $('#unlockBtn').attr('disabled', true);
+    $('#runBtn').show();
+    $('#resumeBtn').hide();
+    $('#pauseBtn').hide();
+    $('#stopBtn').show();
+    $('#toolStopBtn').hide();
+    $('#homeBtn').show();
+  }
+	else if (val >= 1 && val <= 5) { // Normal operation
+    $('#connectStatus').html("Port: Connected");
+    $('#connectBtn').hide().attr('disabled', false);
+    $('#disconnectBtn').show();
+
+    // Port Dropdown
+    $('#portUSB').parent().hide();
+    $('#portUSB').parent('.select').removeClass('success')
+    $('#portUSB').parent('.select').addClass('alert')
+    // Set Port Dropdown to Current Value
+    $('#portUSB').val(status.comms.interfaces.activePort);
+
+    const hasJob = true;
+    const activeJob = val == 3 || val == 4;
+    const doorOpen = status.machine.inputs.includes('D');
+
+    $('#controlBtnGrp').attr('disabled', false);
+    $('#unlockBtn').attr('disabled', val != 5);
+    $('#runBtn').toggle(val != 3 && val != 4).attr('disabled', doorOpen || !hasJob || jobStarting || val == 5);
+    $('#resumeBtn').toggle(val == 4).attr('disabled', doorOpen);
+    $('#pauseBtn').toggle(val == 3).attr('disabled', status.misc.jobStatus == 2);
+    $('#stopBtn').show().attr('disabled', !activeJob);
+    $('#toolStopBtn').toggle(activeJob).attr('disabled', val != 4 || status.machine.overrides.realSpindle == 0);
+    $('#homeBtn').show().attr('disabled', activeJob || grblParams.$22 == 0);
   }
 }

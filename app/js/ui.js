@@ -175,7 +175,7 @@ function setControlBar(val, status) {
     // Enable the Stop button if running or paused
     $('#stopBtn').show().attr('disabled', !activeJob);
 
-    $('#chkSize').show().attr('disabled', val != 2 || isJogWidget || !gcodeObject || xJogDisabled || yJogDisabled);
+    $('#chkSize').show().attr('disabled', val != 2 || !gcodeObject || xJogDisabled || yJogDisabled);
 
     // Disable the Home button during a job or if the homing feature is disabled
     $('#homeBtn').show().attr('disabled', activeJob || grblParams.$22 == 0);
