@@ -150,7 +150,7 @@ function setControlBar(val, status) {
     // 4 - paused
     // 5 - alarm
 
-    $('#grblProbeMenu').show().attr('disabled', val != 2);
+    $('#grblProbeMenu').show().attr('disabled', val != 2 || status.comms.runStatus != "Idle");
 
     // Determine the correct state for Run/Play/Pause/Stop
     const hasJob = (useEditor && editor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
@@ -178,10 +178,10 @@ function setControlBar(val, status) {
     // Enable the Stop button if running or paused
     $('#stopBtn').show().attr('disabled', !activeJob);
 
-    $('#chkSize').show().attr('disabled', val != 2 || !gcodeObject || xJogDisabled || yJogDisabled);
+    $('#chkSize').show().attr('disabled', val != 2 || !gcodeObject || xJogDisabled || yJogDisabled || status.comms.runStatus != "Idle");
 
     // Disable the Home button during a job or if the homing feature is disabled
-    $('#homeBtn').show().attr('disabled', activeJob || grblParams.$22 == 0);
+    $('#homeBtn').show().attr('disabled', activeJob || grblParams.$22 == 0 || status.comms.runStatus != "Idle");
 
     $('#controlBtnGrp').show();
     $('.estop').show();

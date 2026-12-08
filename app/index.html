@@ -455,35 +455,34 @@
             <nav data-role="ribbonmenu" class="mt-1">
               <div class="content-holder" style="width:fit-content;">
                 <div class="section active">
-                  <button id="runBtn" class="ribbon-button button-hold">
-                    <span class="hold-progress"></span>
+                  <button id="runBtn" class="ribbon-button" style="width:60px;">
                     <span class="icon">
                       <i class="fas fa-play"></i>
                     </span>
                     <span class="caption">Run</span>
                   </button>
 
-                  <button id="resumeBtn" class="ribbon-button" onclick="socket.emit('resume', true)" style="display:none;">
+                  <button id="resumeBtn" class="ribbon-button" style="width:60px; display:none;">
                     <span class="icon">
                       <i class="fas fa-play"></i>
                     </span>
                     <span class="caption">Resume</span>
                   </button>
 
-                  <button id="pauseBtn" class="ribbon-button" onclick="socket.emit('pause', true)" style="display:none;">
+                  <button id="pauseBtn" class="ribbon-button" onclick="socket.emit('pause', true)" style="width:60px; display:none;">
                     <span class="icon">
                       <i class="fas fa-pause"></i>
                     </span>
                     <span class="caption">Pause</span>
                   </button>
 
-                  <button id="stopBtn" class="ribbon-button" onclick="socket.emit('stop', 'stop');">
+                  <button id="stopBtn" class="ribbon-button" onclick="socket.emit('stop', 'stop');" style="width:60px;">
                     <span class="icon">
                       <i class="fas fa-stop"></i>
                     </span>
                     <span class="caption">Stop</span>
                   </button>
-                  <button id="toolStopBtn" class="ribbon-button" onclick="pauseSpindle()" style="display:none;">
+                  <button id="toolStopBtn" class="ribbon-button" style="width:60px;">
                     <span class="icon">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
@@ -493,7 +492,7 @@
                     </span>
                     <span class="caption">Tool Off</span>
                   </button>
-                  <button id="grblProbeMenu" class="ribbon-button" onclick="openProbeDialog();" disabled>
+                  <button id="grblProbeMenu" class="ribbon-button" onclick="probeDlgOpen();" style="width:60px;">
                     <span class="icon">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-podcast fa-rotate-180"></i>
@@ -501,7 +500,7 @@
                     </span>
                     <span class="caption grblmode">Probe</span>
                   </button>
-                  <button id="homeBtn" class="ribbon-button">
+                  <button id="homeBtn" class="ribbon-button" style="width:60px;">
                     <span class="icon">
                       <i class="fas fa-home"></i>
                     </span>
@@ -540,6 +539,49 @@
 
     </div>
 
+    <div class="dialog dark" id="probeDialog" data-role="dialog" data-width="400">
+      <div class="dialog-title">Probing: <span id="probeDialogMode"></span></div>
+      <div class="dialog-content">
+        <small>Position the endmill above the probe plate, clip the magnet to the collet or the alligator clip to the bit, then click
+          the <span class="fg-grayBlue">Confirm</span> button or touch the probe to enable the <span class="fg-grayBlue">Probe</span> button.</small>
+        <hr>
+        <center id="probeJogWindow">
+          <table>
+            <tr>
+              <td>&nbsp;</td>
+              <td><button class="button success small rounded outline m-1 yP" id="probeyP" style="width: 40px;">Y+</button></td>
+              <td>&nbsp;</td>
+              <td><button class="button primary small rounded outline m-1 zP" id="probezP" style="width: 40px;">Z+</button></td>
+            </tr>
+            <tr>
+              <td><button class="button alert small rounded outline m-1 xM" id="probexM" style="width: 40px;">X-</button></td>
+              <td><button class="button success small rounded outline m-1 yM" id="probeyM" style="width: 40px;">Y-</button></td>
+              <td><button class="button alert small rounded outline m-1 xP" id="probexP" style="width: 40px;">X+</button></td>
+              <td><button class="button primary small rounded outline m-1 zM" id="probezM" style="width: 40px;">Z-</button></td>
+            </tr>
+            <tr>
+              <td class="pt-6" colspan="4">
+                <input id="probeJro" class="thin" data-on-stop="jogOverride(arguments[0], true)" data-role="slider" data-accuracy="1" data-vertical="false" data-size="170"
+                    data-min="1" data-max="100" data-value="100" data-hint="true" data-hint-position="top" data-hint-always="true" data-hint-mask="Jog: $1%"
+                    data-cls-hint="bg-light fg-dark shadow-1" data-cls-complete="bg-openbuilds"/>
+              </td>
+            </tr>
+          </table>
+        </center>
+      </div>
+      <div class="dialog-actions">
+        <button class="button alert js-dialog-close" onclick="probeDlgClose()">Cancel</button>
+        <button class="button primary" onclick="probeDlgConfirm();" id="probeDlgConfirm">Confirm</button>
+        <button class="button success js-dialog-close disabled" onclick="probeDlgProbe();" id="probeDlgProbe">Probe</button>
+      </div>
+    </div>
+
+    <div class="dialog dark" id="probeResultDialog" data-role="dialog" data-width="400">
+      <div class="dialog-title"><span id="probeResultTitle"></span></div>
+      <div class="dialog-content"><span id="probeResultMessage"></span></div>
+      <div class="dialog-actions">
+        <button class="button" id="closeProbeBtn" onclick="probeResultClose()">OK</button>
+      </div>
   </body>
 
   <script type="text/javascript" src="/lib/fontawesome5/js/all.min.js"></script>

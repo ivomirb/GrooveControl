@@ -92,7 +92,11 @@ function probeDocReady() {
 function probeDlgOnClose() {
   setSettingNumber('probejro', $('#probeJro').data('slider').val());
   jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
+  $('#confirmNewProbeBtn').removeClass('disabled').html("Confirm Probe Position");
+  clearInterval(probemode.interval)
+  probemode.interval = undefined;
   removeDlgContext("probe");
+  updateWidgetState({probeState: 0});
 }
 
 function openProbeDialog() {
@@ -107,6 +111,8 @@ function openProbeDialog() {
   $('#probesecondpass').prop('checked', probemode.secondpass);
 
   setProbeType(probemode.probeType);
+
+  updateWidgetState({probeState: 1, probeMode: probemode.mode});
 }
 
 function openProbeXDialog() {
@@ -180,6 +186,7 @@ function setProbeMode(mode) {
   }
   probemode.mode = mode; // auto, xyz, xzero, yzero, zzero, zplate
   setSettingString('probeMode', mode);
+  updateWidgetState({probeMode: mode});
 
   $('.probetab').removeClass('active');
   $('#probe' + mode + 'tab').addClass('active');
@@ -249,6 +256,7 @@ function saveEditCustomProbe() {
 function pollProbeInPlace() {
   $('#confirmNewProbeBtn').removeClass('disabled').html("Confirm Probe Position");
   $('#runNewProbeBtn').addClass('disabled');
+  updateWidgetState({probeState: 1});
   if (probemode.interval == undefined) {
     probemode.interval = setInterval(() => {
       if (laststatus.machine.inputs.includes("P")) {
@@ -256,6 +264,7 @@ function pollProbeInPlace() {
         $('#runNewProbeBtn').removeClass('disabled').focus();
         clearInterval(probemode.interval);
         probemode.interval = undefined;
+        updateWidgetState({probeState: 2});
       }
     }, 100);
   }
@@ -266,23 +275,21 @@ function confirmProbeInPlace() {
   $('#runNewProbeBtn').removeClass('disabled').focus();
   clearInterval(probemode.interval);
   probemode.interval = undefined;
-}
-
-function resetJogModeAfterProbe() {
-  $('#confirmNewProbeBtn').removeClass('disabled');
-  clearInterval(probemode.interval)
-  probemode.interval = undefined;
+  updateWidgetState({probeState: 2});
 }
 
 function probeReport(success, report, successMsg) {
   let message;
   if (success) {
     message = successMsg;
+    updateWidgetState({probeResult: 1});
   } else if (report.alarm[0] == '5') {
     message = "The probe did not contact the workpiece within the expected travel distance.";
     socket.emit('clearAlarm', 1);
+    updateWidgetState({probeResult: 2});
   } else {
     message = "Unexpected error.";
+    updateWidgetState({probeResult: 3});
   }
   Metro.dialog.create({
     clsDialog: 'dark',
@@ -292,7 +299,9 @@ function probeReport(success, report, successMsg) {
       {
         caption: "OK",
         cls: success ? "js-dialog-close success closeProbeBtn" : "js-dialog-close alert closeProbeBtn",
-        onclick: function() {}
+        onclick: function() {
+          updateWidgetState({probeResult: 0});
+        }
       }
     ],
   });
@@ -306,8 +315,6 @@ function probeReportCallback(success, report) {
 }
 
 function runProbeNew() {
-  $('#confirmNewProbeBtn').html("Confirm Probe Position");
-  resetJogModeAfterProbe();
   probemode.stock.x = $('#stockwidth').val();
   probemode.stock.y = $('#stocklength').val();
 

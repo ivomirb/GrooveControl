@@ -236,6 +236,23 @@ function onFirstStatus(status) {
   }
 }
 
+function runJobFileNoWarnings() {
+  simstop();
+  const gcode = useEditor ? editor.getValue() : currentGcode;
+  if (!gcodeWorker && gcodeObject && gcodeObject.userData.gcode != gcode) {
+    parseGcodeInWebWorker(gcode);
+  }
+  jobStarting = true;
+  updateWidgetState({jobStarting: jobStarting});
+  $('#runBtn').attr('disabled', true);
+  finishProcessingGcode(gcode)
+    .then(runJobFileInternal)
+    .catch(() => {
+      jobStarting = false;
+      updateWidgetState({jobStarting: jobStarting});
+    });
+}
+
 function runJobFile() {
   simstop();
   const gcode = useEditor ? editor.getValue() : currentGcode;
@@ -243,12 +260,16 @@ function runJobFile() {
     parseGcodeInWebWorker(gcode);
   }
   jobStarting = true;
+  updateWidgetState({jobStarting: jobStarting});
   $('#runBtn').attr('disabled', true);
   finishProcessingGcode(gcode)
     .then(jobNeedsHoming)
     .then(jobExceedsLimits)
     .then(runJobFileInternal)
-    .catch(() => jobStarting = false);
+    .catch(() => {
+      jobStarting = false;
+      updateWidgetState({jobStarting: jobStarting});
+    });
 }
 
 function finishProcessingGcode(gcode) {
@@ -480,7 +501,10 @@ function runJobFileInternal(gcode) {
 
   lastJobStartTime = new Date().getTime();
 
-  setTimeout(() => jobStarting = false, 2000);
+  setTimeout(() => {
+    jobStarting = false;
+    updateWidgetState({jobStarting: jobStarting});
+  }, 2000);
 }
 
 function loadJobFile() {

@@ -6,6 +6,7 @@ var commonWidgetState = {
   timeRemaining: "",
   probeState: 0, // 0 - closed, 1 - opened, 2 - probe confirmed
   probeMode: "auto", // auto, xyz, xzero, yzero, zzero, zplate
+  probeResult: 0, // 0 - none, 1 - success, 2 - no contact, 3 - error
   showRotaryControls: false,
 };
 
@@ -51,7 +52,14 @@ function updateWidgetState(data) {
 }
 
 function onWidgetCommand(data) {
-  if (data.command == 'getState') {
-    updateWidgetState();
+  switch (data.command) {
+    case 'getState': updateWidgetState(); break;
+    case 'run': runJobFileNoWarnings(); break;
+    case 'probe:open': openProbeDialog(); break;
+    case 'probe:close': Metro.dialog.close("#xyzProbeWindow"); break;
+    case 'probe:confirm': confirmProbeInPlace(); break;
+    case 'probe:run': runProbeNew(); Metro.dialog.close('#xyzProbeWindow'); break;
+    case 'probe:dissmiss': $('.closeProbeBtn').click(); break;
   }
+
 }
