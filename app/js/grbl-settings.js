@@ -749,10 +749,9 @@ function toggleModifiedFilter(checked) {
   const table = $('#grblMetroTable').data('table');
   if (checked) {
     settingsFilterIndex = table.addFilter(function(row) { // >$10<
-			const key = row[0].match(/\$\d+/);
-//console.log(row[0], key);
-			return key && Object.hasOwn(editedGrblParams, key[0]);
-		}, true);
+      const key = row[0].match(/\$\d+/);
+      return key && Object.hasOwn(editedGrblParams, key[0]);
+    }, true);
   } else if (settingsFilterIndex != undefined) {
     table.removeFilter(settingsFilterIndex, true);
     settingsFilterIndex = undefined;
