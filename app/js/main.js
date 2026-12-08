@@ -143,7 +143,9 @@ $(document).ready(function() {
   initSocket();
   socket.emit('docReady', onDocReady);
 
-  if (!isJogWidget) {
+  if (isJogWidget) {
+    widgetSocketReady();
+  } else {
     settingsSocketReady();
   }
 });

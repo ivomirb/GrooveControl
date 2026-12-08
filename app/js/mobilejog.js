@@ -2,6 +2,15 @@
 
 var isJogWidget = true;
 
+var widgetState = {
+  hasJob: false,
+  jobStarting: false,
+  timeRemaining: "",
+  probeState: 0, // 0 - closed, 1 - opened, 2 - probe confirmed
+  probeMode: "auto", // auto, xyz, xzero, yzero, zzero, zplate
+  showRotaryControls: false,
+};
+
 function initHoldButton(button, callback) {
   const progress = button.find('.hold-progress');
 
@@ -56,27 +65,34 @@ function widgetDocReady() {
     });
   }*/
 
-  $('#jro').data('slider').val(0);
-  initHoldButton($('#runBtn2'), function() {
-    const val=$('#jro').data('slider').val();
-    $('#jro').data('slider').val(val+1);
-  });
+  $('#jro').data('slider').val(100);
+}
+
+function widgetSocketReady() {
+  socket.on('widgetState', onWidgetState);
+  socket.emit('widget', {command: 'getState'});
+}
+
+function onWidgetState(data) {
+  if (data.timeRemaining != widgetState.timeRemaining) {
+    $('#timeRemaining').html(data.timeRemaining);
+  }
+  widgetState = data;
 }
 
 
-/* View in fullscreen */
 function openFullscreen() {
   const elem = document.documentElement;
   if (elem.requestFullscreen) {
     elem.requestFullscreen();
   } else if (elem.mozRequestFullScreen) {
-    /* Firefox */
+    // Firefox
     elem.mozRequestFullScreen();
   } else if (elem.webkitRequestFullscreen) {
-    /* Chrome, Safari and Opera */
+    // Chrome, Safari and Opera
     elem.webkitRequestFullscreen();
   } else if (elem.msRequestFullscreen) {
-    /* IE/Edge */
+    // IE/Edge
     elem.msRequestFullscreen();
   }
 }
@@ -100,7 +116,7 @@ function setJogWidget(val, status) {
     $('#toolStopBtn').hide();
     $('#homeBtn').show();
   }
-	else if (val >= 1 && val <= 5) { // Normal operation
+  else if (val >= 1 && val <= 5) { // Normal operation
     $('#connectStatus').html("Port: Connected");
     $('#connectBtn').hide().attr('disabled', false);
     $('#disconnectBtn').show();
@@ -112,13 +128,12 @@ function setJogWidget(val, status) {
     // Set Port Dropdown to Current Value
     $('#portUSB').val(status.comms.interfaces.activePort);
 
-    const hasJob = true;
     const activeJob = val == 3 || val == 4;
     const doorOpen = status.machine.inputs.includes('D');
 
     $('#controlBtnGrp').attr('disabled', false);
     $('#unlockBtn').attr('disabled', val != 5);
-    $('#runBtn').toggle(val != 3 && val != 4).attr('disabled', doorOpen || !hasJob || jobStarting || val == 5);
+    $('#runBtn').toggle(val != 3 && val != 4).attr('disabled', doorOpen || !widgetState.hasJob || widgetState.jobStarting || val == 5);
     $('#resumeBtn').toggle(val == 4).attr('disabled', doorOpen);
     $('#pauseBtn').toggle(val == 3).attr('disabled', status.misc.jobStatus == 2);
     $('#stopBtn').show().attr('disabled', !activeJob);

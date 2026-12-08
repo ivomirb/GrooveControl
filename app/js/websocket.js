@@ -263,7 +263,9 @@ function onJobComplete(data) {
   if (data.jobStartTime && data.jobEndTime) {
     console.log("jobComplete", data)
     runTime = data.jobEndTime - data.jobStartTime; // in Milliseconds
-    $('#timeRemaining').html("DONE: " + msToTime(runTime));
+    const timeRemaining = "DONE: " + msToTime(runTime);
+    $('#timeRemaining').html(timeRemaining);
+    updateWidgetState({timeRemaining: timeRemaining});
     let estimateTime = 0;
     if (gcodeObject && gcodeObject.userData != undefined) {
       estimateTime = gcodeObject.userData.totalTime; // in Minutes
@@ -341,7 +343,9 @@ function onQueueCount(data) {
         if (time != undefined) {
           donepercent = (time * 100) / totalTime;
           setGcodeSliceMinute(time);
-          $('#timeRemaining').html(msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(totalTime));
+          const timeRemaining = msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(totalTime);
+          $('#timeRemaining').html(timeRemaining);
+          updateWidgetState({timeRemaining: timeRemaining});
         }
       }
     }
@@ -662,15 +666,20 @@ function onStatus(status) {
 
   // Enable or disable 4th axis UI elements
   $('.4thaxis-present').toggle(status.machine.has4thAxis);
-  const showRotaryControls = status.comms.connectionStatus >= 2 && !disable4thAxis && (status.machine.has4thAxis || rotarySettings.fake);
-  $('.4thaxis-active').toggle(showRotaryControls);
   if (isJogWidget) {
+    const showRotaryControls = widgetState.showRotaryControls;
+    $('.4thaxis-active').toggle(showRotaryControls);
     const width = showRotaryControls ? '268px' : '195px';
-		if ($('#jogcell').css('width') != width) {
+    if ($('#jogcell').css('width') != width) {
       $('#jogcell').css('width', width);
       $('#jro').data('slider').val($('#jro').data('slider').val());
-		}
+    }
   } else {
+    const showRotaryControls = status.comms.connectionStatus >= 2 && !disable4thAxis && (status.machine.has4thAxis || rotarySettings.fake);
+    if (showRotaryControls != commonWidgetState.showRotaryControls) {
+      updateWidgetState({showRotaryControls: showRotaryControls});
+    }
+    $('.4thaxis-active').toggle(showRotaryControls);
     $('#jogcell').css('max-width', showRotaryControls ? '435px' : '348px');
   }
   const showAPin = (status.comms.connectionStatus < 2 || status.machine.has4thAxis) && rotarySettings.enableLimitSwitch;
@@ -779,6 +788,8 @@ function initSocket() {
     socket.on('showSettings', showAppSettings);
 
     socket.on('recentFiles', onRecentFiles);
+
+    socket.on('widget', onWidgetCommand);
   }
 
   $('#sendCommand').on('click', function() {

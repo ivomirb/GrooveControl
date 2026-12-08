@@ -154,6 +154,9 @@ function setControlBar(val, status) {
 
     // Determine the correct state for Run/Play/Pause/Stop
     const hasJob = (useEditor && editor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
+    if (hasJob != commonWidgetState.hasJob) {
+      updateWidgetState({hasJob: hasJob});
+    }
     const activeJob = val == 3 || val == 4;
     const doorOpen = status.machine.inputs.includes('D');
 

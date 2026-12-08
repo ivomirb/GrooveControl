@@ -70,6 +70,14 @@ function onConnection(socket) {
   connectionHandlers.forEach((x) => x(socket));
 
   socket.on('docReady', onDocReady);
+
+  socket.on('widgetState', function(data) {
+    io.sockets.emit('widgetState', data);
+  });
+
+  socket.on('widget', function(data) {
+    io.sockets.emit('widget', data);
+  });
 }
 
 // Security improvements: allow requests only from local origin

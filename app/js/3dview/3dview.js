@@ -337,15 +337,19 @@ function parseGcodeInWebWorker(gcode) {
         const totalTime = gcodeObject.userData.totalTime;
         if (!isNaN(totalTime)) {
           // output formattedTime to UI here
-          $('#timeRemaining').html("Estimate: " + minToTime(totalTime));
+          const text  ="Estimate: " + minToTime(totalTime);
+          $('#timeRemaining').html(text);
+          updateWidgetState({timeRemaining: text});
           printLog("<span class='fg-darkRed'>[ g-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Succesfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
         } else {
           $('#timeRemaining').html("");
+          updateWidgetState({timeRemaining: ""});
         }
       } else {
         // Didn't get an Object
         activateContentTab('consoletab');
         $('#timeRemaining').html("");
+        updateWidgetState({timeRemaining: ""});
       }
 
       setGridSize(xmin, xmax, ymin, ymax);
