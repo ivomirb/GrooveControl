@@ -517,7 +517,7 @@ function onStatus(status) {
     setViewMode(status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4 ? 'job' : 'idle');
   }
 
-  if (!isJogWidget && safeToUpdateSliders) {
+  if (safeToUpdateSliders) {
     let data = status.machine.overrides.feedOverride;
     let slider = $('#fro').data('slider');
     if (slider.val() != data) {
@@ -546,15 +546,27 @@ function onStatus(status) {
   }
 
   let html;
-  if (unit == "in") {
-    html = (status.machine.overrides.realFeed / 25.4).toFixed(0) + "<br>in/min";
+  if (isJogWidget) {
+    if (unit == "in") {
+      html = (status.machine.overrides.realFeed / 25.4).toFixed(0) + " in/min";
+    } else {
+      html = status.machine.overrides.realFeed.toFixed(0) + " mm/min";
+    }
   } else {
-    html = status.machine.overrides.realFeed.toFixed(0) + "<br>mm/min";
+    if (unit == "in") {
+      html = (status.machine.overrides.realFeed / 25.4).toFixed(0) + "<br>in/min";
+    } else {
+      html = status.machine.overrides.realFeed.toFixed(0) + "<br>mm/min";
+    }
   }
   if ($('#realFeed').html() != html) {
     $('#realFeed').html(html);
   }
-  html = status.machine.overrides.realSpindle.toFixed(0) + "<br>rpm";
+  if (isJogWidget) {
+    html = status.machine.overrides.realSpindle.toFixed(0) + " rpm";
+  } else {
+    html = status.machine.overrides.realSpindle.toFixed(0) + "<br>rpm";
+  }
   if ($('#realSpeed').html() != html) {
     $('#realSpeed').html(html);
   }

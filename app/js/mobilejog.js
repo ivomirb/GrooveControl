@@ -115,6 +115,8 @@ function setJogWidget(val, status) {
     $('#stopBtn').show();
     $('#toolStopBtn').hide();
     $('#homeBtn').show();
+    $('#runview').hide();
+    $('#jogview').show();
   }
   else if (val >= 1 && val <= 5) { // Normal operation
     $('#connectStatus').html("Port: Connected");
@@ -139,5 +141,7 @@ function setJogWidget(val, status) {
     $('#stopBtn').show().attr('disabled', !activeJob);
     $('#toolStopBtn').toggle(activeJob).attr('disabled', val != 4 || status.machine.overrides.realSpindle == 0);
     $('#homeBtn').show().attr('disabled', activeJob || grblParams.$22 == 0);
+    $('#runview').toggle(activeJob);
+    $('#jogview').toggle(!activeJob);
   }
 }

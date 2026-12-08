@@ -177,8 +177,6 @@
                 </td>
               </tr>
 
-
-
               <tr class="4thaxis-active p-2" style="display: none;">
                 <td class="p-2">
                   <button class="button light jogbtn setzero" onclick="captureWcsHistory('Before <b>Set Zero A</b>'); sendGcode('G10 P0 L20 A0')" style="width: 60px;" data-role="ripple" data-ripple-color="#fa6800">
@@ -270,7 +268,27 @@
 
           <hr class="border-bottom bd-lightGray ml-4 mr-4" />
 
-          <div id="buttonview">
+          <div id="runview" style="display:none;">
+            <span class="tally text-small bg-openbuilds fg-white" id="realFeed" style="width:fit-content; height:20px; padding-bottom:3px; margin:0 auto; display:flex;"></span>
+            <div style="width:300px; height:60px; margin:0 auto; display:flex;">
+              <div style="margin-left:8px; margin-right:16px;">
+                <input id="fro" data-on-start="safeToUpdateSliders=false;" data-on-stop="safeToUpdateSliders=true; feedOverride(arguments[0])" data-role="slider" data-accuracy="5" data-vertical="false" data-size="210" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="true"
+                data-hint-always="true" data-hint-position="bottom" data-hint-mask="Feed: $1%" data-cls-hint="bg-light fg-dark shadow-1" data-cls-complete="bg-openbuilds"/>
+              </div>
+              <button class="button light mb-1" onclick="feedOverride(100);" style="font-weight:900; font-family:Arial; font-size:12px; color:#444; width: 65px; height:30px; line-height: 28px;">reset</button>
+            </div>
+          <hr class="border-bottom bd-lightGray ml-4 mr-4" />
+            <span class="tally text-small bg-openbuilds fg-white" id="realSpeed" style="width:fit-content; height:20px; padding-bottom:3px; margin:0 auto; display:flex;"></span>
+            <div style="width:300px; height:60px; margin:0 auto; display:flex;">
+              <div style="margin-left:8px; margin-right:16px;">
+                <input id="tro" data-on-start="safeToUpdateSliders=false;" data-on-stop="safeToUpdateSliders=true; spindleOverride(arguments[0])" data-role="slider" data-accuracy="5" data-vertical="false" data-size="210" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="true"
+                data-hint-always="true" data-hint-position="bottom" data-hint-mask="Tool: $1%" data-cls-hint="bg-light fg-dark shadow-1" data-cls-complete="bg-openbuilds"/>
+              </div>
+              <button class="button light mb-1" onclick="spindleOverride(100);" style="font-weight:900; font-family:Arial; font-size:12px; color:#444; width: 65px; height:30px; line-height: 28px;">reset</button>
+            </div>
+          </div>
+
+          <div id="jogview">
             <center>
               <table class="jogtable">
                 <tr>
@@ -428,9 +446,9 @@
               </table>
             </center>
           </div>
-
-
         </div>
+
+        <hr class="border-bottom bd-lightGray ml-4 mr-4" />
 
         <div class="fixed-bottom">
           <center id="controlBtnGrp">
@@ -445,14 +463,14 @@
                     <span class="caption">Run</span>
                   </button>
 
-                  <button id="resumeBtn" class="ribbon-button" onclick="socket.emit('resume', true)">
+                  <button id="resumeBtn" class="ribbon-button" onclick="socket.emit('resume', true)" style="display:none;">
                     <span class="icon">
                       <i class="fas fa-play"></i>
                     </span>
                     <span class="caption">Resume</span>
                   </button>
 
-                  <button id="pauseBtn" class="ribbon-button" onclick="socket.emit('pause', true)">
+                  <button id="pauseBtn" class="ribbon-button" onclick="socket.emit('pause', true)" style="display:none;">
                     <span class="icon">
                       <i class="fas fa-pause"></i>
                     </span>
@@ -465,7 +483,7 @@
                     </span>
                     <span class="caption">Stop</span>
                   </button>
-                  <button id="toolStopBtn" class="ribbon-button" onclick="pauseSpindle()">
+                  <button id="toolStopBtn" class="ribbon-button" onclick="pauseSpindle()" style="display:none;">
                     <span class="icon">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
@@ -521,11 +539,6 @@
       </div>
 
     </div>
-
-    <div style="display: none;">
-      <!-- Hidden stuff -->
-    </div>
-
 
   </body>
 
