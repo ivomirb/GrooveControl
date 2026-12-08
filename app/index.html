@@ -33,7 +33,7 @@
       <div class="window-content" style="height: 100%; overflow: hidden  !important;">
 
         <div class="toolbar" style="align-items:center; padding:0;">
-          <span class="icon mr-1"><img src="/icon_b.png" style="height:36px; padding:4px; background-color:#e8e8e8;"/></span>
+          <span class="icon ml-1 mr-1"><img src="/icon_b.png" style="height:36px; padding:4px; background-color:#e8e8e8;"/></span>
           <select class="success" data-role="select" data-filter="false" id="portUSB" disabled>
             <option value="">Waiting for USB</option>
           </select>
@@ -179,7 +179,7 @@
 
 
 
-              <tr>
+              <tr class="4thaxis-active p-2" style="display: none;">
                 <td class="p-2">
                   <button class="button light jogbtn setzero" onclick="captureWcsHistory('Before <b>Set Zero A</b>'); sendGcode('G10 P0 L20 A0')" style="width: 60px;" data-role="ripple" data-ripple-color="#fa6800">
                     <span class="fa-layers fa-fw">
@@ -274,17 +274,19 @@
             <center>
               <table class="jogtable">
                 <tr>
-                  <td class="p-2">
-                    <button class="button light square large jogbtn aM" id="aM">
+                  <td class="4thaxis-active pt-1 pr-6 pb-2 pl-0" style="display: none;">
+                    <button class="button light square large jogbtn aP m-0" id="aP">
                       <span class="fa-layers fa-fw">
-                        <i class="fas fa-undo fg-orange" data-fa-transform="shrink-2 down-8.5"></i>
-                        <span class="fa-layers-text fg-orange" data-fa-transform="shrink-5 up-8" style="font-weight:600">A-</span>
+                        <i class="fas fa-redo fg-orange" data-fa-transform="shrink-2 down-8.5"></i>
+                        <span class="fa-layers-text fg-orange" data-fa-transform="shrink-5 up-8" style="font-weight:600">A+</span>
                       </span>
                     </button>
                   </td>
+                  <td class="pt-1 pr-3 pb-2 pl-0">
+                  </td>
 
-                  <td class="p-2">
-                    <button class="button light square large jogbtn yP" id="yP">
+                  <td class="pt-1 pr-3 pb-2 pl-3">
+                    <button class="button light square large jogbtn yP m-0" id="yP">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-arrow-up fg-green yjogbtn" data-fa-transform="shrink-2 down-8.5"></i>
                         <span class="fa-layers-text fg-green yjogbtn" data-fa-transform="shrink-5 up-8" style="font-weight:600">Y+</span>
@@ -292,17 +294,11 @@
                     </button>
                   </td>
 
-                  <td class="p-2">
-                    <button class="button light square large jogbtn aP" id="aP">
-                      <span class="fa-layers fa-fw">
-                        <i class="fas fa-redo fg-orange" data-fa-transform="shrink-2 down-8.5"></i>
-                        <span class="fa-layers-text fg-orange" data-fa-transform="shrink-5 up-8" style="font-weight:600">A+</span>
-                      </span>
-                    </button>
+                  <td class="pt-1 pr-0 pb-2 pl-3">
                   </td>
 
-                  <td class="p-2">
-                    <button class="button light square large jogbtn zP" id="zP">
+                  <td class="pt-1 pr-0 pb-2 pl-6">
+                    <button class="button light square large jogbtn zP m-0" id="zP">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-arrow-up fg-blue" data-fa-transform="shrink-2 down-8.5"></i>
                         <span class="fa-layers-text fg-blue" data-fa-transform="shrink-5 up-8" style="font-weight:600">Z+</span>
@@ -310,9 +306,18 @@
                     </button>
                   </td>
                 </tr>
+
                 <tr>
-                  <td class="p-2">
-                    <button class="button light square large jogbtn xM" id="xM">
+                  <td class="4thaxis-active pt-1 pr-6 pb-2 pl-0" style="display: none;">
+                    <button class="button light square large jogbtn aM m-0" id="aM">
+                      <span class="fa-layers fa-fw">
+                        <i class="fas fa-undo fg-orange" data-fa-transform="shrink-2 down-8.5"></i>
+                        <span class="fa-layers-text fg-orange" data-fa-transform="shrink-5 up-8" style="font-weight:600">A-</span>
+                      </span>
+                    </button>
+                  </td>
+                  <td class="pt-1 pr-3 pb-2 pl-0">
+                    <button class="button light square large jogbtn xM m-0" id="xM">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-arrow-left fg-red xjogbtn" data-fa-transform="shrink-2 down-8.5"></i>
                         <span class="fa-layers-text fg-red xjogbtn" data-fa-transform="shrink-5 up-8" style="font-weight:600">X-</span>
@@ -320,8 +325,8 @@
                     </button>
                   </td>
 
-                  <td class="p-2">
-                    <button class="button light square large jogbtn yM" id="yM">
+                  <td class="pt-1 pr-3 pb-2 pl-3">
+                    <button class="button light square large jogbtn yM m-0" id="yM">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-arrow-down fg-green yjogbtn" data-fa-transform="shrink-2 down-8.5"></i>
                         <span class="fa-layers-text fg-green yjogbtn" data-fa-transform="shrink-5 up-8" style="font-weight:600">Y-</span>
@@ -329,16 +334,16 @@
                     </button>
                   </td>
 
-                  <td class="p-2">
-                    <button class="button light square large jogbtn xP" id="xP">
+                  <td class="pt-1 pr-0 pb-2 pl-3">
+                    <button class="button light square large jogbtn xP m-0" id="xP">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-arrow-right fg-red xjogbtn" data-fa-transform="shrink-2 down-8.5"></i>
                         <span class="fa-layers-text fg-red xjogbtn" data-fa-transform="shrink-5 up-8" style="font-weight:600">X+</span>
                       </span>
                     </button>
                   </td>
-                  <td class="p-2">
-                    <button class="button light square large jogbtn zM" id="zM">
+                  <td class="pt-1 pr-0 pb-2 pl-6">
+                    <button class="button light square large jogbtn zM m-0" id="zM">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-arrow-down fg-blue" data-fa-transform="shrink-2 down-8.5"></i>
                         <span class="fa-layers-text fg-blue" data-fa-transform="shrink-5 up-8" style="font-weight:600">Z-</span>
@@ -346,42 +351,64 @@
                     </button>
                   </td>
                 </tr>
-              </table>
-              <table class="jogtable">
                 <tr>
-                  <td style="padding: 4px 0px 4px 0px;">
-                    <table style="width: 300px;">
+                  <td class="4thaxis-active pb-2" style="display: none;"></td>
+                  <td class="pb-2" colspan="3">
+                    <table style="width:200px;">
                       <tr>
-                        <td>
-                          <button class="button light jogbtn distbtn" id="distAAxis">
-                            <span id="distAAxislabel" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">A: 10&deg;</span>
-                          </button>
-                        </td>
-                        <td class="pb-2" style="text-align:right; padding-left:4px"><span class="text-small">Incremental Jog</span></td>
+                        <td class="pb-2" style="text-align:right;"><span class="text-small">Incremental</span></td>
                         <td style="padding-bottom:10px;">
                           <label class="toggle" style="margin-inline:auto;">
                             <input type="checkbox" id="jogTypeContinuous" />
                             <div>app-notifition</div>
                           </label>
                         </td>
-                        <td class="pb-2" style="text-align:left;"><span class="text-small">Continuous Jog</span></td>
+                        <td class="pb-2" style="text-align:left;"><span class="text-small">Continuous</span></td>
                       </tr>
                     </table>
                   </td>
+                  <td class="pb-2">
+                    <button class="button alert jogbtn" id="cancelJogBtn" style="width:75px; height:35px; line-height:25px; visibility:hidden; padding:0px;" onclick="socket.emit('stop', 'jog')">
+                      <i class="fas fa-times-circle"></i>
+                      <span style="font-weight:900;">Stop</span>
+                    </button>
+                  </td>
                 </tr>
+              </table>
+
+              <table class="jogtable">
                 <tr>
                   <td class="pb-2">
-                    <div style="display:flex; justify-content:space-between;">
-                      <button class="button light jogbtn distbtn" id="dist01" style="margin-left:0;">
+                    <div style="display:flex;">
+                      <div class="4thaxis-active pos-relative">
+                        <button class="button light jogbtn distbtn" id="distAAxis" style="display: none; margin-right:8px;">
+                          <span id="distAAxislabel" class="fg-openbuilds" style="font-weight:900; font-family: Arial; font-size: 12px;">A: 10&deg;</span>
+                        </button>
+                        <ul class="d-menu context drop-shadow drop-up" data-role="dropdown">
+                          <li><a href="#" onclick="setADist('0.1')">0.1&deg;</a></li>
+                          <li><a href="#" onclick="setADist('1')">1&deg;</a></li>
+                          <li><a href="#" onclick="setADist('10')">10&deg;</a></li>
+                          <li><a href="#" onclick="setADist('100')">100&deg;</a></li>
+                          <li class="divider fg-gray bg-gray bd-gray"></li>
+                          <li><a href="#" onclick="setADist('30')">30&deg;</a></li>
+                          <li><a href="#" onclick="setADist('45')">45&deg;</a></li>
+                          <li><a href="#" onclick="setADist('60')">60&deg;</a></li>
+                          <li><a href="#" onclick="setADist('90')">90&deg;</a></li>
+                          <li><a href="#" onclick="setADist('180')">180&deg;</a></li>
+                          <li><a href="#" onclick="setADist('270')">270&deg;</a></li>
+                          <li><a href="#" onclick="setADist('360')">360&deg;</a></li>
+                        </ul>
+                      </div>
+                      <button class="button light jogbtn distbtn" id="dist01" style="margin-right:8px;">
                         <span id="dist01label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">0.1mm</span>
                       </button>
-                      <button class="button light jogbtn distbtn" id="dist1">
+                      <button class="button light jogbtn distbtn" id="dist1" style="margin-right:8px;">
                         <span id="dist1label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">1mm</span>
                       </button>
-                      <button class="button light jogbtn distbtn" id="dist10">
+                      <button class="button light jogbtn distbtn" id="dist10" style="margin-right:8px;">
                         <span id="dist10label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">10mm</span>
                       </button>
-                      <button class="button light jogbtn distbtn" id="dist100" style="margin-right:0;">
+                      <button class="button light jogbtn distbtn" id="dist100">
                         <span id="dist100label" class="fg-gray" style="font-weight:900; font-family: Arial; font-size: 12px;">100mm</span>
                       </button>
                     </div>
@@ -389,9 +416,11 @@
                 </tr>
                 <tr>
                   <td class="pb-6">
-                    <div style="display:flex; justify-content:space-between;">
-                      <input data-size="220" id="jro" data-on-stop="jogOverride(arguments[0])" data-role="slider" data-accuracy="1" data-vertical="false" data-min="1" data-max="100" data-value="100" data-hint="true" data-hint-always="true"
-                        data-hint-position="bottom" data-hint-mask="Jog Rate: $1%" data-cls-hint="bg-light fg-dark shadow-1" data-cls-complete="bg-openbuilds">
+                    <div style="display:flex;">
+                      <div style="width:284px; margin-left:8px; margin-right:16px;" id="jogcell">
+                        <input id="jro" data-on-stop="jogOverride(arguments[0])" data-role="slider" data-accuracy="1" data-vertical="false" data-min="1" data-max="100" data-value="100" data-hint="true" data-hint-always="true"
+                          data-hint-position="bottom" data-hint-mask="Jog Rate: $1%" data-cls-hint="bg-light fg-dark shadow-1" data-cls-complete="bg-openbuilds">
+                      </div>
                       <button class="button light jogbtn mb-1" onclick="jogOverride(100);" style="font-weight:900; font-family:Arial; font-size:12px; color:#444; width: 65px; height:30px; line-height: 28px;">reset</button>
                     </div>
                   </td>
@@ -400,6 +429,10 @@
             </center>
           </div>
 
+
+        </div>
+
+        <div class="fixed-bottom">
           <center id="controlBtnGrp">
             <nav data-role="ribbonmenu" class="mt-1">
               <div class="content-holder" style="width:fit-content;">
@@ -460,12 +493,8 @@
               </div>
             </nav>
           </center>
-
-        </div>
-
-        <div class="fixed-bottom">
           <div class="row">
-            <div class="cell-6 pl-1 pr-1">
+            <div class="cell-6 pr-1">
               <div>
                 <span class="badge inline bg-openbuilds fg-white" style="width: 100%; font-size: 12px;">
                   <span class="fa-layers">
@@ -475,7 +504,7 @@
                 </span>
               </div>
             </div>
-            <div class="cell-6  pl-1 pr-1">
+            <div class="cell-6 pl-1">
               <div>
                 <span class="badge inline bg-openbuilds fg-white" id="runStatus" style="width: 100%; font-size: 12px;">Not Connected</span>
               </div>

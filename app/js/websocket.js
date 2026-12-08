@@ -664,8 +664,15 @@ function onStatus(status) {
   $('.4thaxis-present').toggle(status.machine.has4thAxis);
   const showRotaryControls = status.comms.connectionStatus >= 2 && !disable4thAxis && (status.machine.has4thAxis || rotarySettings.fake);
   $('.4thaxis-active').toggle(showRotaryControls);
-  $('#jogcell').css('max-width', showRotaryControls ? '435px' : '348px');
-
+  if (isJogWidget) {
+    const width = showRotaryControls ? '268px' : '195px';
+		if ($('#jogcell').css('width') != width) {
+      $('#jogcell').css('width', width);
+      $('#jro').data('slider').val($('#jro').data('slider').val());
+		}
+  } else {
+    $('#jogcell').css('max-width', showRotaryControls ? '435px' : '348px');
+  }
   const showAPin = (status.comms.connectionStatus < 2 || status.machine.has4thAxis) && rotarySettings.enableLimitSwitch;
   addRemoveClass($('#apinRow').toggle(showAPin), 'hidden', !showAPin);
 
