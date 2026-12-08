@@ -417,6 +417,11 @@ select {
   background-color: #ddd !important;
 }
 
+.table.row-border .tr+.tr,
+.table.row-border tr+tr {
+  border-top: none;
+}
+
 .table.striped tbody tr {
   background: inherit !important;
 }
