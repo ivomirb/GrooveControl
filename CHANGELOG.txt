@@ -4,6 +4,8 @@ v1.2.0
 * Improvement: Support for the G93 command, which is commonly used in rotary programs
 * Improvement: New X-Ray option in the 3D view highlights the toolpath around to the current command of the job
 * Improvement: More accurate job progress based on each line's duratrion instead of just the line count
+* Improvement: The mobile widget supports showing and jogging the A axis
+* Improvement: The mobile widget can start and stop a job, run the Z probe, and home the machine
 
 v1.1.0
 * New feature: Support for a gamepad. You can jog with the analog sticks and assign actions to buttons
