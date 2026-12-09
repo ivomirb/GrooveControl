@@ -23,6 +23,7 @@ function initHoldButton(button, callback) {
 
   button.on('pointerdown', function(event) {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
+    if (button.attr('disabled')) return;
 
     isHolding = true;
     progress.stop(true).animate({height: '100%'}, 500, 'linear', function() {
@@ -159,15 +160,14 @@ function setJogWidget(val, status) {
     $('#portUSB').parent('.select').addClass('success');
     $('#portUSB').parent('.select').removeClass('alert');
 
-    $('#controlBtnGrp').attr('disabled', true);
     $('#unlockBtn').attr('disabled', true);
-    $('#runBtn').show();
+    $('#runBtn').show().attr('disabled', true);
     $('#resumeBtn').hide();
     $('#pauseBtn').hide();
-    $('#stopBtn').show();
+    $('#stopBtn').show().attr('disabled', true);
     $('#toolStopBtn').show().attr('disabled', true);
     $('#grblProbeMenu').show().attr('disabled', true);
-    $('#homeBtn').show();
+    $('#homeBtn').show().attr('disabled', true);
     $('#runview').hide();
     $('#jogview').show();
   }
@@ -186,7 +186,6 @@ function setJogWidget(val, status) {
     const activeJob = val == 3 || val == 4;
     const doorOpen = status.machine.inputs.includes('D');
 
-    $('#controlBtnGrp').attr('disabled', false);
     $('#unlockBtn').attr('disabled', val != 5);
     $('#runBtn').toggle(val != 3 && val != 4).attr('disabled', doorOpen || !widgetState.hasJob || widgetState.jobStarting || val == 5);
     $('#resumeBtn').toggle(val == 4).attr('disabled', doorOpen);
