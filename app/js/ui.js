@@ -152,17 +152,21 @@ function setControlBar(val, status) {
     const doorOpen = status.machine.inputs.includes('D');
 
     $('#toolBtn').show().attr('disabled', activeJob);
-    $('#toolBtn2').toggle(!activeJob);
-    $('#toolBtn3').toggle(activeJob).attr('disabled', val != 4 || status.machine.overrides.realSpindle == 0);
+    $('#toolBtn2Div').toggle(!activeJob);
+    $('#toolBtn3Div').toggle(activeJob);
+    $('#toolBtn3').attr('disabled', val != 4 || status.machine.overrides.realSpindle == 0);
 
     // Hide the Run button if running or paused. Enable if the door is closed and there is a job to run
-    $('#runBtn').toggle(val != 3 && val != 4).attr('disabled', doorOpen || !hasJob || jobStarting || val == 5);
+    $('#runBtnDiv').toggle(val != 3 && val != 4);
+    $('#runBtn').attr('disabled', doorOpen || !hasJob || jobStarting || val == 5);
 
     // Show the Resume button only if paused. Enable if the door is closed
-    $('#resumeBtn').toggle(val == 4).attr('disabled', doorOpen);
+    $('#resumeBtnDiv').toggle(val == 4);
+    $('#resumeBtn').attr('disabled', doorOpen);
 
     // Show the Pause button only if running. Disable if the job uses $J commands, as they can't be paused
-    $('#pauseBtn').toggle(val == 3).attr('disabled', status.misc.jobStatus == 2);
+    $('#pauseBtnDiv').toggle(val == 3);
+    $('#pauseBtn').attr('disabled', status.misc.jobStatus == 2);
 
     $('#unlockBtn, #unlockBtn2, #unlockBtn3').attr('disabled', val != 5);
 
@@ -172,7 +176,7 @@ function setControlBar(val, status) {
     $('#chkSize').show().attr('disabled', val != 2 || isJogWidget || !gcodeObject);
 
     // Disable the Home button during a job or if the homing feature is disabled
-    $('#homeBtn').show().attr('disabled', activeJob || grblParams.$22 == 0);
+    $('#homeBtn').attr('disabled', activeJob || grblParams.$22 == 0);
 
     $('#controlBtnGrp').show();
     $('.estop').show();
