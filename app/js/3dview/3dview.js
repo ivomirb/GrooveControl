@@ -23,7 +23,9 @@ var SIM_DISPLAY_TYPE = 1;
 
 var TOOL_SPIN_RATE = 2; // 2 radians per second
 
-var MIN_ROT_SEGMENT_LENGTH = 10; // 10mm
+const MIN_ROT_SEGMENT_LENGTH = 10; // 10 mm
+const MAX_ROT_SEGMENT_ARC = 10; // 10 degrees
+const MIN_ROT_SEGMENTS_RAD = 180 / (MAX_ROT_SEGMENT_ARC * Math.PI); // number of segments per radian
 
 function generateGcodeObject(parsedData, gcode) {
   if (!parsedData) return false;
@@ -100,7 +102,7 @@ function generateGcodeObject(parsedData, gcode) {
             zLast -=  zCenter;
             if (rotarySettings.orientation == 'y') {
               const r = Math.sqrt(Math.max(xLast*xLast + zLast*zLast, x*x + z*z));
-              const segCount = gLast == undefined ? 1 : Math.max(1, Math.ceil(Math.abs(da) * Math.max(2, r / MIN_ROT_SEGMENT_LENGTH)));
+              const segCount = gLast == undefined ? 1 : Math.max(1, Math.ceil(Math.abs(da) * Math.max(MIN_ROT_SEGMENTS_RAD, r / MIN_ROT_SEGMENT_LENGTH)));
               for (let j = 1; j <= segCount; j++) {
                 const t = j / segCount; // (0..1)
                 const x1 = xLast + dx * t;
@@ -116,7 +118,7 @@ function generateGcodeObject(parsedData, gcode) {
               }
             } else {
               const r = Math.sqrt(Math.max(yLast*yLast + zLast*zLast, y*y + z*z));
-              const segCount = gLast == undefined ? 1 : Math.max(1, Math.ceil(Math.abs(da) * Math.max(2, r / MIN_ROT_SEGMENT_LENGTH)));
+              const segCount = gLast == undefined ? 1 : Math.max(1, Math.ceil(Math.abs(da) * Math.max(MIN_ROT_SEGMENTS_RAD, r / MIN_ROT_SEGMENT_LENGTH)));
               for (let j = 1; j <= segCount; j++) {
                 const t = j / segCount; // (0..1)
                 const x1 = xLast + dx * t;
