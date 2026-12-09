@@ -399,6 +399,12 @@ function parseGcodeInWebWorker(gcode) {
   machineParams.aAccel = machineParams.aAccel || 300;
   localStorage.setItem('machineParams', JSON.stringify(machineParams));
 
+  if (laststatus && laststatus.misc.rotaryAxis != 'a') {
+    const xy = laststatus.misc.rotaryAxis;
+    machineParams.aMaxFeed = machineParams[xy + 'MaxFeed'];
+    machineParams.aAccel = machineParams[xy + 'Accel'];
+  }
+
   gcodeWorker.postMessage({
     data: gcode,
     generateGeo: generateGeo,

@@ -647,11 +647,17 @@ function jogDocReady() {
   $('#probezP').on('touchstart mousedown', (event) => { onJogAxisPlus(event, 'z', jogdistXYZ, 1, "#1ba1e2", true); });
   $('.zP').on('touchend mouseup', onJogAxisCancel);
 
-  // A axis has unlimited rotation if $133 == 0, otherwise assume pulloff 0
-  $('#aM').on('touchstart mousedown', (event) => { onJogAxisMinus(event, 'a', jogdistA, parseFloat(grblParams.$133) == 0 ? null : 0, "#fa6800", continuousJogMode); });
+  $('#aM').on('touchstart mousedown', (event) => {
+    // A axis has unlimited rotation if $133 == 0, otherwise assume pulloff 0
+    const unlimitedA = laststatus && laststatus.misc.rotaryAxis == 'a' && parseFloat(grblParams.$133) == 0;
+    onJogAxisMinus(event, 'a', jogdistA, unlimitedA ? null : 0, "#fa6800", continuousJogMode);
+  });
   $('.aM').on('touchend mouseup', onJogAxisCancel);
 
-  $('#aP').on('touchstart mousedown', (event) => {  onJogAxisPlus(event, 'a', jogdistA, parseFloat(grblParams.$133) == 0 ? null : 0, "#fa6800", continuousJogMode); });
+  $('#aP').on('touchstart mousedown', (event) => {
+    const unlimitedA = laststatus && laststatus.misc.rotaryAxis == 'a' && parseFloat(grblParams.$133) == 0;
+    onJogAxisPlus(event, 'a', jogdistA, unlimitedA ? null : 0, "#fa6800", continuousJogMode);
+  });
   $('.aP').on('touchend mouseup', onJogAxisCancel);
 
   $('#homeBtn').on('click', smartHome);

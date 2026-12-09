@@ -3,7 +3,7 @@
 var socket, laststatus, lastsysinfo;
 var serverPort;
 var serverURL;
-var grblParams = {}
+var grblParams = {};
 var waitingForStatus = false;
 var openErrorDialogs = [];
 var froBuffer = undefined, troBuffer = undefined;
@@ -145,15 +145,6 @@ function onSocketDisconnect() {
   $('#websocketstatus').html("Disconnected")
 }
 
-function onInterfaceDrive(data) {
-  console.log(data)
-  if (data && data.length > 1) {
-    $('#interfaceDriveLetterBtn').html("<i class='fab fa-usb'></i> Selected: " + data)
-    if ($('#profileTargetController').val() != "") {
-      $('.interfaceCopyBtn').removeClass('disabled');
-    }
-  }
-}
 function onSocketData(data) {
   let toPrint = escapeHTML(data.response);
 
@@ -205,12 +196,13 @@ function onSocketData(data) {
 
   if (data.response == 'ok' && data.command == '$$') {
     if (grblParams.$13 != '0') {
-    const icon = '';
-    const source = "$$";
-    const string = "Grbl setting $13 is " + grblParams.$13 + ". It is recommended to set it to 0 for best accuracy.";
-    const printLogCls = "fg-red";
-    printLogModern(icon, source, string, printLogCls);
+      const icon = '';
+      const source = "$$";
+      const string = "Grbl setting $13 is " + grblParams.$13 + ". It is recommended to set it to 0 for best accuracy.";
+      const printLogCls = "fg-red";
+      printLogModern(icon, source, string, printLogCls);
     }
+    updateWidgetState();
   }
 }
 
@@ -257,8 +249,6 @@ function onGrbl(firmware) {
 }
 
 function onJobComplete(data) {
-  if (isJogWidget) return;
-
   let runTime = undefined;
   if (data.jobStartTime && data.jobEndTime) {
     console.log("jobComplete", data)
@@ -759,21 +749,6 @@ function initSocket() {
 
   socket.on('disconnect', onSocketDisconnect);
 
-  socket.on('interfaceDrive', onInterfaceDrive);
-
-  socket.on('gcodeupload', function(data) { onGcodeUpload(data.gcode, data.filename); });
-
-  socket.on('fluidncConfig', setFluidNcConfig);
-
-  socket.on('data', onSocketData);
-
-  socket.on('grbl', onGrbl);
-
-  // eslint-disable-next-line no-unused-vars
-  socket.on('queueComplete', function(data) {});
-
-  socket.on('jobComplete', onJobComplete);
-
   socket.on('status', onStatus);
 
   socket.on('features', onFeatures);
@@ -787,37 +762,43 @@ function initSocket() {
   socket.on('errorsCleared', errorsCleared);
 
   if (!isJogWidget) {
+    socket.on('grbl', onGrbl);
+
     socket.on('sysinfo', onSysInfo);
 
-    socket.on('interfaceOutdated', function(status) {
-      console.log("interfaceOutdated", status)
-    })
+    socket.on('fluidncConfig', setFluidNcConfig);
 
-    socket.on('captureWcsHistory', function(data) {
-     captureWcsHistoryInternal(data.position, data.wcs, data.name, data.tooltip, data.isRunJob);
-    });
+    socket.on('data', onSocketData);
+
+    socket.on('gcodeupload', function(data) { onGcodeUpload(data.gcode, data.filename); });
 
     socket.on('showSettings', showAppSettings);
 
     socket.on('recentFiles', onRecentFiles);
 
+    socket.on('jobComplete', onJobComplete);
+
+    socket.on('captureWcsHistory', function(data) {
+     captureWcsHistoryInternal(data.position, data.wcs, data.name, data.tooltip, data.isRunJob);
+    });
+
     socket.on('widget', onWidgetCommand);
-  }
 
-  $('#sendCommand').on('click', function() {
-    const commandValue = $('#command').val();
-    sendGcode(commandValue);
-  });
-
-  $('#command').on('keypress', function(e) {
-    if (e.which === 13) {
-      $(this).attr('disabled', 'disabled');
+    $('#sendCommand').on('click', function() {
       const commandValue = $('#command').val();
       sendGcode(commandValue);
-      $('#command').val('');
-      $(this).removeAttr('disabled');
-    }
-  });
+    });
+
+    $('#command').on('keypress', function(e) {
+      if (e.which === 13) {
+        $(this).attr('disabled', 'disabled');
+        const commandValue = $('#command').val();
+        sendGcode(commandValue);
+        $('#command').val('');
+        $(this).removeAttr('disabled');
+      }
+    });
+  }
 }
 
 function scanNetwork() {

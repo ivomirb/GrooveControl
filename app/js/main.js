@@ -196,8 +196,8 @@ function reloadPage() {
 }
 
 function onDocReady(data) {
-  onGrbl(data.firmware);
   if (!isJogWidget) {
+    onGrbl(data.firmware);
     if (data.gcode) {
      onGcodeUpload(data.gcode, data.filename);
     }

@@ -10,6 +10,9 @@ var widgetState = {
   probeMode: "auto", // auto, xyz, xzero, yzero, zzero, zplate
   probeResult: 0, // 0 - none, 1 - success, 2 - no contact, 3 - error
   showRotaryControls: false,
+  grblParams: {}, // $20, $22, $110, $111, $112, $113
+  limits: {}, // computeMachineLimits()
+  limits1: {}, // computeMachineLimits(1)
 };
 
 function initHoldButton(button, callback) {
@@ -81,7 +84,6 @@ function widgetSocketReady() {
 }
 
 function onWidgetState(data) {
-console.log(data, widgetState);
   if (data.timeRemaining != widgetState.timeRemaining) {
     $('#timeRemaining').html(data.timeRemaining);
   }
@@ -122,6 +124,13 @@ console.log(data, widgetState);
   }
 
   widgetState = data;
+
+  grblParams.$20 = widgetState.grblParams.$20;
+  grblParams.$22 = widgetState.grblParams.$22;
+  grblParams.$110 = widgetState.grblParams.$110;
+  grblParams.$111 = widgetState.grblParams.$111;
+  grblParams.$112 = widgetState.grblParams.$112;
+  grblParams.$113 = widgetState.grblParams.$113;
 }
 
 function openFullscreen() {

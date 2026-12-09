@@ -806,6 +806,9 @@ function onSettingsTableCreate() {
 //
 // This should be the definitive source of the machine limits info
 function computeMachineLimits(pulloffOverride) {
+  if (isJogWidget) {
+    return pulloffOverride == 1 ? widgetState.limits1 : widgetState.limits;
+  }
   let limits = {
     X0: 0,
     Y0: 0,

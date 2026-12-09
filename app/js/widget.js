@@ -8,6 +8,9 @@ var commonWidgetState = {
   probeMode: "auto", // auto, xyz, xzero, yzero, zzero, zplate
   probeResult: 0, // 0 - none, 1 - success, 2 - no contact, 3 - error
   showRotaryControls: false,
+  grblParams: {}, // $20, $22, $110, $111, $112, $113
+  limits: {}, // computeMachineLimits()
+  limits1: {}, // computeMachineLimits(1)
 };
 
 var widgetBroadcastPending = false;
@@ -33,6 +36,12 @@ function jogWidget() {
 function updateWidgetState(data) {
   // gather global state
   commonWidgetState.probeMode = probemode.mode;
+  commonWidgetState.grblParams.$20 = grblParams.$20;
+  commonWidgetState.grblParams.$22 = grblParams.$22;
+  commonWidgetState.grblParams.$110 = grblParams.$110;
+  commonWidgetState.grblParams.$111 = grblParams.$111;
+  commonWidgetState.grblParams.$112 = grblParams.$112;
+  commonWidgetState.grblParams.$113 = grblParams.$113;
 
   // apply overrides
   if (data) {
@@ -45,6 +54,8 @@ function updateWidgetState(data) {
   if (!widgetBroadcastPending) {
     widgetBroadcastPending = true;
     setTimeout(function() {
+      commonWidgetState.limits = computeMachineLimits(),
+      commonWidgetState.limits1 = computeMachineLimits(1),
       socket.emit('widgetState', commonWidgetState);
       widgetBroadcastPending = false;
     }, 0);
