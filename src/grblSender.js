@@ -887,7 +887,7 @@ function machineSend(gcode) {
 // Removes comments
 function addLinesToQueue(data, isJob) {
   let empty = true;
-  data = data.split('\n');
+  data = data.split(/\r?\n/);
 
   if (isJob) {
     gcodeQueueLines.length = gcodeQueue.length;
