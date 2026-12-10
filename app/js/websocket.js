@@ -300,11 +300,10 @@ function onQueueCount(data) {
   const total = data[1];
   const isJob = data[2];
   const done = total - left;
-  const donepercent = total > 0 ? (done * 100) / total : 0;
-  $('#progressbar').data('progress').val(donepercent);
 
-  if (data[3] && laststatus && laststatus.comms.connectionStatus == 3) {
+  if (!isJogWidget && data[3] != undefined && laststatus && laststatus.comms.connectionStatus == 3) {
     syncEditorLine(data[3] + 1);
+    setSettingNumber('gcodeLineNumber', data[3] + 1); //recovery line number
   }
 
   if (isJob && !isJogWidget && done > 0 && gcodeObject?.userData?.pointCount > 2 && lastJobStartTime) {
@@ -312,6 +311,9 @@ function onQueueCount(data) {
     if (!isNaN(timeremain)) {
       $('#timeRemaining').html(msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(timeremain));
     }
+
+    const donepercent = total > 0 ? (done * 100) / total : 0;
+    $('#progressbar').data('progress').val(donepercent);
   }
   $('#gcodesent').html("Job Queue: " + data[0]);
 }
