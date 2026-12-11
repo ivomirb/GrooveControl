@@ -1267,7 +1267,7 @@ function sendAnalogJogCommand() {
     } else if (analogJogDeadzone.x > 0) {
       analogJogDeadzone.x = 0;
       if (Math.abs(dy) < analogJogDeadzone.y) {
-        analogJogDeadzone.y = persistentConfig.xyDeadzone2;
+        analogJogDeadzone.y = persistentConfig.xyDeadzone2 / 100;
       }
     }
     if (Math.abs(dy) < analogJogDeadzone.y) {
@@ -1275,7 +1275,7 @@ function sendAnalogJogCommand() {
     } else if (analogJogDeadzone.y > 0) {
       analogJogDeadzone.y = 0;
       if (Math.abs(dx) < analogJogDeadzone.x) {
-        analogJogDeadzone.x = persistentConfig.xyDeadzone2;
+        analogJogDeadzone.x = persistentConfig.xyDeadzone2 / 100;
       }
     }
     const dx0 = speedXY * dx * dt;
@@ -1367,7 +1367,7 @@ function onAnalogJog(data) {
       if (status.comms.runStatus == "Idle" && gcodeQueue.length == 0 && sentBuffer.length == 0 && status.comms.connectionStatus == 2) {
         if (data.dx != 0 || data.dy != 0) {
           analogJogType = "xy";
-          analogJogDeadzone = {x: persistentConfig.xyDeadzone1, y: persistentConfig.xyDeadzone1};
+          analogJogDeadzone = {x: persistentConfig.xyDeadzone1 / 100, y: persistentConfig.xyDeadzone1 / 100};
         } else if (data.dz != 0) {
           analogJogType = "z";
         }
