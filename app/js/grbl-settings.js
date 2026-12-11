@@ -863,7 +863,7 @@ function computeMachineLimits(pulloffOverride) {
     limits.maxZ = limits.minZ + sizeZ;
     limits.maxA = limits.minA + sizeA;
   } else {
-    const pulloff = pulloffOverride != undefined ? pulloffOverride : parseFloat(grblParams.$27);
+    const pulloff = pulloffOverride != undefined ? pulloffOverride : ((grblParams.$27 != undefined) ? parseFloat(grblParams.$27) : 0);
     let pulloffMask = 15;
     if (grblParams.$22 & 32) {
       pulloffMask = 0; // find which axes can be manually homed using settings $44 through $49
@@ -905,7 +905,7 @@ function computeMachineLimits(pulloffOverride) {
       limits.minX = 0;
       limits.maxX = 0;
       limits.A0 = limits.X0;
-      limits.X0 = 0;;
+      limits.X0 = 0;
     } else {
       limits.minA = limits.minY;
       limits.maxA = limits.maxY;

@@ -12,8 +12,8 @@ var widgetState = {
   probeResult: 0, // 0 - none, 1 - success, 2 - no contact, 3 - error
   showRotaryControls: false,
   grblParams: {}, // $20, $22, $110, $111, $112, $113
-  limits: {}, // computeMachineLimits()
-  limits1: {}, // computeMachineLimits(1)
+  limits: false, // computeMachineLimits()
+  limits1: false, // computeMachineLimits(1)
 };
 
 function initHoldButton(button, callback) {
