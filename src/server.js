@@ -55,9 +55,10 @@ function removeDocReadyHandler(handler) {
   }
 }
 
-function onDocReady(callback) {
+function onDocReady(isWidget, callback) {
   serverEmit('status', status);
   const result = {
+    isWidget: isWidget,
     platform: process.platform,
   };
   docReadyHandlers.forEach((x) => x(result));
