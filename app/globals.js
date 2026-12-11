@@ -143,4 +143,5 @@ const usedFunctions = {
   pinTab,
   unpinTab,
   toggleSyncLine,
+  shortcutsReference,
 };
