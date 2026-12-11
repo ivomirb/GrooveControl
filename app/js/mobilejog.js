@@ -125,7 +125,9 @@ function onWidgetState(data) {
     $('#runBtn').attr('disabled', true);
   }
 
+  const forceLimits = !widgetState.limits;
   $('#progressbar').data('progress').val(data.progress);
+
   widgetState = data;
 
   grblParams.$20 = widgetState.grblParams.$20;
@@ -134,6 +136,10 @@ function onWidgetState(data) {
   grblParams.$111 = widgetState.grblParams.$111;
   grblParams.$112 = widgetState.grblParams.$112;
   grblParams.$113 = widgetState.grblParams.$113;
+
+  if (forceLimits) {
+    updateGotoLimits();
+  }
 }
 
 function openFullscreen() {

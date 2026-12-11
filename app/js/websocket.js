@@ -733,16 +733,19 @@ function onFeatures(data) {
 }
 
 function initSocket() {
+  let room;
   if (window.location.protocol == "http:") {
     // the jog widget uses the http: protocol already, so just use the default server settings
     serverURL = '';
+    room = "widget";
   } else {
     // the desktop app uses the file: protocol, so it needs to construct the correct url to access the server
     const urlParams = new URLSearchParams(window.location.search);
     serverPort = urlParams.get("port");
     serverURL = "http://localhost:" + serverPort;
+    room = "app";
   }
-  socket = io.connect(serverURL, {timeout: 60000});
+  socket = io.connect(serverURL, {timeout: 60000, auth: {room: room}});
   const icon = ''
   const source = "Welcome"
   const string = "Groove Control Started Succesfully"

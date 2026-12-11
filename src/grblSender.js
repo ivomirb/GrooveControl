@@ -27,6 +27,7 @@ import {
 import {
   app,
   serverEmit,
+  serverEmitApp,
   serverEmitOutput,
   addConnectionHandler,
   addDocReadyHandler,
@@ -585,12 +586,12 @@ function handleOK(data, command) {
   serverEmit('ok', command);
   sentBuffer.shift();
   if (command == "$CD") {
-    serverEmit('fluidncConfig', fluidncConfig);
+    serverEmitApp('fluidncConfig', fluidncConfig);
   }
   status.comms.blocked = false;
   const idx = queuePointer - sentBuffer.length;
   const isJob = jobStatusInternal > 0 && jobIsJob;
-  serverEmit('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, isJob ? gcodeQueueLines[idx] : undefined]);
+  serverEmitApp('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, isJob ? gcodeQueueLines[idx] : undefined]);
   if (queuePointer < gcodeQueue.length) {
     send1Q();
   }
@@ -785,7 +786,7 @@ function onGrblDetected() {
   }
   debug_log("GRBL detected");
   setTimeout(function() {
-    serverEmit('grbl', status.machine.firmware);
+    serverEmitApp('grbl', status.machine.firmware);
   }, 100)
   // Start interval for status queries
   clearInterval(grblStatusLoop);
@@ -987,13 +988,13 @@ function runJob(object, callback) {
       const isJob = jobStatusInternal > 0 && jobIsJob;
       status.comms.queue = gcodeQueue.length - idx;
       if (gcodeQueue.length > 0) {
-        serverEmit('queueCount', [status.comms.queue, gcodeQueue.length, isJob ? gcodeQueueLines[idx] : undefined]);
+        serverEmitApp('queueCount', [status.comms.queue, gcodeQueue.length, isJob ? gcodeQueueLines[idx] : undefined]);
         jogWindowProgress(idx / gcodeQueue.length);
       } else if (jobStatusInternal > 0) {
-        serverEmit('queueCount', [0, queueLengthInternal, isJob ? queueLastLine + 1 : undefined]);
+        serverEmitApp('queueCount', [0, queueLengthInternal, isJob ? queueLastLine + 1 : undefined]);
         jogWindowProgress(1);
       } else {
-        serverEmit('queueCount', [0, 0, undefined]);
+        serverEmitApp('queueCount', [0, 0, undefined]);
         jogWindowProgress(0);
       }
     }, 1000);
@@ -1047,7 +1048,7 @@ function send1Q() {
   if (status.comms.connectionStatus > 0) {
     if (queuePointer == 0) {
       const isJob = jobStatusInternal > 0 && jobIsJob;
-      serverEmit('queueCount', [gcodeQueue.length, gcodeQueue.length, isJob ? gcodeQueueLines[0] : undefined]);
+      serverEmitApp('queueCount', [gcodeQueue.length, gcodeQueue.length, isJob ? gcodeQueueLines[0] : undefined]);
     }
     while (queuePointer < gcodeQueue.length && !status.comms.blocked && !status.comms.paused) {
       const spaceLeft = calcBufferSpace();
@@ -1086,9 +1087,9 @@ function clearGcodeQueue(success) {
     const idx = queuePointer - sentBuffer.length;
     if (jobStatusInternal > 0 && jobIsJob) {
       const line = idx < gcodeQueue.length ? gcodeQueueLines[idx] : queueLastLine + 1;
-      serverEmit('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, line]);
+      serverEmitApp('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, line]);
     } else {
-      serverEmit('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, undefined]);
+      serverEmitApp('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, undefined]);
     }
   }
 
@@ -1125,7 +1126,7 @@ function finalizeJob(success) {
       jobStartTime: jobIsJob ? jobStartTime : false,
       jobEndTime: new Date().getTime()
     }
-    serverEmit('jobComplete', data);
+    serverEmitApp('jobComplete', data);
     jobCompletedMsg = "";
     jobStartTime = false;
     jobStatusInternal = 0;
@@ -1654,7 +1655,7 @@ function onConnection(socket) {
   });
 
   socket.on('captureWcsHistory', function(data) {
-    serverEmit('captureWcsHistory', data);
+    serverEmitApp('captureWcsHistory', data);
   });
 
   socket.on('analogJog', onAnalogJog);

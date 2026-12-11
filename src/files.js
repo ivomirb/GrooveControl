@@ -24,7 +24,7 @@ import {
 
 import {
   app,
-  serverEmit,
+  serverEmitApp,
   addConnectionHandler,
   addDocReadyHandler,
 } from './server.js';
@@ -79,13 +79,13 @@ function addRecentFile(filePath) {
     persistentConfig.recentFiles.length = config.maxRecentFiles;
   }
   savePersistentConfig();
-  serverEmit('recentFiles', persistentConfig.recentFiles);
+  serverEmitApp('recentFiles', persistentConfig.recentFiles);
 }
 
 function clearRecentFiles() {
   persistentConfig.recentFiles = [];
   savePersistentConfig();
-  serverEmit('recentFiles', persistentConfig.recentFiles);
+  serverEmitApp('recentFiles', persistentConfig.recentFiles);
 }
 
 function openFileDialog(data, callback) {
@@ -235,7 +235,7 @@ function readGcodeFile(filePath, showErrorDlg, onSuccess) {
         gcode: data,
         filename: path.basename(status.misc.lastFilePath)
       }
-      serverEmit('gcodeupload', payload);
+      serverEmitApp('gcodeupload', payload);
       if (onSuccess) {
         onSuccess(filePath, data);
       }

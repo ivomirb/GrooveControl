@@ -67,16 +67,20 @@ function onDocReady(callback) {
 function onConnection(socket) {
   debug_log("New IO Connection ");
 
+  if (socket.handshake.auth.room) {
+    socket.join(socket.handshake.auth.room);
+  }
+
   connectionHandlers.forEach((x) => x(socket));
 
   socket.on('docReady', onDocReady);
 
   socket.on('widgetState', function(data) {
-    io.sockets.emit('widgetState', data);
+    serverEmitWidgets('widgetState', data);
   });
 
   socket.on('widget', function(data) {
-    io.sockets.emit('widget', data);
+    serverEmitApp('widget', data);
   });
 }
 
@@ -132,6 +136,10 @@ function httpServerError(error) {
   }
 }
 
+function updateWidgetCount() {
+  status.misc.widgetCount = io.of("/").adapter.rooms.get("widget")?.size || 0;
+}
+
 function initServer() {
   app.use(express.static(path.join(rootDir, "app")));
 
@@ -159,10 +167,20 @@ that expire in 3 months. Besides, the private keys are included in the open sour
 */
 
   io.on('connection', onConnection);
+  io.of("/").adapter.on('join-room', updateWidgetCount);
+  io.of("/").adapter.on('leave-room', updateWidgetCount);
 }
 
 function serverEmit(event, data) {
   io.sockets.emit(event, data);
+}
+
+function serverEmitApp(event, data) {
+  io.to('app').emit(event, data);
+}
+
+function serverEmitWidgets(event, data) {
+  io.to('widget').emit(event, data);
 }
 
 function serverEmitOutput(data) {
@@ -172,6 +190,8 @@ function serverEmitOutput(data) {
 export {
   app,
   serverEmit,
+  serverEmitApp,
+  serverEmitWidgets,
   serverEmitOutput,
   addConnectionHandler,
   removeConnectionHandler,

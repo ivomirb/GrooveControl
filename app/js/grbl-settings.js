@@ -921,6 +921,7 @@ function computeMachineLimits(pulloffOverride) {
 
 function updateGotoLimits() {
   const limits = computeMachineLimits();
+  if (!limits) return;
   $('#gotoXMinMpos > a > .coord').html(limits.minX.toFixed(0));
   $('#gotoXMaxMpos > a > .coord').html(limits.maxX.toFixed(0));
   $('#gotoYMinMpos > a > .coord').html(limits.minY.toFixed(0));
@@ -943,6 +944,7 @@ function updateGotoLimits() {
 }
 
 function updateHomeAxes() {
+  if (isJogWidget) return;
   let singleAxis = false;
   if (laststatus) {
     if (laststatus.machine.firmware.platform == "FluidNC") {

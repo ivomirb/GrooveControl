@@ -193,6 +193,7 @@ const status = {
     lastFilePath: "",
     spindleDelay: 0,
     laserMode: false,
+    widgetCount: 0, // number of widgets currently connected
   },
 };
 
