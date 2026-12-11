@@ -251,7 +251,11 @@ const inputActions = [
     friendlyName: "Check Size",
     label: `<i class="far fa-square fg-openbuilds fa-fw"></i> Check Size`,
     defaultKey: "",
-    keydown: reloadJobFile,
+    keydown: () => {
+      if (laststatus && laststatus.comms.connectionStatus == 2 && gcodeObject) {
+        checkSize();
+      }
+    },
     hold: true,
   },
 
@@ -260,7 +264,11 @@ const inputActions = [
     friendlyName: "Home",
     label: `<i class="fas fa-home fg-openbuilds fa-fw"></i> Home`,
     defaultKey: "home",
-    keydown: smartHome,
+    keydown: () => {
+      if (laststatus && (laststatus.comms.connectionStatus == 2 || laststatus.comms.connectionStatus == 5) && grblParams.$22 != 0) {
+        smartHome();
+      }
+    },
     hold: true,
   },
 
@@ -282,10 +290,11 @@ const inputActions = [
     label: `<i class="fas fa-chart-line fg-openbuilds fa-fw"></i> Goto XYZ Zero`,
     defaultKey: "del",
     keydown: () => {
-      sendGcode('G0 G21 G90');
-      sendGcode('G0 Z5');
-      sendGcode('G0 X0 Y0');
-      sendGcode('G0 Z0');
+      if (laststatus && laststatus.comms.connectionStatus == 2) {
+        sendGcode("$J=G90 G21 Z5 F" + jogRate.z);
+        sendGcode("$J=G90 G21 X0 Y0 F" + jogRate.x);
+        sendGcode("$J=G90 G21 Z0 F" + jogRate.z);
+      }
     },
     hold: true,
   },

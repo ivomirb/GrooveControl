@@ -654,7 +654,14 @@ function initGamepadActions() {
     // eslint-disable-next-line no-empty
     } catch {}
   }
-  gamepadShortcutsHold = getSettingObject('gamepadShortcutsHold', {});
+
+  gamepadShortcutsHold = {};
+  for (const action of inputActions) {
+    if (action.hold) {
+      gamepadShortcutsHold[action.name] = false;
+    }
+  }
+  gamepadShortcutsHold = getSettingObject('gamepadShortcutsHold', gamepadShortcutsHold);
 
   analogStickSettings = getSettingObject('analogStickSettings', {
     deadzone: 10,
