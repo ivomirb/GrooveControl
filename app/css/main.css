@@ -417,6 +417,91 @@ select {
   background-color: #ddd !important;
 }
 
+#shortcutsTable {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+#shortcutsTable th,
+#shortcutsTable td {
+  border: 1px solid #333;
+  padding: 5px 10px;
+  text-align: left;
+}
+
+#shortcutsTable th {
+  background-color: #ddd;
+}
+
+#shortcutsTable thead {
+  display: table-header-group;
+}
+
+#shortcutsTable tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@media screen { /* scrollable table with a sticky header */
+  #shortcutsTable {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  #shortcutsTable th {
+    position: sticky;
+    top: 0px;
+    z-index: 1;
+    border-left-width: 0px;
+  }
+
+  #shortcutsTable td {
+    border-left-width: 0px;
+    border-top-width: 0px;
+  }
+
+  #shortcutsTable th:first-child,
+  #shortcutsTable td:first-child {
+    border-left-width: 1px;
+  }
+}
+
+.print-document {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 0.4in;
+  }
+
+  html, body {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0;
+    margin: 0;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .print-document {
+    display: block !important;
+    visibility: visible !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  .print-document * {
+    visibility: visible !important;
+  }
+}
+
 .tippy-content {
   font-size: 12px;
 }
