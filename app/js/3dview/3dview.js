@@ -223,8 +223,8 @@ function generateGcodeObject(parsedData, gcode) {
       parsedData.error = ex.toString();
     }
   }
-  printLog("<span class='fg-red'>[ g-code parser ]</span><span class='fg-darkGreen'> G-code Preview failed</span>");
-  printLog("<span class='fg-red'>[ g-code parser ]</span><span class='fg-darkGreen'> " + escapeHTML(parsedData.error) + "</span>");
+  printLog("<span class='fg-red'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview failed</span>");
+  printLog("<span class='fg-red'>[ G-code parser ]</span><span class='fg-darkGreen'> " + escapeHTML(parsedData.error) + "</span>");
   return false;
 }
 
@@ -345,7 +345,7 @@ function parseGcodeInWebWorker(gcode) {
           const text  ="Estimate: " + minToTime(totalTime);
           $('#timeRemaining').html(text);
           updateWidgetState({timeRemaining: text});
-          printLog("<span class='fg-darkRed'>[ g-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Succesfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
+          printLog("<span class='fg-darkRed'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Succesfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
         } else {
           $('#timeRemaining').html("");
           updateWidgetState({timeRemaining: ""});

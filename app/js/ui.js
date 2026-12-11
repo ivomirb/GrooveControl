@@ -378,7 +378,7 @@ function clearWcsHistory() {
 function deleteContentTab(tabName) {
   // only called on startup
   const tab = $('#' + tabName);
-  tab.remove();
+  tab.parent().remove();
 }
 
 function activateContentTab(tabName) {

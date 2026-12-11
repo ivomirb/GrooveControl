@@ -418,9 +418,11 @@ function init3D() {
     const observer = new ResizeObserver(fixRenderSize);
     observer.observe(document.getElementById('renderArea'));
 
+  } else if (disable3Dviewer) {
+    printLog("<span class='fg-darkRed'>[ 3D Viewer ]</span> <span class='fg-green'>The 3D Viewer is disabled. You can turn it on from the settings if your computer supports WebGL.</span>")
   } else {
-    printLog("<span class='fg-red'>[ ERROR ]</span>  <span class='fg-darkRed'>No WebGL Support found on this computer! Disabled 3D Viewer - Sorry!</span>")
-    printLog("<span class='fg-red'>[ ERROR ]</span>  <span class='fg-darkRed'>" + getWebGLErrorMessage() + "</span>")
+    printLog("<span class='fg-red'>[ ERROR ]</span> <span class='fg-darkRed'>No WebGL Support found on this computer! Disabled 3D Viewer - Sorry!</span>")
+    printLog("<span class='fg-red'>[ ERROR ]</span> <span class='fg-darkRed'>" + getWebGLErrorMessage() + "</span>")
   }
 }
 
