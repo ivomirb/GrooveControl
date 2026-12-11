@@ -466,9 +466,9 @@ function runJobFileInternal(gcode) {
   xhr.open('POST', serverURL + "/runjob", true);
   xhr.send(formData);
   if (useEditor) {
-    printLog(`<span class="fg-darkRed">[ g-code parser ]</span><span class='fg-darkGray'> G-code File (from gcode editor) sent to backend </span>`);
+    printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from gcode editor) sent to backend </span>`);
   } else {
-    printLog(`<span class="fg-darkRed">[ g-code parser ]</span><span class='fg-darkGray'> G-code File (from memory) sent to backend </span>`);
+    printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from memory) sent to backend </span>`);
   }
 
   lastJobStartTime = new Date().getTime();

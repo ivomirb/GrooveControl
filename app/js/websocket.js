@@ -61,7 +61,7 @@ function printLog(string) {
 
 function onGcodeUpload(gcode, filename) {
   if (isJogWidget) return;
-  printLogModern('', "g-code parser", "Received new G-code", "fg-darkGreen");
+  printLogModern('', "G-code parser", "Received new G-code", "fg-darkGreen");
 
   currentGcode = gcode;
   loadedFileName = filename;

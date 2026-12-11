@@ -118,8 +118,8 @@ function convertParsedDataToObject(parsedData, generateGeo) {
       parsedData.error = ex.toString();
     }
   }
-  printLog("<span class='fg-red'>[ g-code parser ]</span><span class='fg-darkGreen'> G-code Preview failed</span>");
-  printLog("<span class='fg-red'>[ g-code parser ]</span><span class='fg-darkGreen'> " + escapeHTML(parsedData.error) + "</span>");
+  printLog("<span class='fg-red'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview failed</span>");
+  printLog("<span class='fg-red'>[ G-code parser ]</span><span class='fg-darkGreen'> " + escapeHTML(parsedData.error) + "</span>");
   return false;
 }
 
@@ -187,7 +187,7 @@ function parseGcodeInWebWorker(gcode) {
         if (!isNaN(totalTime)) {
           // output formattedTime to UI here
           $('#timeRemaining').html("Estimate: " + minToTime(totalTime));
-          printLog("<span class='fg-darkRed'>[ g-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Succesfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
+          printLog("<span class='fg-darkRed'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Succesfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
         } else {
           $('#timeRemaining').html("");
         }
@@ -198,8 +198,10 @@ function parseGcodeInWebWorker(gcode) {
       }
       $('#progressbar').data('progress').val(0);
 
-      setGridSize(xmin, xmax, ymin, ymax);
-      resetView(gcodeObject);
+      if (webgl) {
+        setGridSize(xmin, xmax, ymin, ymax);
+        resetView(gcodeObject);
+      }
 
       $('.3dviewicon').removeClass('fa-pulse');
       $('.3dviewlabel').html(' 3D View');
