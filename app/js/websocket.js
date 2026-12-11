@@ -317,36 +317,36 @@ function onJobComplete(data) {
 
 function onQueueCount(data) {
   const left = data[0];
-  if (data[3] != undefined) {
-    const total = data[1];
-    const isJob = data[2];
+  const total = data[1];
+  const line = data[2];
+
+  if (line != undefined) {
     const done = total - left;
     let donepercent = total > 0 ? (done * 100) / total : 0;
 
     if (laststatus && laststatus.comms.connectionStatus == 3) {
-      syncEditorLine(data[3] + 1);
-      setSettingNumber('gcodeLineNumber', data[3] + 1); //recovery line number
+      syncEditorLine(line + 1);
+      setSettingNumber('gcodeLineNumber', line + 1); //recovery line number
     }
+
     if (gcodeObject) {
       const totalTime = gcodeObject.userData.totalTime;
       if (!isNaN(totalTime)) {
-        const time = getGcodeLineTime(data[3]);
+        const time = getGcodeLineTime(line);
         if (time != undefined) {
           donepercent = (time * 100) / totalTime;
           setGcodeSliceMinute(time);
-          const timeRemaining = msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(totalTime);
-          $('#timeRemaining').html(timeRemaining);
-          updateWidgetState({timeRemaining: timeRemaining});
         }
+        const timeRemaining = msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(totalTime);
+        $('#timeRemaining').html(timeRemaining);
+        updateWidgetState({timeRemaining: timeRemaining});
       }
     }
-    if (isJob) {
-      $('#progressbar').data('progress').val(donepercent);
-      updateWidgetState({progress: donepercent});
-    }
+    $('#progressbar').data('progress').val(donepercent);
+    updateWidgetState({progress: donepercent});
   }
 
-  $('#gcodesent').html("Job Queue: " + data[0]);
+  $('#gcodesent').html("Job Queue: " + left);
 }
 
 function toastErrorAlarm(data) {

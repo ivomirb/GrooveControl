@@ -6,6 +6,7 @@ var widgetState = {
   hasJob: false,
   jobStarting: false,
   timeRemaining: "",
+  progress: 0,
   probeState: 0, // 0 - closed, 1 - opened, 2 - probe confirmed
   probeMode: "auto", // auto, xyz, xzero, yzero, zzero, zplate
   probeResult: 0, // 0 - none, 1 - success, 2 - no contact, 3 - error
@@ -124,6 +125,7 @@ function onWidgetState(data) {
     $('#runBtn').attr('disabled', true);
   }
 
+  $('#progressbar').data('progress').val(data.progress);
   widgetState = data;
 
   grblParams.$20 = widgetState.grblParams.$20;

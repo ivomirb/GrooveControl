@@ -61,6 +61,7 @@ var jobStartTime = false;
 var jobIsJob = false;
 var jobStatusInternal = 0; // 0 - no job, 1 - running, 2 - jog job running, 3 - wait for idle, 4 - jog job waiting for idle
 var queueLengthInternal;
+var queueLastLine;
 var jobCompletedMsg = ""; // message sent when job is done
 var pendingJobCallbacks = [];
 var currentGcode = ""; // the gcode for the current job
@@ -589,7 +590,7 @@ function handleOK(data, command) {
   status.comms.blocked = false;
   const idx = queuePointer - sentBuffer.length;
   const isJob = jobStatusInternal > 0 && jobIsJob;
-  serverEmit('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, isJob, isJob ? gcodeQueueLines[idx] : undefined]);
+  serverEmit('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, isJob ? gcodeQueueLines[idx] : undefined]);
   if (queuePointer < gcodeQueue.length) {
     send1Q();
   }
@@ -986,18 +987,19 @@ function runJob(object, callback) {
       const isJob = jobStatusInternal > 0 && jobIsJob;
       status.comms.queue = gcodeQueue.length - idx;
       if (gcodeQueue.length > 0) {
-        serverEmit('queueCount', [status.comms.queue, gcodeQueue.length, isJob, isJob ? gcodeQueueLines[idx] : undefined]);
+        serverEmit('queueCount', [status.comms.queue, gcodeQueue.length, isJob ? gcodeQueueLines[idx] : undefined]);
         jogWindowProgress(idx / gcodeQueue.length);
       } else if (jobStatusInternal > 0) {
-        serverEmit('queueCount', [0, queueLengthInternal, isJob, undefined]);
+        serverEmit('queueCount', [0, queueLengthInternal, isJob ? queueLastLine + 1 : undefined]);
         jogWindowProgress(1);
       } else {
-        serverEmit('queueCount', [0, 0, false, undefined]);
+        serverEmit('queueCount', [0, 0, undefined]);
         jogWindowProgress(0);
       }
     }, 1000);
     jobStatusInternal = 1;
     queueLengthInternal = gcodeQueue.length;
+    queueLastLine = gcodeQueueLines.at(-1) || 0;
     status.misc.jobStatus = 1;
     send1Q(); // send first line
     status.comms.connectionStatus = 3;
@@ -1045,7 +1047,7 @@ function send1Q() {
   if (status.comms.connectionStatus > 0) {
     if (queuePointer == 0) {
       const isJob = jobStatusInternal > 0 && jobIsJob;
-      serverEmit('queueCount', [gcodeQueue.length, gcodeQueue.length, isJob, isJob ? gcodeQueueLines[0] : undefined]);
+      serverEmit('queueCount', [gcodeQueue.length, gcodeQueue.length, isJob ? gcodeQueueLines[0] : undefined]);
     }
     while (queuePointer < gcodeQueue.length && !status.comms.blocked && !status.comms.paused) {
       const spaceLeft = calcBufferSpace();
@@ -1081,10 +1083,13 @@ function clearGcodeQueue(success) {
       failed: !success,
     }
     serverEmit('queueComplete', data);
-    const queueLeft = gcodeQueue.length - queuePointer + sentBuffer.length;
-    const queueTotal = gcodeQueue.length;
-    const isJob = jobStatusInternal > 0 && jobIsJob;
-    serverEmit('queueCount', [queueLeft, queueTotal, isJob, undefined]);
+    const idx = queuePointer - sentBuffer.length;
+    if (jobStatusInternal > 0 && jobIsJob) {
+      const line = idx < gcodeQueue.length ? gcodeQueueLines[idx] : queueLastLine + 1;
+      serverEmit('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, line]);
+    } else {
+      serverEmit('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, undefined]);
+    }
   }
 
   status.comms.queue = 0;
@@ -1125,6 +1130,7 @@ function finalizeJob(success) {
     jobStartTime = false;
     jobStatusInternal = 0;
     queueLengthInternal = 0;
+    queueLastLine = 0;
     status.misc.jobStatus = 0;
     if (status.comms.connectionStatus != 5) {
       status.comms.connectionStatus = 2;

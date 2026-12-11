@@ -265,7 +265,10 @@ function getGcodeLineTime(line) {
     }
 
     gcodeObject.userData.lastLineTime = last;
-    return gcodeObject.userData.startArray[last];
+    if (line <= gcodeObject.userData.srcArray[last]) {
+      return gcodeObject.userData.startArray[last];
+    }
+    return gcodeObject.userData.totalTime;
   }
   return undefined;
 }
@@ -354,9 +357,12 @@ function parseGcodeInWebWorker(gcode) {
         updateWidgetState({timeRemaining: ""});
       }
       $('#progressbar').data('progress').val(0);
+      updateWidgetState({progress: 0});
 
-      setGridSize(xmin, xmax, ymin, ymax);
-      resetView(gcodeObject);
+      if (webgl) {
+        setGridSize(xmin, xmax, ymin, ymax);
+        resetView(gcodeObject);
+      }
 
       $('.3dviewicon').removeClass('fa-pulse');
       $('.3dviewlabel').html(' 3D View');

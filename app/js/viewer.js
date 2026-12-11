@@ -573,6 +573,7 @@ function resetView(object, force) {
 }
 
 function updateMachineCoordinates() {
+  if (!machineCoordinateSpace) return;
   const limits = computeMachineLimits(0);
   const sizeX = Math.max(limits.maxX - limits.minX, 0.001);
   const sizeY = Math.max(limits.maxY - limits.minY, 0.001);
