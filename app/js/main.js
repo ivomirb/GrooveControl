@@ -98,34 +98,30 @@ $(document).ready(function() {
       }
     });
 
-    if (typeof ace !== 'undefined') {
-      editor = ace.edit("editor");
-      editor.$blockScrolling = Infinity;
-      editor.session.setMode("ace/mode/cncpro");
-      editor.setTheme('ace/theme/sqlserver')
-      editor.setAutoScrollEditorIntoView(true);
-      editor.session.setValue('; No G-code yet - please Load a G-code file from the Open G-code button');
-      editor.setShowPrintMargin(false);
-      $('#editor').addClass('editorEnabled');
-      $('#previewGcode').toggle(webgl && !disable3Dgcodepreview);
+    editor = ace.edit("editor");
+    editor.$blockScrolling = Infinity;
+    editor.session.setMode("ace/mode/cncpro");
+    editor.setTheme('ace/theme/sqlserver')
+    editor.setAutoScrollEditorIntoView(true);
+    editor.session.setValue('; No G-code yet - please Load a G-code file from the Open G-code button');
+    editor.setShowPrintMargin(false);
+    $('#editor').addClass('editorEnabled');
+    $('#previewGcode').toggle(webgl && !disable3Dgcodepreview);
 
-      // The editor doesn't update when its text changes, unless it is visible.
-      // The observer forces an update when the editor becomes visible.
-      const observer = new ResizeObserver(() => { editor.resize(); });
-      observer.observe(document.getElementById('editor'));
+    // The editor doesn't update when its text changes, unless it is visible.
+    // The observer forces an update when the editor becomes visible.
+    const observer = new ResizeObserver(() => { editor.resize(); });
+    observer.observe(document.getElementById('editor'));
 
-      editor.container.addEventListener('contextmenu', function(e) {
-        $('#editorContextMenu').css({
-          left: e.pageX,
-          top: e.pageY
-        }).data('dropdown').close(true);
-        $('#editorContextToggle').click();
+    editor.container.addEventListener('contextmenu', function(e) {
+      $('#editorContextMenu').css({
+        left: e.pageX,
+        top: e.pageY
+      }).data('dropdown').close(true);
+      $('#editorContextToggle').click();
 
-        $('.linenumber').html((editor.getSelectionRange().start.row + 1));
-      }, false);
-    } else {
-      deleteContentTab('gcodeeditortab');
-    }
+      $('.linenumber').html((editor.getSelectionRange().start.row + 1));
+    }, false);
 
     if (!webgl) {
       deleteContentTab('gcodeviewertab');
