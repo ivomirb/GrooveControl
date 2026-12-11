@@ -353,6 +353,7 @@ function parseGcodeInWebWorker(gcode) {
         $('#timeRemaining').html("");
         updateWidgetState({timeRemaining: ""});
       }
+      $('#progressbar').data('progress').val(0);
 
       setGridSize(xmin, xmax, ymin, ymax);
       resetView(gcodeObject);

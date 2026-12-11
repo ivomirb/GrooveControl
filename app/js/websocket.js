@@ -317,14 +317,15 @@ function onJobComplete(data) {
 
 function onQueueCount(data) {
   const left = data[0];
-  const total = data[1];
-  const isJob = data[2];
-  const done = total - left;
-  let donepercent = total > 0 ? (done * 100) / total : 0;
+  if (data[3] != undefined) {
+    const total = data[1];
+    const isJob = data[2];
+    const done = total - left;
+    let donepercent = total > 0 ? (done * 100) / total : 0;
 
-  if (!isJogWidget && data[3] != undefined) {
     if (laststatus && laststatus.comms.connectionStatus == 3) {
       syncEditorLine(data[3] + 1);
+      setSettingNumber('gcodeLineNumber', data[3] + 1); //recovery line number
     }
     if (gcodeObject) {
       const totalTime = gcodeObject.userData.totalTime;
@@ -339,10 +340,13 @@ function onQueueCount(data) {
         }
       }
     }
+    if (isJob) {
+      $('#progressbar').data('progress').val(donepercent);
+      updateWidgetState({progress: donepercent});
+    }
   }
 
   $('#gcodesent').html("Job Queue: " + data[0]);
-  $('#progressbar').data('progress').val(donepercent);
 }
 
 function toastErrorAlarm(data) {
@@ -753,8 +757,6 @@ function initSocket() {
 
   socket.on('features', onFeatures);
 
-  socket.on('queueCount', onQueueCount);
-
   socket.on('toastErrorAlarm', toastErrorAlarm);
 
   socket.on('toastError', toastError);
@@ -775,6 +777,8 @@ function initSocket() {
     socket.on('showSettings', showAppSettings);
 
     socket.on('recentFiles', onRecentFiles);
+
+    socket.on('queueCount', onQueueCount);
 
     socket.on('jobComplete', onJobComplete);
 
