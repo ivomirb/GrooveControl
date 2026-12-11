@@ -285,11 +285,9 @@ function onConnection(socket) {
 }
 
 function onDocReady(result) {
-  if (!result.isWidget) {
-    result.gcode = getCurrentGcode();
-    result.filename = path.basename(status.misc.lastFilePath);
-    result.recentFiles = persistentConfig.recentFiles;
-  }
+  result.gcode = getCurrentGcode();
+  result.filename = path.basename(status.misc.lastFilePath);
+  result.recentFiles = persistentConfig.recentFiles;
 }
 
 function initFiles() {

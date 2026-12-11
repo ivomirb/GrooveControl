@@ -137,12 +137,12 @@ $(document).ready(function() {
   }
 
   initSocket();
-  socket.emit('docReady', isJogWidget, onDocReady);
 
   if (isJogWidget) {
     widgetSocketReady();
   } else {
     settingsSocketReady();
+    socket.emit('docReady', onAppDocReady);
   }
 });
 
@@ -191,26 +191,24 @@ function reloadPage() {
   }
 }
 
-function onDocReady(data) {
-  if (!isJogWidget) {
-    onGrbl(data.firmware);
-    if (data.gcode) {
-     onGcodeUpload(data.gcode, data.filename);
-    }
-    onRecentFiles(data.recentFiles);
-    onSysInfo(data.sysInfo);
-
-    $('#disableAutoStartTick').toggle(data.platform == 'win32' || data.platform == 'linux');
-    if (editor) {
-      editor.session.setNewLineMode(data.platform == 'win32' ? "windows" : "unix");
-    }
-
-    if (data.platform == 'linux') {
-      $('#disableAutoStartLabel').html("Disable Tray Icon"); // no autostart on linux
-    }
-
-    setChangelog(data.changelogText);
+function onAppDocReady(data) {
+  onGrbl(data.firmware);
+  if (data.gcode) {
+    onGcodeUpload(data.gcode, data.filename);
   }
+  onRecentFiles(data.recentFiles);
+  onSysInfo(data.sysInfo);
+
+  $('#disableAutoStartTick').toggle(data.platform == 'win32' || data.platform == 'linux');
+  if (editor) {
+    editor.session.setNewLineMode(data.platform == 'win32' ? "windows" : "unix");
+  }
+
+  if (data.platform == 'linux') {
+    $('#disableAutoStartLabel').html("Disable Tray Icon"); // no autostart on linux
+  }
+
+  setChangelog(data.changelogText);
 
   if (localStorage.getItem('previousVersion')) {
     let version = getSettingNumber('previousVersion', 0);

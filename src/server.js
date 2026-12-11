@@ -55,10 +55,9 @@ function removeDocReadyHandler(handler) {
   }
 }
 
-function onDocReady(isWidget, callback) {
+function onDocReady(callback) {
   serverEmit('status', status);
   const result = {
-    isWidget: isWidget,
     platform: process.platform,
   };
   docReadyHandlers.forEach((x) => x(result));
@@ -68,21 +67,26 @@ function onDocReady(isWidget, callback) {
 function onConnection(socket) {
   debug_log("New IO Connection ");
 
-  if (socket.handshake.auth.room) {
-    socket.join(socket.handshake.auth.room);
+  const room = socket.handshake.auth.room;
+  if (room) {
+    socket.join(room);
   }
 
   connectionHandlers.forEach((x) => x(socket));
 
-  socket.on('docReady', onDocReady);
+  if (room == "app") {
+    socket.on('docReady', onDocReady);
 
-  socket.on('widgetState', function(data) {
-    serverEmitWidgets('widgetState', data);
-  });
+    socket.on('widgetState', function(data) {
+      serverEmitWidgets('widgetState', data);
+    });
+  }
 
-  socket.on('widget', function(data) {
-    serverEmitApp('widget', data);
-  });
+  if (room == "widget") {
+    socket.on('widget', function(data) {
+      serverEmitApp('widget', data);
+    });
+  }
 }
 
 // Security improvements: allow requests only from local origin
