@@ -196,6 +196,7 @@ function parseGcodeInWebWorker(gcode) {
         activateContentTab('consoletab');
         $('#timeRemaining').html("");
       }
+      $('#progressbar').data('progress').val(0);
 
       setGridSize(xmin, xmax, ymin, ymax);
       resetView(gcodeObject);
