@@ -711,7 +711,7 @@ function shortcutsReference() {
 `
   } else {
     shortcutsTable += `
-<tr><td>Actviate Console</td><td>F6</td><td></td></tr>
+<tr><td>Activiate Console</td><td>F6</td><td></td></tr>
 <tr><td>Help &amp; Troubleshooting</td><td>F1</td><td></td></tr>
 `
   }
