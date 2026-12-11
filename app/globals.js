@@ -153,4 +153,5 @@ const usedFunctions = {
   setPreDefinedPosition,
   clearRotaryOffset,
   onFakeRotaryClick,
+  shortcutsReference,
 };
