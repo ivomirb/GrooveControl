@@ -462,6 +462,17 @@ function smartHome() {
   }
 }
 
+function checkSize() {
+  const bbox = gcodeObject.userData.bbox;
+  const moves =
+    "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
+    "$J=G90G21X" + (bbox.max.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
+    "$J=G90G21X" + (bbox.max.x).toFixed(3) + " Y" + (bbox.max.y).toFixed(3) + " F" + jogRate.y + "\n" +
+    "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.max.y).toFixed(3) + " F" + jogRate.x + "\n" +
+    "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.y + "\n";
+  sendGcode(moves);
+}
+
 function toastJogWillHit(axis) {
   printLog("<span class='fg-red'>[ jog ] </span><span class='fg-red'>Unable to jog toward " + axis + ", will hit soft-limit</span>")
   Metro.toast.create("Unable to jog toward " + axis + ", will hit soft-limit", null, 1000, "bg-darkRed fg-white")
@@ -662,14 +673,5 @@ function jogDocReady() {
 
   $('#homeBtn').on('click', smartHome);
 
-  $('#chkSize').on('click', function() {
-    const bbox = gcodeObject.userData.bbox;
-    const moves =
-      "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
-      "$J=G90G21X" + (bbox.max.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
-      "$J=G90G21X" + (bbox.max.x).toFixed(3) + " Y" + (bbox.max.y).toFixed(3) + " F" + jogRate.y + "\n" +
-      "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.max.y).toFixed(3) + " F" + jogRate.x + "\n" +
-      "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.y + "\n";
-    sendGcode(moves);
-  });
+  $('#chkSize').on('click', checkSize);
 }

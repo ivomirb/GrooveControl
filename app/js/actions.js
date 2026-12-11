@@ -251,7 +251,11 @@ const inputActions = [
     friendlyName: "Check Size",
     label: `<i class="far fa-square fg-openbuilds fa-fw"></i> Check Size`,
     defaultKey: "",
-    keydown: reloadJobFile,
+    keydown: () => {
+      if (laststatus && laststatus.comms.connectionStatus == 2 && gcodeObject) {
+        checkSize();
+      }
+    },
     hold: true,
   },
 
@@ -260,7 +264,11 @@ const inputActions = [
     friendlyName: "Home",
     label: `<i class="fas fa-home fg-openbuilds fa-fw"></i> Home`,
     defaultKey: "home",
-    keydown: smartHome,
+    keydown: () => {
+      if (laststatus && (laststatus.comms.connectionStatus == 2 || laststatus.comms.connectionStatus == 5) && grblParams.$22 != 0) {
+        smartHome();
+      }
+    },
     hold: true,
   },
 
@@ -282,10 +290,11 @@ const inputActions = [
     label: `<i class="fas fa-chart-line fg-openbuilds fa-fw"></i> Goto XYZ Zero`,
     defaultKey: "del",
     keydown: () => {
-      sendGcode('G0 G21 G90');
-      sendGcode('G0 Z5');
-      sendGcode('G0 X0 Y0');
-      sendGcode('G0 Z0');
+      if (laststatus && laststatus.comms.connectionStatus == 2) {
+        sendGcode("$J=G90 G21 Z5 F" + jogRate.z);
+        sendGcode("$J=G90 G21 X0 Y0 F" + jogRate.x);
+        sendGcode("$J=G90 G21 Z0 F" + jogRate.z);
+      }
     },
     hold: true,
   },
@@ -622,6 +631,142 @@ function findInputAction(name) {
     }
   }
   return null;
+}
+
+function shortcutsReference() {
+  let shortcutsTable = `
+<table id="shortcutsTable">
+  <thead>
+    <tr>
+      <th>Action</th>
+      <th>Shortcut</th>`;
+  if (!disableGamepad) {
+    shortcutsTable += `<th>Button</th>`;
+  }
+  shortcutsTable += `
+    </tr>
+  </thead>
+  <tbody>
+  <tr>
+`;
+
+  let rowCount = 0;
+  for (const action of inputActions) {
+    if (action.name == "combo") continue;
+    let kbd = "";
+    let gamepad = "";
+    if (!disableKeyboardShortcuts && keyboardShortcuts[action.name]) {
+      kbd = capitalizeShortcut(keyboardShortcuts[action.name]);
+    }
+    if (!disableGamepad && gamepadShortcuts[action.name]) {
+      gamepad = getGamepadButtonName(gamepadShortcuts[action.name]);
+      if (gamepadShortcutsHold[action.name]) {
+        gamepad += " (Hold)";
+      }
+    }
+    if (kbd || gamepad) {
+      shortcutsTable += `
+      <tr>
+        <td>` + action.friendlyName + `</td>
+        <td>` + escapeHTML(kbd) + `</td>`;
+      if (!disableGamepad) {
+        shortcutsTable += `<td>` + escapeHTML(gamepad) + `</td>`;
+      }
+      shortcutsTable += `</tr>`;
+      rowCount++;
+    }
+  }
+
+  for (const macro of buttonsarray) {
+    if (macro.shortcut) {
+      let kbd = "";
+      let gamepad = "";
+      if (macro.shortcut.startsWith("button ") || macro.shortcut.startsWith("*button ")) {
+        if (!disableGamepad) {
+          gamepad = getGamepadButtonName(macro.shortcut);
+          if (macro.hold) {
+            gamepad += " (Hold)";
+          }
+        }
+      } else {
+        kbd = capitalizeShortcut(macro.shortcut);
+      }
+      if (kbd || gamepad) {
+        shortcutsTable += `<tr>
+          <td>Macro: ` + escapeHTML(macro.title) + `</td>
+          <td>` + escapeHTML(kbd) + `</td>`;
+        if (!disableGamepad) {
+          shortcutsTable += `<td>` + escapeHTML(gamepad) + `</td>`;
+        }
+        shortcutsTable += `</tr>`;
+        rowCount++;
+      }
+    }
+  }
+
+  if (disableGamepad) {
+    shortcutsTable += `
+<tr><td>Actviate Console</td><td>F6</td></tr>
+<tr><td>Help &amp; Troubleshooting</td><td>F1</td></tr>
+`
+  } else {
+    shortcutsTable += `
+<tr><td>Activiate Console</td><td>F6</td><td></td></tr>
+<tr><td>Help &amp; Troubleshooting</td><td>F1</td><td></td></tr>
+`
+  }
+  rowCount += 2;
+
+  shortcutsTable += `
+  </tbody>
+</table>`;
+
+  let content = "";
+  if (disableKeyboardShortcuts) {
+    content += `<div class="ml-1 mb-1"><small><b>Note:</b> The keyboard shortcuts are currently disabled from the settings.</small></div>`;
+  }
+  if (disableGamepad) {
+    content += `<div class="ml-1 mb-1"><small><b>Note:</b> The gamepad is currently disabled from the settings.</small></div>`;
+  }
+
+  content += `
+<div style="overflow-y:auto; max-height:400px;">
+` + shortcutsTable + `
+</div>
+`;
+
+  Metro.dialog.create({
+    clsDialog: 'dark',
+    title: "Groove Controls",
+    content: content,
+    width: 650,
+    onClose: function () {
+      $('.print-document').remove();
+    },
+    actions: [{
+        caption: "Save To PDF",
+        cls: "info",
+        onclick: function () {
+          socket.emit('savePdf');
+        }
+      },
+      {
+        caption: "OK",
+        cls: "js-dialog-close success",
+        onclick: function () {}
+      },
+    ],
+  });
+
+  let printContent = `
+<div class="print-document">
+  <h3 style="margin-top:0px;">Groove Controls</h3>
+  <div style="column-count:2; column-gap:28px; column-fill:` + (rowCount > 20 ? "balance" : "auto") + `; width:100%; font-size:12px;">
+    ` + shortcutsTable + `
+  </div>
+</div>`;
+
+  $('body').append(printContent);
 }
 
 function actionsDocReady() {

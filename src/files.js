@@ -270,6 +270,43 @@ function saveFileRequest(req, res) {
   });
 }
 
+async function saveWindowPdf() {
+  let pdf;
+  try {
+    pdf = await jogWindowAPI.getJogWindow().webContents.printToPDF({
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+
+    const saveFileParams = {
+      id: "settings",
+      title: "Save PDF",
+      filters: [
+        {name: "PDF files", extensions: ["pdf"]},
+        {name: "All files", extensions: ["*"]},
+      ],
+    };
+
+    saveFileDialog(saveFileParams, function (filePath) {
+      try {
+        fs.writeFileSync(filePath, pdf);
+      } catch (err) {
+        dialog.showMessageBox(jogWindowAPI.getJogWindow(), {
+          type: 'error',
+          buttons: ['OK'],
+          message: err.toString()
+        });
+      }
+    });
+  } catch (err) {
+    dialog.showMessageBox(jogWindowAPI.getJogWindow(), {
+      type: 'error',
+      buttons: ['OK'],
+      message: err.toString()
+    });
+  }
+}
+
 function onConnection(socket) {
   socket.on('saveFileDialog', saveFileDialog);
 
@@ -282,6 +319,8 @@ function onConnection(socket) {
   socket.on('reopenFile', reopenGcodeFile);
 
   socket.on('clearRecentFiles', clearRecentFiles);
+
+  socket.on('savePdf', saveWindowPdf);
 }
 
 function onDocReady(result) {
