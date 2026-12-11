@@ -505,6 +505,7 @@ function setSimIdx(idx) {
   if (gcodeObject && gcodeObject.userData.hasGeo) {
     let minute;
     if (simIdx < 0) {
+      minute = undefined;
     } else if (simIdx < gcodeObject.userData.pointCount) {
       minute = gcodeObject.userData.startArray[simIdx];
     } else {
@@ -699,7 +700,7 @@ function simStepBack() {
 function simSetProgress(progress) {
   if (gcodeObject && simRunning && !suppressProgress && progress != simSliderValue) {
     simSliderValue = progress;
-    let newIdx = undefined;
+    let newIdx;
     let partial = 0;
     if (progress == 0) {
       newIdx = 0;
