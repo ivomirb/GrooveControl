@@ -55,9 +55,10 @@ function removeDocReadyHandler(handler) {
   }
 }
 
-function onDocReady(callback) {
+function onDocReady(isWidget, callback) {
   serverEmit('status', status);
   const result = {
+    isWidget: isWidget,
     platform: process.platform,
   };
   docReadyHandlers.forEach((x) => x(result));
@@ -66,6 +67,10 @@ function onDocReady(callback) {
 
 function onConnection(socket) {
   debug_log("New IO Connection ");
+
+  if (socket.handshake.auth.room) {
+    socket.join(socket.handshake.auth.room);
+  }
 
   connectionHandlers.forEach((x) => x(socket));
 
@@ -157,6 +162,14 @@ function serverEmit(event, data) {
   io.sockets.emit(event, data);
 }
 
+function serverEmitApp(event, data) {
+  io.to('app').emit(event, data);
+}
+
+function serverEmitWidgets(event, data) {
+  io.to('widget').emit(event, data);
+}
+
 function serverEmitOutput(data) {
   io.sockets.emit('data', data);
 }
@@ -164,6 +177,8 @@ function serverEmitOutput(data) {
 export {
   app,
   serverEmit,
+  serverEmitApp,
+  serverEmitWidgets,
   serverEmitOutput,
   addConnectionHandler,
   removeConnectionHandler,

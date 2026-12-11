@@ -136,7 +136,7 @@ $(document).ready(function() {
   }
 
   initSocket();
-  socket.emit('docReady', onDocReady);
+  socket.emit('docReady', isJogWidget, onDocReady);
 });
 
 function toggleSyncLine() {
