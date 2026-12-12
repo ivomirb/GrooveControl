@@ -3,62 +3,70 @@ const surfacingWizardTemplate = `
       <div class="row mb-2">
         <div class="cell-sm-7">
           <div class="row mb-2">
-            <label class="cell-sm-6">Surfacing Bit Diameter</label>
+            <label class="cell-sm-6 mt-1">Surfacing Bit Diameter</label>
             <div class="cell-sm-6">
-              <input id="surfaceDiameter" type="number" data-role="input" data-append="mm" data-clear-button="false" value="22" data-editable="true">
+              <input id="surfaceDiameter" type="number" step="any" data-role="input" data-append="mm" data-clear-button="false" data-editable="true" />
             </div>
           </div>
 
           <div class="row mb-2">
-            <label class="cell-sm-6">Stepover</label>
+            <label class="cell-sm-6 mt-1">Stepover</label>
             <div class="cell-sm-6">
-              <input id="surfaceStepover" type="number" data-role="input" data-append="%" data-clear-button="false" value="40" data-editable="true">
+              <input id="surfaceStepover" type="number" data-role="input" data-append="%" data-clear-button="false" data-editable="true" />
             </div>
           </div>
 
           <div class="row mb-2">
-            <label class="cell-sm-6">Feedrate</label>
+            <label class="cell-sm-6 mt-1">Feedrate</label>
             <div class="cell-sm-6">
-              <input id="surfaceFeedrate" type="number" maxlength="5" data-role="input" data-append="mm/min" data-clear-button="false" value="800" data-editable="true"
-                oninput="javascript: if (this.value.length > this.maxLength) this.value = this.value.slice(0, this.maxLength);">
-            </div>
-          </div>
-
-          <div class="row mb-2 pb-2  border-bottom bd-dialog">
-            <label class="cell-sm-6">Spindle RPM</label>
-            <div class="cell-sm-6">
-              <input id="surfaceRPM" type="number" data-role="input" data-append="RPM" data-clear-button="false" value="1000" data-editable="true">
-            </div>
-          </div>
-
-          <div class="row mb-2">
-            <label class="cell-sm-6">Width <small class="dark">(X-Axis)</small></label>
-            <div class="cell-sm-6">
-              <input id="surfaceX" type="number" data-role="input" data-append="mm" data-clear-button="false" value="200" data-editable="true">
-            </div>
-          </div>
-
-          <div class="row mb-2">
-            <label class="cell-sm-6">Length <small class="dark">(Y-Axis)</small></label>
-            <div class="cell-sm-6">
-              <input id="surfaceY" type="number" data-role="input" data-append="mm" data-clear-button="false" value="300" data-editable="true">
+              <input id="surfaceFeedrate" type="number" step="any" data-role="input" data-append="mm/min" data-clear-button="false" data-editable="true" />
             </div>
           </div>
 
           <div class="row mb-2 pb-2 border-bottom bd-dialog">
-            <label class="cell-sm-6"
-               data-tippy-content="Allows the center of the bit to travel the full Width and Length, which effctively extends the surfaced area by the bit's radius.<br>
-                 Best when surfacing the entire spoilboard. Use with caution when flattening stock">Extend by Tool Radius</label>
+            <label class="cell-sm-6 mt-1">Spindle RPM</label>
+            <div class="cell-sm-6">
+              <input id="surfaceRPM" type="number" data-role="input" data-append="RPM" data-clear-button="false" data-editable="true" />
+            </div>
+          </div>
+
+          <div class="row mb-2">
+            <label class="cell-sm-6 mt-1">Width <small class="dark">(X-Axis)</small><span class="far fa-question-circle ml-1"
+              data-tippy-content="The surfaced area will extend in the X dimension from 0 to the specified width in work coordinates"></span>
+            </label>
+            <div class="cell-sm-6">
+              <input id="surfaceX" type="number" step="any" data-role="input" data-append="mm" data-clear-button="false" data-editable="true">
+            </div>
+          </div>
+
+          <div class="row mb-2">
+            <label class="cell-sm-6 mt-1">Length <small class="dark">(Y-Axis)</small><span class="far fa-question-circle ml-1"
+              data-tippy-content="The surfaced area will extend in the Y dimension from 0 to the specified length in work coordinates"></span>
+            </label>
+            <div class="cell-sm-6">
+              <input id="surfaceY" type="number" step="any" data-role="input" data-append="mm" data-clear-button="false" data-editable="true">
+            </div>
+          </div>
+
+          <div class="row mb-2 pb-2 border-bottom bd-dialog">
+            <label class="cell-sm-6 mt-1">Tool Limits<span class="far fa-question-circle ml-1"
+              data-tippy-content="Use this setting to limit the reach of the tool in relation to the selected area
+                <ul>
+                  <li><b>Tool Inside Area:</b> The tool will be restricted to stay inside the area. Best used for flattening stock</li>
+                  <li><b>Tool Center Inside Area:</b> The tool's center will reach the entire area, extending the cut by the tool's radius.
+                    Best used for surfacing the entire spoilboard</li>
+                </ul>"></span>
+            </label>
             <div class="cell-sm-6">
               <select id="extendRadius" data-role="input" data-clear-button="false">
-                <option value="enabled">Enabled</option>
-                <option value="disabled" selected>Disabled</option>
+                <option value="disabled" selected>Tool Inside Area</option>
+                <option value="enabled">Tool Center Inside Area</option>
               </select>
             </div>
           </div>
 
           <div class="row mb-2 pb-2 border-bottom bd-dialog">
-            <label class="cell-sm-6">Surface Direction</label>
+            <label class="cell-sm-6 mt-1">Surface Direction</label>
             <div class="cell-sm-6">
               <select id="surfaceDirection" data-role="input" data-clear-button="false">
                 <option value="X" selected>Along X-Axis</option>
@@ -68,21 +76,25 @@ const surfacingWizardTemplate = `
           </div>
 
           <div class="row mb-2">
-            <label class="cell-sm-6">Cut Depth per Pass</label>
+            <label class="cell-sm-6 mb-2 mt-1">Total Cut Depth<span class="far fa-question-circle ml-1"
+              data-tippy-content="Enter the total depth to be cut.<br>For a single pass use the same value in <b>Cut Depth per Pass</b>.<br>For multiple passes use a smaller depth per pass value."></span>
+            </label>
             <div class="cell-sm-6">
-              <input id="surfaceDepth" type="number" data-role="input" data-append="mm" data-clear-button="false" value="2" data-editable="true">
+              <input id="surfaceFinalDepth" type="number" step="any" data-role="input" data-append="mm" data-clear-button="false" data-editable="true">
             </div>
           </div>
 
           <div class="row mb-2 pb-2 border-bottom bd-dialog">
-            <label class="cell-sm-6  mb-2">Final Cut Depth</label>
+            <label class="cell-sm-6 mt-1">Cut Depth per Pass</label>
             <div class="cell-sm-6">
-              <input id="surfaceFinalDepth" type="number" data-role="input" data-append="mm" data-clear-button="false" value="2" data-editable="true">
+              <input id="surfaceDepth" type="number" step="any" data-role="input" data-append="mm" data-clear-button="false" data-editable="true">
             </div>
           </div>
 
           <div class="row mb-2 pb-2 border-bottom bd-dialog">
-            <label class="cell-sm-6">Enable Coolant/Vacuum</label>
+            <label class="cell-sm-6 mt-1">Enable Coolant/Vacuum<span class="far fa-question-circle ml-1"
+              data-tippy-content="Adds the M8 command to turn on the coolant"></span>
+            </label>
             <div class="cell-sm-6">
               <select id="surfaceCoolant" data-role="input" data-clear-button="false">
                 <option value="enabled" selected>Enabled</option>
@@ -92,7 +104,9 @@ const surfacingWizardTemplate = `
           </div>
 
           <div class="row mb-2 pb-2 border-bottom bd-dialog">
-            <label class="cell-sm-6">Enable Framing</label>
+            <label class="cell-sm-6 mt-1">Enable Framing<span class="far fa-question-circle ml-1"
+              data-tippy-content="Adds an extra cutting move on both sides to clear the edges"></span>
+            </label>
             <div class="cell-sm-6">
               <select id="surfaceFraming" data-role="input" data-clear-button="false">
                 <option value="enabled" selected>Enabled</option>
@@ -161,33 +175,31 @@ function populateSurfaceToolForm() {
     surfaceDirection: "X"
   });
 
-  $('#surfaceDiameter').val(data.surfaceDiameter);
-  $('#surfaceStepover').val(data.surfaceStepover);
-  $('#surfaceFeedrate').val(data.surfaceFeedrate);
-  $('#surfaceX').val(data.surfaceX);
-  $('#surfaceY').val(data.surfaceY);
-  $('#surfaceDepth').val(data.surfaceDepth);
-  if (data.surfaceFinalDepth != undefined) {
-    $('#surfaceFinalDepth').val(data.surfaceFinalDepth);
+  if (unit == "in") {
+    $('#surfaceDiameter').val((data.surfaceDiameter / 25.4).toFixed(3));
+    $('#surfaceFeedrate').val((data.surfaceFeedrate / 25.4).toFixed(3));
+    $('#surfaceX').val((data.surfaceX / 25.4).toFixed(3));
+    $('#surfaceY').val((data.surfaceY / 25.4).toFixed(3));
+    $('#surfaceDepth').val((data.surfaceDepth / 25.4).toFixed(3));
+    $('#surfaceFinalDepth').val((data.surfaceFinalDepth / 25.4).toFixed(3));
+
+    $('#surfaceDiameter, #surfaceX, #surfaceY, #surfaceDepth, #surfaceFinalDepth').attr('data-append', "inches");
+    $('#surfaceFeedrate').attr('data-append', "in/min");
   } else {
-    $('#surfaceFinalDepth').val(data.surfaceDepth);
-  }
-  if (data.surfaceCoolant != undefined) {
-    $('#surfaceCoolant').val(data.surfaceCoolant)
-  }
-  if (data.surfaceFraming != undefined) {
-    $('#surfaceFraming').val(data.surfaceFraming)
-  }
-  if (data.extendRadius!= undefined) {
-    $('#extendRadius').val(data.extendRadius)
+    $('#surfaceDiameter').val(data.surfaceDiameter);
+    $('#surfaceFeedrate').val(data.surfaceFeedrate);
+    $('#surfaceX').val(data.surfaceX);
+    $('#surfaceY').val(data.surfaceY);
+    $('#surfaceDepth').val(data.surfaceDepth);
+    $('#surfaceFinalDepth').val(data.surfaceFinalDepth);
   }
 
-  $('#surfaceRPM').val(data.surfaceRPM)
-
-  if (data.surfaceDirection != undefined) {
-    $('#surfaceDirection').val(data.surfaceDirection); // Restore surface direction
-  }
-
+  $('#surfaceStepover').val(data.surfaceStepover);
+  $('#surfaceCoolant').val(data.surfaceCoolant);
+  $('#surfaceFraming').val(data.surfaceFraming);
+  $('#extendRadius').val(data.extendRadius);
+  $('#surfaceRPM').val(data.surfaceRPM);
+  $('#surfaceDirection').val(data.surfaceDirection);
 }
 
 function createSurfaceGcode() {
@@ -205,15 +217,29 @@ function createSurfaceGcode() {
     extendRadius: $('#extendRadius').val(),
     surfaceDirection: $('#surfaceDirection').val() // New dropdown value
   };
+  if (unit == "in") {
+    data.surfaceDiameter = Math.round(data.surfaceDiameter * 25400) / 1000;
+    data.surfaceFeedrate = Math.round(data.surfaceFeedrate * 25400) / 1000;
+    data.surfaceX = Math.round(data.surfaceX * 25400) / 1000;
+    data.surfaceY = Math.round(data.surfaceY * 25400) / 1000;
+    data.surfaceDepth = Math.round(data.surfaceDepth * 25400) / 1000;
+    data.surfaceFinalDepth = Math.round(data.surfaceFinalDepth * 25400) / 1000;
+  }
 
   if (data.surfaceFinalDepth > data.surfaceDepth) {
     console.log("multipass");
-  } else if (data.surfaceFinalDepth == data.surfaceDepth || data.surfaceFinalDepth < data.surfaceDepth) {
+  } else {
     console.log("singlepass");
     data.surfaceFinalDepth = data.surfaceDepth;
   }
 
   setSettingObject('lastSurfacingTool', data);
+
+  if (data.surfaceDepth <= 0) {
+    printLog("<span class='fg-darkRed'>[ Surfacing / Flattening Wizard ] </span><span class='fg-red'>The depth per pass needs to be a positive number</span>");
+    activateContentTab('consoletab');
+    return;
+  }
 
   let startpoint, endpoint, primaryAxis, secondaryAxis;
   const offsetRadius = data.extendRadius == "enabled" ? 0 : data.surfaceDiameter / 2;
@@ -254,21 +280,9 @@ function createSurfaceGcode() {
 
   let gcode =
     `; Surfacing / Flattening Operation
-; Endmill Diameter: ` +
-    data.surfaceDiameter +
-    `mm
-; Stepover: ` +
-    data.surfaceStepover +
-    `%, Feedrate: ` +
-    data.surfaceFeedrate +
-    `mm/min
-; ` + primaryAxis + `: ` +
-    (primaryAxis === "X" ? data.surfaceX : data.surfaceY) +
-    `, ` + secondaryAxis + `: ` +
-    (secondaryAxis === "X" ? data.surfaceX : data.surfaceY) +
-    `, Z: ` +
-    data.surfaceDepth +
-    `
+; Endmill Diameter: ` + data.surfaceDiameter + `mm
+; Stepover: ` + data.surfaceStepover + `%, Feedrate: ` + data.surfaceFeedrate + `mm/min
+; ` + primaryAxis + `: ` + data['surface' + primaryAxis] +  `, ` + secondaryAxis + `: ` + data['surface' + secondaryAxis] + `, Z: ` + data.surfaceDepth + `
 G54; Work Coordinates
 G21; mm-mode
 G90; Absolute Positioning
@@ -287,8 +301,8 @@ G1 F` +
     data.surfaceFeedrate + ` ; Set feedrate\n`;
 
   // MULTIPASS
-  for (let q = data.surfaceDepth; q < data.surfaceFinalDepth + data.surfaceDepth; q += data.surfaceDepth) {
-    const zval = q > data.surfaceFinalDepth ? -data.surfaceFinalDepth : -q;
+  for (let depth = data.surfaceDepth; depth < data.surfaceFinalDepth + data.surfaceDepth; depth += data.surfaceDepth) {
+    const zval = -Math.min(depth, data.surfaceFinalDepth);
 
     gcode += `\nG0 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` Z10 ; Move to start Position
 `;
