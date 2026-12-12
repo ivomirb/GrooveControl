@@ -357,8 +357,7 @@ function runProbeNew() {
 
     let xmacro = `
     ; Header
-    G21 ; mm mode
-    G10 P0 L20 X0 ; zero out current location
+    G91 G21 ; relative, mm mode
 
     ; Probe X
     G38.2 X25 F100 ; Probe X
@@ -366,14 +365,14 @@ function runProbeNew() {
 
     if (probemode.secondpass) {
       xmacro += `
-        G1 G91 X-1 F1000 ; Retract 1 mm
+        G1 X-1 F1000 ; Retract 1 mm
         G38.2 X5 F50 ; Second pass
         G4 P0.4`;
     }
 
     xmacro += `
     G10 P0 L20 X` + xoffset + ` ; set X as offset and half endmill diameter
-    $J=G91 G21 X-2 F1000 ; Retract`;
+    G1 X-2 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
     socket.emit('runJob', { data: xmacro}, probeReportCallback);
@@ -385,22 +384,22 @@ function runProbeNew() {
     captureWcsHistory('Before <b>Probe Y</b>');
     let ymacro = `
     ; Header
-    G21 ; mm mode
-    G10 P0 L20 Y0 ; zero out current location
+    G91 G21 ; relative, mm mode
 
-    G38.2 Y25 F100 ; probe Y
+    ; Probe Y
+    G38.2 Y25 F100 ; Probe Y
     G4 P0.4`;
 
     if (probemode.secondpass) {
       ymacro += `
-        G1 G91 Y-1 F1000 ; Retract 1 mm
+        G1 Y-1 F1000 ; Retract 1 mm
         G38.2 Y5 F50 ; Second pass
         G4 P0.4`;
     }
 
     ymacro += `
     G10 P0 L20 Y` + yoffset + ` ; set Y as offset and half endmill diameter
-    $J=G91 G21 Y-2 F1000 ; Retract`;
+    G1 Y-2 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
     socket.emit('runJob', { data: ymacro}, probeReportCallback);
@@ -412,21 +411,23 @@ function runProbeNew() {
     captureWcsHistory('Before <b>Probe Z</b>');
 
     let zmacro = `
-    G21
-    G10 P0 L20 Z0
-    G38.2 Z-25 F100
+    ; Header
+    G91 G21 ; relative, mm mode
+
+    ; Probe Z
+    G38.2 Z-25 F100 ; Probe Z
     G4 P0.4`;
 
     if (probemode.secondpass) {
       zmacro += `
-        G1 G91 Z1 F1000; Retract 1 mm
+        G1 Z1 F1000; Retract 1 mm
         G38.2 Z-5 F50 ; Second pass
         G4 P0.4`;
     }
 
     zmacro += `
     G10 P0 L20 Z` + zoffset + `
-    $J=G91 G21 Z5 F1000 ; Retract`;
+    G1 Z5 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
     socket.emit('runJob', { data: zmacro}, probeReportCallback);
@@ -439,8 +440,7 @@ function runProbeNew() {
 
     let zmacro = `
     ; Header
-    G21 ; mm mode
-    G10 P0 L20 Z0 ; zero out current location
+    G91 G21 ; relative, mm mode
 
     ; Probe Z
     G38.2 Z-25 F100 ; Probe Z
@@ -448,14 +448,14 @@ function runProbeNew() {
 
     if (probemode.secondpass) {
       zmacro += `
-        G1 G91 Z1 F1000 ; Retract 1 mm
+        G1 Z1 F1000 ; Retract 1 mm
         G38.2 Z-5 F50 ; Second pass
         G4 P0.4`;
     }
 
     zmacro += `
     G10 P0 L20 Z` + zoffset + ` ; Set Z` + zoffset + ` where ` + zoffset + ` is thickness of plate
-    $J=G91 G21 Z5 F1000 ; Retract`;
+    G1 Z5 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
     socket.emit('runJob', { data: zmacro}, probeReportCallback);
