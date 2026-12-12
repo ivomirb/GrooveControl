@@ -1,8 +1,15 @@
 "use strict";
 
 var simIdx, timefactor = 1,
-  object, simRunning = false, simPaused = false,
+  simRunning = false, simPaused = false,
   suppressProgress = false, simDragPaused = false;
+var simSliderValue = undefined;
+
+var gcodeWorker;
+var gcodeWorkerCallback;
+var gcodeObject = false; // represents the loaded gcode. may be a line object or a generic table
+// eslint-disable-next-line no-unused-vars
+var object; // alias for gcodeObject for backwards compatibility
 
 var simTween = false;
 var frameTime = undefined;
@@ -14,87 +21,110 @@ var SIM_DISPLAY_TYPE = 1;
 
 var TOOL_SPIN_RATE = 2; // 2 radians per second
 
-function convertParsedDataToObject(parsedData) {
+function convertParsedDataToObject(parsedData, generateGeo) {
   if (!parsedData.error) {
     try {
-      const gArray = parsedData.gArray;
-      const xArray = parsedData.xArray;
-      const yArray = parsedData.yArray;
-      const zArray = parsedData.zArray;
+      let result;
+      if (generateGeo) {
+        const gArray = parsedData.gArray;
+        const xArray = parsedData.xArray;
+        const yArray = parsedData.yArray;
+        const zArray = parsedData.zArray;
 
-      const geometry = new THREE.BufferGeometry();
+        const geometry = new THREE.BufferGeometry();
 
-      const material = new THREE.LineBasicMaterial({
-        vertexColors: THREE.VertexColors,
-        transparent: true,
-        opacity: 0.8,
-      });
-      const positions = [];
-      const colors = [];
+        const material = new THREE.LineBasicMaterial({
+          vertexColors: THREE.VertexColors,
+          transparent: true,
+          opacity: 0.8,
+        });
+        const positions = [];
+        const colors = [];
 
-      const themeColors = Theme.lines;
+        const themeColors = Theme.lines;
 
-      let gLast = undefined;
-      let xLast = undefined;
-      let yLast = undefined;
-      let zLast = undefined;
-      for (let i = 0; i < parsedData.pointCount; i++) {
-        const g = gArray[i];
-        const x = xArray[i];
-        const y = yArray[i];
-        const z = zArray[i];
+        let gLast = undefined;
+        let xLast = undefined;
+        let yLast = undefined;
+        let zLast = undefined;
+        for (let i = 0; i < parsedData.pointCount; i++) {
+          const g = gArray[i];
+          const x = xArray[i];
+          const y = yArray[i];
+          const z = zArray[i];
 
-        const color = (g == 0 || g == 1 || g == 2) ? themeColors[g] :themeColors[3];
+          const color = (g == 0 || g == 1 || g == 2) ? themeColors[g] :themeColors[3];
 
-        if (gLast != undefined && gLast != g) {
-          // if switching colors, repeat the last point with the new color
+          if (gLast != undefined && gLast != g) {
+            // if switching colors, repeat the last point with the new color
+            colors.push(color.R, color.G, color.B);
+            positions.push(xLast, yLast, zLast);
+          }
+          positions.push(x, y, z);
           colors.push(color.R, color.G, color.B);
-          positions.push(xLast, yLast, zLast);
+          gLast = g;
+          xLast = x;
+          yLast = y;
+          zLast = z;
         }
-        positions.push(x, y, z);
-        colors.push(color.R, color.G, color.B);
-        gLast = g;
-        xLast = x;
-        yLast = y;
-        zLast = z;
+
+        geometry.addAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.addAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+        geometry.computeBoundingSphere();
+
+        const line = new THREE.Line(geometry, material);
+        line.geometry.computeBoundingBox();
+        line.userData.pointCount = parsedData.pointCount;
+        line.userData.gArray = parsedData.gArray;
+        line.userData.srcArray = parsedData.srcArray;
+        line.userData.offsetArray = parsedData.offsetArray;
+        line.userData.startArray = parsedData.startArray;
+        line.userData.durationArray = parsedData.durationArray;
+        line.userData.xArray = parsedData.xArray;
+        line.userData.yArray = parsedData.yArray;
+        line.userData.zArray = parsedData.zArray;
+        line.name = 'gcodeobject';
+        result = line;
+      } else {
+        result = {userData:{}};
       }
-
-      geometry.addAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      geometry.addAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-
-      geometry.computeBoundingSphere();
-
-      const line = new THREE.Line(geometry, material);
-      line.geometry.computeBoundingBox();
-      const box = line.geometry.boundingBox.clone();
-      if (box.isEmpty()) {
-        box.expandByPoint({x:0, y:0, z:0});
+      result.userData.bbox = {
+        min: {x: parsedData.boundingBox.minX, y: parsedData.boundingBox.minY, z: parsedData.boundingBox.minZ},
+        max: {x: parsedData.boundingBox.maxX, y: parsedData.boundingBox.maxY, z: parsedData.boundingBox.maxZ},
+      };
+      if (result.userData.bbox.min.x == undefined || result.userData.bbox.min.x > result.userData.bbox.max.x) {
+        result.userData.bbox.min.x = 0;
+        result.userData.bbox.max.x = 0;
       }
-      line.userData.pointCount = parsedData.pointCount;
-      line.userData.gArray = parsedData.gArray;
-      line.userData.srcArray = parsedData.srcArray;
-      line.userData.offsetArray = parsedData.offsetArray;
-      line.userData.startArray = parsedData.startArray;
-      line.userData.durationArray = parsedData.durationArray;
-      line.userData.xArray = parsedData.xArray;
-      line.userData.yArray = parsedData.yArray;
-      line.userData.zArray = parsedData.zArray;
-      line.userData.bbbox2 = box;
-      line.userData.totalTime = parsedData.totalTime;
-      line.userData.toolRanges = parsedData.toolRanges;
-      line.name = 'gcodeobject';
-      return line;
+      if (result.userData.bbox.min.y == undefined || result.userData.bbox.min.y > result.userData.bbox.max.y) {
+        result.userData.bbox.min.y = 0;
+        result.userData.bbox.max.y = 0;
+      }
+      if (result.userData.bbox.min.z == undefined || result.userData.bbox.min.z > result.userData.bbox.max.z) {
+        result.userData.bbox.min.z = 0;
+        result.userData.bbox.max.z = 0;
+      }
+      if (result.userData.bbox.min.a == undefined || result.userData.bbox.min.a > result.userData.bbox.max.a) {
+        result.userData.bbox.min.a = 0;
+        result.userData.bbox.max.a = 0;
+      }
+      result.userData.totalTime = parsedData.totalTime;
+      result.userData.preciseEstimate = parsedData.preciseEstimate;
+      result.userData.toolRanges = parsedData.toolRanges;
+      result.userData.flags = parsedData.flags;
+      return result;
     } catch (ex) {
       parsedData.error = ex.toString();
     }
   }
-  printLog("<span class='fg-red'>[ g-code parser ]</span><span class='fg-darkGreen'> G-code Preview failed</span>");
-  printLog("<span class='fg-red'>[ g-code parser ]</span><span class='fg-darkGreen'> " + escapeHTML(parsedData.error) + "</span>");
+  printLog("<span class='fg-red'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview failed</span>");
+  printLog("<span class='fg-red'>[ G-code parser ]</span><span class='fg-darkGreen'> " + escapeHTML(parsedData.error) + "</span>");
   return false;
 }
 
 function getGcodeLine(pointIndex) {
-  const offset = object.userData.offsetArray[pointIndex];
+  const offset = gcodeObject.userData.offsetArray[pointIndex];
   let end = currentGcode.indexOf('\n', offset);
   if (end > offset && currentGcode[end - 1] == '\r') {
     end--;
@@ -103,67 +133,128 @@ function getGcodeLine(pointIndex) {
 }
 
 function parseGcodeInWebWorker(gcode) {
+  if (gcodeWorker) {
+    gcodeWorker.terminate();
+    gcodeWorker = undefined;
+  }
   currentGcode = gcode;
   simstop();
-  if (object) {
-    disposeGeometryAndRemove(object);
+  if (gcodeObject && gcodeObject.geometry) {
+    disposeGeometryAndRemove(gcodeObject);
   }
-  object = false;
-  if (webgl && !disable3Dgcodepreview) {
-    const worker = new Worker('js/3dview/verylitegcodeviewer.js');
-    worker.addEventListener('message', function(e) {
-      if (e.data.progress != undefined) {
-        $('#3dviewlabel').html(' 3D View (rendering, please wait... ' + e.data.progress + '% )')
+  gcodeObject = false;
+  object = gcodeObject;
+  const generateGeo = webgl && !disable3Dgcodepreview;
+  gcodeWorker = new Worker('js/3dview/verylitegcodeviewer.js');
+  gcodeWorker.addEventListener('message', function(e) {
+    if (e.data.progress != undefined) {
+      if (generateGeo) {
+        $('.3dviewlabel').html(' 3D View (rendering, please wait... ' + e.data.progress + '% )')
       } else {
-        object = convertParsedDataToObject(e.data);
-        if (!viewSettings.toolpath) {
-          viewSettings.toolpath = true; // // force-show on load
-          $('#viewToolpathSetting:checkbox').prop('checked', true);
-          saveViewSettings();
-        }
-
-        if (object) {
-          worker.terminate();
-          scene.add(object);
-          lastToolRange = undefined;
-
-          setGridSize(object.userData.bbbox2.min.x, object.userData.bbbox2.max.x, object.userData.bbbox2.min.y, object.userData.bbbox2.max.y);
-
-          if (webgl) {
-            activateContentTab('gcodeviewertab');
-          }
-          clearSceneFlag = true;
-          resetView(object);
-          const timeremain = object.userData.totalTime;
-
-          if (!isNaN(timeremain)) {
-            // output formattedTime to UI here
-            $('#timeRemaining').html("Estimate: " + minToTime(timeremain));
-            printLog("<span class='fg-darkRed'>[ g-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Succesfully: Estimated G-code Run Time: <b>" + minToTime(timeremain) + "</b>")
-          } else {
-            $('#timeRemaining').html("");
-          }
-          $('#3dviewicon').removeClass('fa-pulse');
-          $('#3dviewlabel').html(' 3D View');
-        } else {
-          // Didn't get an Object
-          activateContentTab('consoletab');
-          $('#timeRemaining').html("");
-          $('#3dviewicon').removeClass('fa-pulse');
-          $('#3dviewlabel').html(' 3D View');
-        }
+        $('#progressbar').data('progress').val(e.data.progress);
+      }
+      if (gcodeWorkerCallback) {
+        gcodeWorkerCallback({progress:e.data.progress});
+      }
+    } else {
+      gcodeWorker.terminate();
+      gcodeWorker = undefined;
+      gcodeObject = convertParsedDataToObject(e.data, generateGeo);
+      object = gcodeObject;
+      gcodeObject.userData.gcode = gcode;
+      if (!viewSettings.toolpath) {
+        viewSettings.toolpath = true; // // force-show on load
+        $('#viewToolpathSetting:checkbox').prop('checked', true);
+        saveViewSettings();
       }
 
-    }, false);
+      let xmin = 0;
+      let ymin = 0;
+      let xmax = DEFAULT_GRID_MAXX;
+      let ymax = DEFAULT_GRID_MAXY;
+      if (gcodeObject) {
+        if (generateGeo && gcodeObject.userData.pointCount > 0) {
+          scene.add(gcodeObject);
+          xmin = gcodeObject.userData.bbox.min.x;
+          ymin = gcodeObject.userData.bbox.min.y;
+          xmax = gcodeObject.userData.bbox.max.x;
+          ymax = gcodeObject.userData.bbox.max.y;
+        }
 
-    worker.postMessage({
-      'data': gcode
-    });
+        activateContentTab('gcodeviewertab');
 
-    $('#3dviewicon').addClass('fa-pulse');
+        const totalTime = gcodeObject.userData.totalTime;
+        if (!isNaN(totalTime)) {
+          // output formattedTime to UI here
+          $('#timeRemaining').html("Estimate: " + minToTime(totalTime));
+          printLog("<span class='fg-darkRed'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Succesfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
+        } else {
+          $('#timeRemaining').html("");
+        }
+      } else {
+        // Didn't get an Object
+        activateContentTab('consoletab');
+        $('#timeRemaining').html("");
+      }
+      $('#progressbar').data('progress').val(0);
 
-    // populateToolChanges(gcode)
+      if (webgl) {
+        setGridSize(xmin, xmax, ymin, ymax);
+        resetView(gcodeObject);
+      }
+
+      $('.3dviewicon').removeClass('fa-pulse');
+      $('.3dviewlabel').html(' 3D View');
+      if (gcodeWorkerCallback) {
+        gcodeWorkerCallback({success:!!gcodeObject});
+      }
+
+      lastToolRange = undefined;
+      clearSceneFlag = true;
+    }
+
+  }, false);
+
+  let machineParams = {
+    xMaxFeed: grblParams.$110 ? parseFloat(grblParams.$110) : undefined,
+    yMaxFeed: grblParams.$111 ? parseFloat(grblParams.$111) : undefined,
+    zMaxFeed: grblParams.$112 ? parseFloat(grblParams.$112) : undefined,
+    aMaxFeed: grblParams.$113 ? parseFloat(grblParams.$113) : undefined,
+    xAccel: grblParams.$120 ? parseFloat(grblParams.$120) : undefined,
+    yAccel: grblParams.$121 ? parseFloat(grblParams.$121) : undefined,
+    aAccel: grblParams.$123 ? parseFloat(grblParams.$123) : undefined,
+  };
+  if (localStorage.getItem('machineParams') != null) {
+    try {
+      const settings = JSON.parse(localStorage.getItem('machineParams'));
+      machineParams.xMaxFeed = machineParams.xMaxFeed || settings.xMaxFeed;
+      machineParams.yMaxFeed = machineParams.yMaxFeed || settings.yMaxFeed;
+      machineParams.zMaxFeed = machineParams.zMaxFeed || settings.zMaxFeed;
+      machineParams.aMaxFeed = machineParams.aMaxFeed || settings.aMaxFeed;
+      machineParams.xAccel = machineParams.xAccel || settings.xAccel;
+      machineParams.yAccel = machineParams.yAccel || settings.yAccel;
+      machineParams.zAccel = machineParams.zAccel || settings.zAccel;
+      machineParams.aAccel = machineParams.aAccel || settings.aAccel;
+    // eslint-disable-next-line no-empty
+    } catch {}
   }
+  machineParams.xMaxFeed = machineParams.xMaxFeed || 1000;
+  machineParams.yMaxFeed = machineParams.yMaxFeed || 1000;
+  machineParams.zMaxFeed = machineParams.zMaxFeed || 1000;
+  machineParams.aMaxFeed = machineParams.aMaxFeed || 3600;
+  machineParams.xAccel = machineParams.xAccel || 300;
+  machineParams.yAccel = machineParams.yAccel || 300;
+  machineParams.zAccel = machineParams.zAccel || 300;
+  machineParams.aAccel = machineParams.aAccel || 300;
+  localStorage.setItem('machineParams', JSON.stringify(machineParams));
+
+  gcodeWorker.postMessage({
+    data: gcode,
+    generateGeo: generateGeo,
+    machineParams: machineParams,
+  });
+
+  $('#3dviewicon').addClass('fa-pulse');
 }
 
 function simSpeed(speed) {
@@ -179,8 +270,8 @@ function simSpeed(speed) {
 function runSimFrom(startindex) {
   activateContentTab('gcodeviewertab');
   if (startindex > 1) {
-    for (let i = 0; i < object.userData.pointCount; i++) {
-      if (object.userData.srcArray[i] >= startindex-1) {
+    for (let i = 0; i < gcodeObject.userData.pointCount; i++) {
+      if (gcodeObject.userData.srcArray[i] >= startindex-1) {
         sim(i, true);
         return;
       }
@@ -190,14 +281,27 @@ function runSimFrom(startindex) {
 }
 
 function resetConePosition() {
-  const idx = Math.max(Math.min(simIdx - 1, object.userData.pointCount - 1), 0);
-  const posx = object.userData.xArray[idx];
-  const posy = object.userData.yArray[idx];
-  const posz = object.userData.zArray[idx];
+  const idx = Math.max(Math.min(simIdx - 1, gcodeObject.userData.pointCount - 1), 0);
+  const posx = gcodeObject.userData.xArray[idx];
+  const posy = gcodeObject.userData.yArray[idx];
+  const posz = gcodeObject.userData.zArray[idx];
 
   cone.position.x = posx;
   cone.position.y = posy;
   cone.position.z = posz;
+}
+
+function setSimIdx(idx) {
+  simIdx = idx;
+  if (syncEditorLineFlag && gcodeObject && laststatus && laststatus.comms.connectionStatus <= 2) {
+    if (simIdx >= 0 && simIdx < gcodeObject.userData.pointCount) {
+      const srcLine = gcodeObject.userData.srcArray[simIdx];
+      syncEditorLine(srcLine + 1);
+    } else if (simIdx >= gcodeObject.userData.pointCount && gcodeObject.userData.pointCount > 0) {
+      const srcLine = gcodeObject.userData.srcArray.at(-1);
+      syncEditorLine(srcLine + 2);
+    }
+  }
 }
 
 function sim(fromLine, paused) {
@@ -206,14 +310,15 @@ function sim(fromLine, paused) {
     return;
   }
 
-  if (typeof(object) == 'undefined' || object.userData.pointCount == 0) {
+  if (typeof(gcodeObject) == 'undefined' || !gcodeObject || gcodeObject.userData.pointCount == 0) {
     const message = `No Gcode in Preview yet: Please load G-code from the Open G-code button first before running simulation`
     Metro.toast.create(message, null, 3000, 'bg-red');
     simstop();
    return;
   }
 
-  simIdx = fromLine;
+  simSliderValue = undefined;
+  setSimIdx(fromLine);
   if (SIM_DISPLAY_TYPE == 1) {
     $('#simText').show();
     $('#simText > span').html("");
@@ -263,10 +368,12 @@ function runSim() {
   let simTimeInSec = 0;
   let resetCone = false;
 
-  for (;simIdx < object.userData.pointCount; simIdx++) {
-    let simTimeMins = object.userData.durationArray[simIdx];
-    if (object.userData.gArray[simIdx] == 0 && grblParams.$110 != undefined)
+  let sidx = simIdx;
+  for (; sidx < gcodeObject.userData.pointCount; sidx++) {
+    let simTimeMins = gcodeObject.userData.durationArray[sidx];
+    if (!gcodeObject.userData.preciseEstimate && gcodeObject.userData.gArray[sidx] == 0 && grblParams.$110 != undefined) {
       simTimeMins *= 1000 / parseFloat(grblParams.$110); // adjust rapid speed if it is known
+    }
     simTimeInSec += simTimeMins * 60;
     if (simPaused) {
       simTimeInSec = Math.max(simTimeInSec, 0.01); // to prevent the paused tween from completing
@@ -276,8 +383,9 @@ function runSim() {
     }
     resetCone = true;
   }
+  setSimIdx(sidx);
 
-  if (simIdx >= object.userData.pointCount) {
+  if (simIdx >= gcodeObject.userData.pointCount) {
     simpause();
     if (simTween)
       simTween.kill();
@@ -298,13 +406,13 @@ function runSim() {
   }
 
   if (SIM_DISPLAY_TYPE == 0) {
-    const srcLine = object.userData.srcArray[simIdx];
+    const srcLine = gcodeObject.userData.srcArray[simIdx];
     $('#conetext').html(`<span class="tally success drop-shadow">Line ` + (srcLine+1) + ": " + getGcodeLine(simIdx) + `</span>`);
   }
 
-  const posx = object.userData.xArray[simIdx];
-  const posy = object.userData.yArray[simIdx];
-  const posz = object.userData.zArray[simIdx];
+  const posx = gcodeObject.userData.xArray[simIdx];
+  const posy = gcodeObject.userData.yArray[simIdx];
+  const posz = gcodeObject.userData.zArray[simIdx];
 
   if (simTween)
     simTween.kill();
@@ -320,7 +428,7 @@ function runSim() {
     onComplete: function() {
       simTween = false;
       if (simRunning) {
-        simIdx++;
+        setSimIdx(simIdx + 1);
         runSim();
       }
     }
@@ -344,12 +452,12 @@ function simpause() {
 
 function simStepBack() {
   let newIdx = undefined;
-  const atEnd = simIdx >= object.userData.pointCount;
-  let line = atEnd ? object.userData.srcArray[object.userData.pointCount-1] + 1 : object.userData.srcArray[simIdx];
-  if (!atEnd && ((simTween && simTween.time() > 0) || (simIdx > 0 && object.userData.srcArray[simIdx-1] == line))) {
+  const atEnd = simIdx >= gcodeObject.userData.pointCount;
+  let line = atEnd ? gcodeObject.userData.srcArray[gcodeObject.userData.pointCount-1] + 1 : gcodeObject.userData.srcArray[simIdx];
+  if (!atEnd && ((simTween && simTween.time() > 0) || (simIdx > 0 && gcodeObject.userData.srcArray[simIdx-1] == line))) {
     // in the middle if a line, go back to the start
-    for (let i = atEnd ? object.userData.pointCount - 1 : simIdx; i >= 0; i--) {
-      const li = object.userData.srcArray[i];
+    for (let i = atEnd ? gcodeObject.userData.pointCount - 1 : simIdx; i >= 0; i--) {
+      const li = gcodeObject.userData.srcArray[i];
       if (li == line)
         newIdx = i;
       else if (li < line)
@@ -358,7 +466,7 @@ function simStepBack() {
   } else {
     // already at the start of a line, find a previous line
     for (let i = simIdx - 1; i >= 0; i--) {
-      const li = object.userData.srcArray[i];
+      const li = gcodeObject.userData.srcArray[i];
       if (newIdx == undefined) {
         if (li < line) {
           line = li;
@@ -373,7 +481,7 @@ function simStepBack() {
   }
 
   if (newIdx != undefined) {
-    simIdx = newIdx;
+    setSimIdx(newIdx);
     if (simTween) {
       simTween.kill();
       simTween = false;
@@ -384,20 +492,21 @@ function simStepBack() {
 }
 
 function simSetProgress(progress) {
-  if (object && simRunning && !suppressProgress) {
+  if (gcodeObject && simRunning && !suppressProgress && progress != simSliderValue) {
+    simSliderValue = progress;
     let newIdx = undefined;
     let partial = 0;
     if (progress == 100) {
-      newIdx = object.userData.pointCount;
+      newIdx = gcodeObject.userData.pointCount;
     } else {
-      const time = object.userData.totalTime * progress / 100;
-      for (let i = 0; i < object.userData.pointCount; i++) {
+      const time = gcodeObject.userData.totalTime * progress / 100;
+      for (let i = 0; i < gcodeObject.userData.pointCount; i++) {
         if (time == 0) {
           newIdx = i;
           break;
         }
-        const startTime = object.userData.startArray[i];
-        const timeMins = object.userData.durationArray[i];
+        const startTime = gcodeObject.userData.startArray[i];
+        const timeMins = gcodeObject.userData.durationArray[i];
         if (time >= startTime && time < startTime + timeMins) {
           // TODO: possible binary search optimization
           newIdx = i;
@@ -407,7 +516,7 @@ function simSetProgress(progress) {
       }
     }
     if (newIdx != undefined) {
-      simIdx = newIdx;
+      setSimIdx(newIdx);
       if (simTween) {
         simTween.kill();
         simTween = false;
@@ -425,19 +534,20 @@ function simSetProgress(progress) {
 function simUpdateProgress() {
   if (!suppressProgress) {
     let progress = 0;
-    if (object) {
-      if (simIdx >= object.userData.pointCount || object.userData.totalTime == 0) {
+    if (gcodeObject) {
+      if (simIdx >= gcodeObject.userData.pointCount || gcodeObject.userData.totalTime == 0) {
         progress = 100;
       } else {
-        progress = object.userData.startArray[simIdx];
+        progress = gcodeObject.userData.startArray[simIdx];
         if (simTween)
-          progress += object.userData.durationArray[simIdx] * simTween.progress();
-        progress *= 100 / object.userData.totalTime;
+          progress += gcodeObject.userData.durationArray[simIdx] * simTween.progress();
+        progress = Math.floor(progress * 100 / gcodeObject.userData.totalTime);
       }
     }
 
     suppressProgress = true;
     $('#simProgress').data('slider').val(progress);
+    simSliderValue = progress;
     suppressProgress = false;
   }
 }
@@ -455,19 +565,19 @@ function simDragStop() {
 }
 
 function simStepForward() {
-  if (simIdx >= object.userData.pointCount)
+  if (simIdx >= gcodeObject.userData.pointCount)
     return;
 
-  let newIdx = object.userData.pointCount;
-  const line = object.userData.srcArray[simIdx];
+  let newIdx = gcodeObject.userData.pointCount;
+  const line = gcodeObject.userData.srcArray[simIdx];
   // find the next line
-  for (let i = simIdx + 1; i < object.userData.pointCount; i++)
-    if (object.userData.srcArray[i] > line) {
+  for (let i = simIdx + 1; i < gcodeObject.userData.pointCount; i++)
+    if (gcodeObject.userData.srcArray[i] > line) {
       newIdx = i;
       break;
     }
 
-  simIdx = newIdx;
+  setSimIdx(newIdx);
   if (simTween) {
     simTween.kill();
     simTween = false;
@@ -477,7 +587,7 @@ function simStepForward() {
 }
 
 function simresume() {
-  if (simIdx < object.userData.pointCount) {
+  if (simIdx < gcodeObject.userData.pointCount) {
     simPaused = false;
     $('#pauseSimBtn').show();
     $('#resumeSimBtn').hide();
@@ -555,8 +665,8 @@ function simAnimate() {
       $('#gcodesent').html("X:" + posx.toFixed(2) + "&nbsp;&nbsp;&nbsp;Y:" + posy.toFixed(2) + "&nbsp;&nbsp;&nbsp;Z:" + posz.toFixed(2));
     } else {
       let html;
-      if (simIdx >= 0 && simIdx < object.userData.pointCount) {
-        const srcLine = object.userData.srcArray[simIdx];
+      if (simIdx >= 0 && simIdx < gcodeObject.userData.pointCount) {
+        const srcLine = gcodeObject.userData.srcArray[simIdx];
         html = "Line " + (srcLine+1) + ": " + getGcodeLine(simIdx);
       } else {
         html = "&lt;END&gt;";
@@ -569,7 +679,7 @@ function simAnimate() {
     if (lastToolRange && simIdx >= lastToolRange.startPoint && simIdx < lastToolRange.endPoint) {
       spin = lastToolRange.direction;
     } else {
-      for (const range of object.userData.toolRanges) {
+      for (const range of gcodeObject.userData.toolRanges) {
         if (simIdx >= range.startPoint && simIdx < range.endPoint) {
           lastToolRange = range;
           spin = range.direction;

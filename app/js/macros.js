@@ -3,6 +3,7 @@
 var buttonsarray = [];
 var macroCodeType = "gcode";
 var currentEditMacro = undefined;
+var currentEditMacroButton = false;
 var failedAutorunButtons = [];
 
 // eslint-disable-next-line no-unused-vars
@@ -16,28 +17,33 @@ function saveMacroButtons() {
   localStorage.setItem('macroButtons', JSON.stringify(buttonsarray));
 }
 
-function populateMacroButtons(runStartups) {
+function populateMacroButtons(firstRun, safeMode) {
   $('#macroToolsBtn').parent().nextAll().remove();
 
   for (let i = 0; i < buttonsarray.length; i++) {
     const button = buttonsarray[i];
 
-    if (button.jsrunonstartup && runStartups) {
-      try {
-        executeJS(button.javascript);
-        const icon = "";
-        const source = "macros";
-        const string = "Macro: <b>" + button.title + "</b> executed on startup!";
-        const printLogCls = "fg-blue";
-        printLogModern(icon, source, string, printLogCls);
-      } catch(ex) {
-        const icon = "";
-        const source = "macros";
-        const string = "Macro: <b>" + button.title + "</b> failed on startup!";
-        const printLogCls = "fg-red";
-        printLogModern(icon, source, string, printLogCls);
-        printLogModern(icon, source, escapeHTML(ex.toString()), printLogCls);
-        failedAutorunButtons.push(button);
+    if (firstRun && button.codetype == "javascript") {
+      if (button.javascript && button.javascript.startsWith(JAVASCRIPT_LOAD_PREFIX)) {
+        button.javascript = loadJavascriptFile(button.javascript);
+      }
+      if (button.jsrunonstartup && !safeMode) {
+        try {
+          executeJS(button.javascript);
+          const icon = "";
+          const source = "macros";
+          const string = "Macro: <b>" + button.title + "</b> executed on startup!";
+          const printLogCls = "fg-blue";
+          printLogModern(icon, source, string, printLogCls);
+        } catch(ex) {
+          const icon = "";
+          const source = "macros";
+          const string = "Macro: <b>" + button.title + "</b> failed on startup!";
+          const printLogCls = "fg-red";
+          printLogModern(icon, source, string, printLogCls);
+          printLogModern(icon, source, escapeHTML(ex.toString()), printLogCls);
+          failedAutorunButtons.push(button);
+        }
       }
     }
 
@@ -48,30 +54,33 @@ function populateMacroButtons(runStartups) {
 
     let shortcut = "";
     let shortcutIcon = "";
-    if (failedAutorunButtons.indexOf(button) >= 0) {
+    if (failedAutorunButtons.includes(button)) {
       shortcut = ": [Failed on autorun]";
       shortcutIcon = "fas fa-exclamation-triangle fa-fw fg-red";
     }
     else if (button.shortcut && button.shortcut.length > 0) {
-      shortcut = ": [" + capitalizeShortcut(button.shortcut) + "]";
-      shortcutIcon = "macrokbd-icon far fa-keyboard fa-fw";
+      if (button.shortcut.startsWith("button ") || button.shortcut.startsWith("*button ")) {
+        shortcut = ": [" + getGamepadButtonName(button.shortcut) + "]";
+        shortcutIcon = "macrokbd-icon fas fa-gamepad fa-fw";
+      } else {
+        shortcut = ": [" + capitalizeShortcut(button.shortcut) + "]";
+        shortcutIcon = "macrokbd-icon far fa-keyboard fa-fw";
+      }
     }
 
     let codetypeDisplay = button.codetype;
     let buttonClass = "macrobtn-grbl";
     if (button.codetype == "javascript") {
       buttonClass = button.jsrunalways ? "macrobtn-always" : "macrobtn-js";
-      if (button.javascript && button.javascript.startsWith(JAVASCRIPT_LOAD_PREFIX)) {
-        button.javascript = loadJavascriptFile(button.javascript);
-      }
       if (button.jsrunonstartup) {
         codetypeDisplay = "js:autorun";
       }
     }
 
+    const tooltip = button.tooltip ? `data-tippy-allowhtml="false" data-tippy-content="` + button.tooltip + `"` : "";
     const buttonHtml = `
-      <button id="macroBtn` + i + `" class="` + buttonClass + ` m-1 command-button command-button-macro drop-shadow outline ` + button.colorClass + `" title="` + button.tooltip + `" oncontextmenu="macroContextMenu(` + i + `)" onclick="runMacro('` + i + `');">
-        <span title="Code Type: ` + button.codetype + `" class="macrotype">` + codetypeDisplay + `</span>
+      <button id="macroBtn` + i + `" class="` + buttonClass + ` m-1 command-button command-button-macro drop-shadow outline ` + button.colorClass + `" ` + tooltip + ` oncontextmenu="macroContextMenu(` + i + `)" onclick="runMacro('` + i + `');">
+        <span data-tippy-content="Code Type: ` + button.codetype + `" class="macrotype">` + codetypeDisplay + `</span>
         <div class="macrotitle">
           <span class="` + button.icon + ` icon"></span>
           <span class="caption mt-2">` + button.title + `</span>
@@ -117,6 +126,8 @@ function onMacroShorcutKeyDown(event) {
       $('#alreadyAssignedWarnMacro').hide();
       $('#macrokeyboardshortcut').val(capitalizeShortcut(newVal));
       $('#macrokeyboardshortcut').parent().removeClass('alert').addClass('primary');
+      currentEditMacroButton = false;
+      $('#macroShortcutHoldButtonDiv').hide();
     }
   }
 }
@@ -148,8 +159,10 @@ function editMacro(buttonIdx, fileName, script) {
   let color = "";
   let tooltip = "";
   let shortcut = "";
+  let hold = false;
   let jsrunonstartup = "";
   let jsrunalways = "";
+  currentEditMacroButton = false;
 
   if (buttonIdx >= 0) {
     button = buttonsarray[buttonIdx];
@@ -161,7 +174,14 @@ function editMacro(buttonIdx, fileName, script) {
     color = button.colorClass;
     tooltip = button.tooltip;
     if (button.shortcut && button.shortcut.length > 0) {
-      shortcut = capitalizeShortcut(button.shortcut);
+      shortcut = button.shortcut;
+      if (shortcut.startsWith("button ") || shortcut.startsWith("*button ")) {
+        currentEditMacroButton = shortcut;
+        shortcut = getGamepadButtonName(shortcut);
+        hold = button.hold;
+      } else {
+        shortcut = capitalizeShortcut(shortcut);
+      }
     }
     jsrunonstartup = button.jsrunonstartup ? "checked" : "";
     jsrunalways = button.jsrunalways ? "checked" : "";
@@ -172,7 +192,7 @@ function editMacro(buttonIdx, fileName, script) {
         title = fileName.slice(0, -3);
         codetype = "javascript";
         javascript = script;
-      } else if (["gcode", "gc", "tap", "nc", "cnc"].indexOf(ext) >= 0) {
+      } else if (["gcode", "gc", "tap", "nc", "cnc"].includes(ext)) {
         title = fileName.slice(0, -ext.length - 1);
         gcode = script;
       }
@@ -244,17 +264,17 @@ function editMacro(buttonIdx, fileName, script) {
             </div>
             <div id="macroJavascriptEditField" style="display:none;" >
               <span class="text-small">Enter JavaScript code to execute</span>
-              <span class="far fa-question-circle" title="You can prototype your code using the browser's development console. Press Ctrl+Shift+I to activate it."></span>
+              <span class="far fa-question-circle" data-tippy-placement="top-start" data-tippy-content="You can prototype your code using the browser's development console.<br>Press Ctrl+Shift+I to activate it."></span>
               <textarea wrap="off" id="macrojs" type="text" value="" style="overflow-y: auto; height: calc(100vh - 568px); resize: none; tab-size: 2;" rows="4"  data-editable="true"></textarea>
               <div class="row">
                 <div style="margin-left:12px;">
                   <input type="checkbox" data-role="checkbox" data-caption="Autorun on startup" data-caption-position="left" data-style="2" id="jsRunOnStartup" ` + jsrunonstartup + `>
                 </div>
-                <span class="far fa-question-circle ml-1 mt-2" title="The macro script will execute on startup. You can suppress autorun macros with the -safeMode command line parameter"></span>
+                <span class="far fa-question-circle ml-1 mt-2" data-tippy-content="The macro script will execute on startup. You can suppress autorun macros with the <b>-safeMode</b> command line parameter"></span>
                 <div style="margin-left:12px;">
                   <input type="checkbox" data-role="checkbox" data-caption="Can run while a job is in progress" data-caption-position="left" data-style="2" id="jsRunAlways" ` + jsrunalways + `>
                 </div>
-                <span class="far fa-question-circle ml-1 mt-2" title="Normally macros are disabled while a job is actively streaming because most of the functionality will interfere with the operation.
+                <span class="far fa-question-circle ml-1 mt-2" data-tippy-content="Normally macros are disabled while a job is actively streaming because most of the functionality will interfere with the operation.<br>
 This setting is for the rare cases when you have a macro that is needed during that time, for example for some emergency action."></span>
               </div>
             </div>
@@ -264,10 +284,15 @@ This setting is for the rare cases when you have a macro that is needed during t
 
           <label class="cell-sm-2">Shortcut</label>
           <div class="cell-sm-10">
-            <input id="macrokeyboardshortcut" readonly class="macrokeyboardshortcutinput" type="text" value="` + shortcut + `" data-role="input" data-clear-button="true" data-editable="true"
-              onfocus="onMacroShortcutGetFocus()" onblur="onMacroShortcutLoseFocus()" onchange="onMacroShortcutInputChange()">
+            <div style="display:flex;">
+              <input id="macrokeyboardshortcut" readonly class="macrokeyboardshortcutinput" type="text" value="` + shortcut + `" data-role="input" data-clear-button="true" data-editable="true"
+                onfocus="onMacroShortcutGetFocus()" onblur="onMacroShortcutLoseFocus()" onchange="onMacroShortcutInputChange()">
+              <div  style="padding-left:10px;" id="macroShortcutHoldButtonDiv">
+                <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Hold" id="macroShortcutHoldButton"` + (hold ? 'checked' : '') + ` />
+              </div>
+            </div>
             <span class="text-small fg-red" id="alreadyAssignedWarnMacro" style="display: none; position:absolute; bottom:-20px;"></span>
-            <span class="text-small">Click above to assign a new Keyboard Shortcut to the action.<br>Ctrl, Alt and Shift can be added to create key combinations.</span>
+            <span class="text-small">Click above to assign a new Keyboard / Gamepad Shortcut to the action.<br>Ctrl, Alt and Shift can be added to create key combinations.</span>
           </div>
       </div>
     </div>
@@ -297,7 +322,8 @@ This setting is for the rare cases when you have a macro that is needed during t
           button.javascript = $('#macrojs').val();
           button.colorClass = $('#macrocolor').val();
           button.tooltip = $('#macrotooltip').val();
-          button.shortcut = $('#macrokeyboardshortcut').val().toLowerCase();
+          button.shortcut = currentEditMacroButton || $('#macrokeyboardshortcut').val().toLowerCase();
+          button.hold = currentEditMacroButton && $('#macroShortcutHoldButton').is(':checked');
           button.jsrunonstartup = $('#jsRunOnStartup').is(':checked');
           button.jsrunalways = $('#jsRunAlways').is(':checked');
           const failed = failedAutorunButtons.indexOf(button);
@@ -319,6 +345,7 @@ This setting is for the rare cases when you have a macro that is needed during t
   });
 
   $('#macrokeyboardshortcut').on('keydown', onMacroShorcutKeyDown);
+  $('#macroShortcutHoldButtonDiv').toggle(!!currentEditMacroButton);
 
   IconPicker.Init({
     // Required: You have to set the path of IconPicker JSON file to "jsonUrl" option. e.g. '/content/plugins/IconPicker/dist/iconpicker-1.5.0.json'
@@ -368,24 +395,27 @@ function createMacroFromFile() {
   });
 }
 
-// run it to begin
-if (localStorage.getItem('macroButtons')) {
-  buttonsarray = JSON.parse(localStorage.getItem('macroButtons'));
-}
-
 function macrosDocReady() {
+  if (localStorage.getItem('macroButtons')) {
+    try {
+      const val = JSON.parse(localStorage.getItem('macroButtons'));
+      if (Array.isArray(val)) {
+        buttonsarray = val;
+      }
+    // eslint-disable-next-line no-empty
+    } catch {}
+  }
+
   const urlParams = new URLSearchParams(window.location.search);
   const safeMode = urlParams.get("safeMode") == "true";
-  populateMacroButtons(!safeMode);
+  populateMacroButtons(true, safeMode);
 
-  if (localStorage.getItem('macroGroupView')) {
-    const settings = JSON.parse(localStorage.getItem('macroGroupView'));
-    macroGroupView = typeof(settings.tabVisibility) == "number" ? settings.tabVisibility : 2;
-    if (macroGroupView != 0 && typeof(settings.currentGroupLower) == "string" && macroGroupsLower.indexOf(settings.currentGroupLower) != -1) {
-      currentMacroGroupLower = settings.currentGroupLower;
-    } else {
-      currentMacroGroupLower = "";
-    }
+  const groupSettings = getSettingObject('macroGroupView', {tabVisibility: 2, currentGroupLower: ""});
+  macroGroupView = groupSettings.tabVisibility;
+  if (macroGroupView != 0 && macroGroupsLower.includes(groupSettings.currentGroupLower)) {
+    currentMacroGroupLower = groupSettings.currentGroupLower;
+  } else {
+    currentMacroGroupLower = "";
   }
 
   setMacroGroupView(macroGroupView);
@@ -656,7 +686,7 @@ var macroGroupsLower = [""];
 var selectedMacroGroup = undefined; // used in context menus
 
 function saveMacroGroupView() {
-  localStorage.setItem('macroGroupView', JSON.stringify({tabVisibility: macroGroupView, currentGroupLower: currentMacroGroupLower}));
+  getSettingObject('macroGroupView', {tabVisibility: macroGroupView, currentGroupLower: currentMacroGroupLower});
 }
 
 function setCurrentMacroGroup(groupLower) {
@@ -793,7 +823,7 @@ function rebuildMacroGroupNames() {
   for (const button of buttonsarray) {
     const groupName = sanitizeGroupName(button.group);
     const groupNameLower = groupName.toLowerCase();
-    if (macroGroupsLower.indexOf(groupNameLower) == -1) {
+    if (!macroGroupsLower.includes(groupNameLower)) {
       macroGroups.push(groupName);
       macroGroupsLower.push(groupNameLower);
     }
@@ -821,7 +851,7 @@ function rebuildMacroGroups() {
 function moveMacroToGroup(buttonIdx) {
   let dialogContent = `
 <div class="row mb-2">
-  <label class="cell-sm-3 pt-1" title="Move to existing group">Group:</label>
+  <label class="cell-sm-3 pt-1" data-tippy-content="Move to existing group">Group:</label>
   <div class="cell-sm-9">
   <select id="macroGroup" class="compact-options" data-role="select" data-clear-button="true" data-filter="false" onchange="if (Number($('#macroGroup').val()) == -1) $('#macroGroupNameRow').show(); else $('#macroGroupNameRow').hide()">
     <option value="0">Default</option>
@@ -839,7 +869,7 @@ function moveMacroToGroup(buttonIdx) {
   </div>
 </div>
 <div id="macroGroupNameRow" class="row mb-2">
-  <label class="cell-sm-3 pt-1" title="Enter the name for the new group">Group Name:</label>
+  <label class="cell-sm-3 pt-1" data-tippy-content="Enter the name for the new group">Group Name:</label>
   <div class="cell-sm-9">
     <input id="macroGroupName" data-role="input" data-clear-button="false" data-editable="true" />
   </div>

@@ -3,7 +3,35 @@
 var dlgContext = {};
 
 const inputActions = [
-  { // X-
+  { // Activate Joystick Jog
+    name: "analogJogActivate",
+    friendlyName: "Activate Joystick Move",
+    label: `Activate Joystick Move<br><span class="text-small">Click to activate joysticks</span>`,
+    defaultKey: "",
+    buttondown: activateAnalogJog,
+    gamepad: true,
+    dlgContext: "probe",
+  },
+
+  { // Precise Joystick Move (25% speed)
+    name: "analogJogPrecise",
+    friendlyName: "Precise Joystick Move",
+    label: `Precise Joystick Move<br><span class="text-small">Press and hold to move at 25% speed</span>`,
+    defaultKey: "",
+    gamepad: true,
+    singleKey: true,
+  },
+
+  { // Combo Button
+    name: "combo",
+    friendlyName: "Combo Button",
+    label: `Combo Button<br><span class="text-small">Press and hold for 2-button combos</span>`,
+    defaultKey: "",
+    gamepad: true,
+    singleKey: true,
+  },
+
+    { // X-
     name: "xM",
     friendlyName: "Jog X-",
     label: `<i class="fas fa-arrow-left fg-red fa-fw"></i> Jog X-`,
@@ -145,6 +173,19 @@ const inputActions = [
     label: `<i class="far fa-hand-paper fg-red fa-fw"></i> Abort`,
     defaultKey: "esc",
     keydown: () => {
+      const icon = "";
+      const source =  "keyboard";
+      const string = "Abort requested";
+      const printLogCls = "fg-red";
+      printLogModern(icon, source, string, printLogCls);
+      socket.emit('stop', 'abort');
+    },
+    buttondown: () => {
+      const icon = "";
+      const source =  "gamepad";
+      const string = "Abort requested";
+      const printLogCls = "fg-red";
+      printLogModern(icon, source, string, printLogCls);
       socket.emit('stop', 'abort');
     },
   },
@@ -167,6 +208,7 @@ const inputActions = [
     friendlyName: "Run/Pause",
     label: `<i class="fas fa-play fg-openbuilds fa-fw"></i> Run / <i class="fas fa-pause fg-openbuilds fa-fw"></i> Pause`,
     defaultKey: "space",
+    hold: true,
     keydown: () => {
       if (laststatus && laststatus.comms.connectionStatus == 2) {
         const hasJob = (useEditor && editor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
@@ -209,7 +251,12 @@ const inputActions = [
     friendlyName: "Check Size",
     label: `<i class="far fa-square fg-openbuilds fa-fw"></i> Check Size`,
     defaultKey: "",
-    keydown: reloadJobFile,
+    keydown: () => {
+      if (laststatus && laststatus.comms.connectionStatus == 2 && gcodeObject) {
+        checkSize();
+      }
+    },
+    hold: true,
   },
 
   { // Home All
@@ -217,18 +264,24 @@ const inputActions = [
     friendlyName: "Home",
     label: `<i class="fas fa-home fg-openbuilds fa-fw"></i> Home`,
     defaultKey: "home",
-    keydown: smartHome,
+    keydown: () => {
+      if (laststatus && (laststatus.comms.connectionStatus == 2 || laststatus.comms.connectionStatus == 5) && grblParams.$22 != 0) {
+        smartHome();
+      }
+    },
+    hold: true,
   },
 
   { // Set zero XYZ
     name: "setzeroxyz",
-    friendlyName: "Setzero XYZ",
+    friendlyName: "Set XYZ Zero",
     label: `<i class="fas fa-crosshairs fg-openbuilds fa-fw"></i> Setzero XYZ`,
     defaultKey: "insert",
     keydown: () => {
       captureWcsHistory('Before <b>Set Zero XYZ</b>');
       sendGcode('G10 P0 L20 X0 Y0 Z0');
     },
+    hold: true,
   },
 
   { // Go to zero XYZ
@@ -237,11 +290,13 @@ const inputActions = [
     label: `<i class="fas fa-chart-line fg-openbuilds fa-fw"></i> Goto XYZ Zero`,
     defaultKey: "del",
     keydown: () => {
-      sendGcode('G0 G21 G90');
-      sendGcode('G0 Z5');
-      sendGcode('G0 X0 Y0');
-      sendGcode('G0 Z0');
+      if (laststatus && laststatus.comms.connectionStatus == 2) {
+        sendGcode("$J=G90 G21 Z5 F" + jogRate.z);
+        sendGcode("$J=G90 G21 X0 Y0 F" + jogRate.x);
+        sendGcode("$J=G90 G21 Z0 F" + jogRate.z);
+      }
     },
+    hold: true,
   },
 
   { // Increase Feedrate Override
@@ -335,7 +390,7 @@ const shortcutTooltips = [
     tooltip2: "$zM",
   },
   {
-    id: "#axP",
+    id: "#aP",
     tooltip2: "$aP",
   },
   {
@@ -350,7 +405,7 @@ const shortcutTooltips = [
   {
     id: '#dist01label, #dist1label, #dist10label, #dist100label',
     tooltip: "Select step size for incremental jog",
-    tooltip2: "Decrease $stepM\nIncrease $stepP",
+    tooltip2: "Decrease $stepM<br>Increase $stepP",
   },
   {
     id: '#cancelJogBtn',
@@ -358,38 +413,38 @@ const shortcutTooltips = [
     tooltip2: "$jogstop",
   },
   {
-    id: '*:has(>#jro)',
+    id: '#jrocell',
     tooltip: "Jog speed",
-    tooltip2: "Decrease $jogSpeedM\nIncrease $jogSpeedP",
+    tooltip2: "Decrease $jogSpeedM<br>Increase $jogSpeedP",
   },
   {
-    id: '*:has(>#fro)',
+    id: '#frocell',
     tooltip: "Feed rate override",
-    tooltip2: "Decrease $froDec\nIncrease $froInc",
+    tooltip2: "Decrease $froDec<br>Increase $froInc",
   },
   {
-    id: '*:has(>#tro)',
+    id: '#trocell',
     tooltip: "Tool speed override",
-    tooltip2: "Decrease $troDec\nIncrease $troInc",
+    tooltip2: "Decrease $troDec<br>Increase $troInc",
   },
   {
-    id: '#runBtn',
+    id: '#runBtnDiv',
     tooltip: "Start the job",
     tooltip2: "$playpause",
   },
   {
-    id: '#resumeBtn',
+    id: '#resumeBtnDiv',
     tooltip: "Resume the paused job",
     tooltip2: "$playpause",
   },
   {
-    id: '#pauseBtn',
+    id: '#pauseBtnDiv',
     tooltip: "Pause the running job",
     tooltip2: "$playpause",
   },
   {
-    id: '#stopBtn',
-    tooltip: "Stops the running job",
+    id: '#stopBtnDiv',
+    tooltip: "Stop the running job",
     tooltip2: "$stop",
   },
   {
@@ -398,18 +453,18 @@ const shortcutTooltips = [
     tooltip2: "$estop",
   },
   {
-    id: '#unlockBtn, #unlockBtn2, #unlockBtn3',
+    id: '#unlockBtnDiv, #unlockBtn2Div, #unlockBtn3Div',
     tooltip: "Clear the alarm and unlock the controller",
     tooltip2: "$unlockAlarm",
   },
   {
-    id: "#grblProbeMenu",
+    id: "#grblProbeMenuDiv",
     tooltip: "Open the Probe dialog",
     tooltip2: "$probe",
   },
   {
     id: "#confirmNewProbeBtn",
-    tooltip2: "Confirm Probe Position\n$probe",
+    tooltip2: "Confirm Probe Position<br>$probe",
   },
   {
     id: "#runNewProbeBtn",
@@ -417,12 +472,12 @@ const shortcutTooltips = [
     tooltip2: "$probe",
   },
   {
-    id: '#chkSize',
-    tooltip: "Outlines the XY bounding area of the current job by jogging around the perimeter\nSafety tip: Before you run this, raise the spindle to a sufficient height to avoid any obstacles",
+    id: '#chkSizeDiv',
+    tooltip: "Outlines the XY bounding area of the current job by jogging around the perimeter<br><b>Safety tip:</b> Before you run this, raise the spindle to a sufficient height to avoid any obstacles",
     tooltip2: "$checkSize",
   },
   {
-    id: '#homeBtn',
+    id: '#homeBtnDiv',
     tooltip: "Home all axes",
     tooltip2: "$home",
   },
@@ -441,7 +496,7 @@ const shortcutTooltips = [
     tooltip2: "$openFile",
   },
   {
-    id: '#reloadGcodeBtn',
+    id: '#reloadGcodeDiv',
     tooltip: "Reload the last G-Code file",
     tooltip2: "$reloadFile",
   },
@@ -451,7 +506,7 @@ const shortcutTooltips = [
 function replaceHotkeyTokens(tooltip, forMenu) {
   for (const action of inputActions) {
     const token = '$' + action.name;
-    if (tooltip.indexOf(token) >= 0) {
+    if (tooltip.includes(token)) {
       let hotkey = "";
       if (!disableKeyboardShortcuts) {
         hotkey = keyboardShortcuts[action.name];
@@ -460,7 +515,20 @@ function replaceHotkeyTokens(tooltip, forMenu) {
             hotkey = capitalizeShortcut(hotkey);
           }
           else {
-            hotkey = "Shortcut: " + capitalizeShortcut(hotkey);
+            hotkey = "Shortcut: <b>" + capitalizeShortcut(hotkey) + "</b>";
+          }
+        }
+      }
+      if (!disableGamepad) {
+        const button = getGamepadButtonName(gamepadShortcuts[action.name]);
+        if (button != "") {
+          if (hotkey != "") {
+            hotkey += ", ";
+          }
+          if (forMenu && button.length > 2) {
+            hotkey += button;
+          } else {
+            hotkey += "Gamepad: <b>" + button + "</b>";
           }
         }
       }
@@ -481,17 +549,17 @@ function updateButtonTooltips() {
         tooltip = "Reload " + loadedFileName;
       }
       let tooltip2 = replaceHotkeyTokens(tip.tooltip2, false);
+      let tippyTip = "";
       if (tooltip2) {
         if (tooltip) {
-          $(tip.id).attr('title', tooltip + "\n" + tooltip2);
+          tippyTip = tooltip + "<br>" + tooltip2;
         } else {
-          $(tip.id).attr('title', tooltip2);
+          tippyTip = tooltip2;
         }
       } else if (tooltip) {
-        $(tip.id).attr('title', tooltip);
-      } else {
-        $(tip.id).attr('title', "");
+        tippyTip = tooltip;
       }
+      setTooltip(tip.id, tippyTip);
     } else if (tip.menu) {
       let menu = replaceHotkeyTokens(tip.menu, true);
       $(tip.id).html(menu);
@@ -538,6 +606,16 @@ function advanceProbeSequence() {
   }
 }
 
+function activateAnalogJog() {
+  if (gamepadId !== null && laststatus && laststatus.comms.connectionStatus == 2) {
+    const gamepad = navigator.getGamepads()[gamepadId];
+    if (gamepad) {
+      gamepad.vibrationActuator.playEffect("dual-rumble", {startDelay: 0, duration: 75, strongMagnitude: 0, weakMagnitude: 0.75});
+      analogJogActiveStart = new Date().getTime();
+    }
+  }
+}
+
 function addDlgContext(context) {
   dlgContext[context] = true;
 }
@@ -555,8 +633,145 @@ function findInputAction(name) {
   return null;
 }
 
+function shortcutsReference() {
+  let shortcutsTable = `
+<table id="shortcutsTable">
+  <thead>
+    <tr>
+      <th>Action</th>
+      <th>Shortcut</th>`;
+  if (!disableGamepad) {
+    shortcutsTable += `<th>Button</th>`;
+  }
+  shortcutsTable += `
+    </tr>
+  </thead>
+  <tbody>
+  <tr>
+`;
+
+  let rowCount = 0;
+  for (const action of inputActions) {
+    if (action.name == "combo") continue;
+    let kbd = "";
+    let gamepad = "";
+    if (!disableKeyboardShortcuts && keyboardShortcuts[action.name]) {
+      kbd = capitalizeShortcut(keyboardShortcuts[action.name]);
+    }
+    if (!disableGamepad && gamepadShortcuts[action.name]) {
+      gamepad = getGamepadButtonName(gamepadShortcuts[action.name]);
+      if (gamepadShortcutsHold[action.name]) {
+        gamepad += " (Hold)";
+      }
+    }
+    if (kbd || gamepad) {
+      shortcutsTable += `
+      <tr>
+        <td>` + action.friendlyName + `</td>
+        <td>` + escapeHTML(kbd) + `</td>`;
+      if (!disableGamepad) {
+        shortcutsTable += `<td>` + escapeHTML(gamepad) + `</td>`;
+      }
+      shortcutsTable += `</tr>`;
+      rowCount++;
+    }
+  }
+
+  for (const macro of buttonsarray) {
+    if (macro.shortcut) {
+      let kbd = "";
+      let gamepad = "";
+      if (macro.shortcut.startsWith("button ") || macro.shortcut.startsWith("*button ")) {
+        if (!disableGamepad) {
+          gamepad = getGamepadButtonName(macro.shortcut);
+          if (macro.hold) {
+            gamepad += " (Hold)";
+          }
+        }
+      } else {
+        kbd = capitalizeShortcut(macro.shortcut);
+      }
+      if (kbd || gamepad) {
+        shortcutsTable += `<tr>
+          <td>Macro: ` + escapeHTML(macro.title) + `</td>
+          <td>` + escapeHTML(kbd) + `</td>`;
+        if (!disableGamepad) {
+          shortcutsTable += `<td>` + escapeHTML(gamepad) + `</td>`;
+        }
+        shortcutsTable += `</tr>`;
+        rowCount++;
+      }
+    }
+  }
+
+  if (disableGamepad) {
+    shortcutsTable += `
+<tr><td>Actviate Console</td><td>F6</td></tr>
+<tr><td>Help &amp; Troubleshooting</td><td>F1</td></tr>
+`
+  } else {
+    shortcutsTable += `
+<tr><td>Activiate Console</td><td>F6</td><td></td></tr>
+<tr><td>Help &amp; Troubleshooting</td><td>F1</td><td></td></tr>
+`
+  }
+  rowCount += 2;
+
+  shortcutsTable += `
+  </tbody>
+</table>`;
+
+  let content = "";
+  if (disableKeyboardShortcuts) {
+    content += `<div class="ml-1 mb-1"><small><b>Note:</b> The keyboard shortcuts are currently disabled from the settings.</small></div>`;
+  }
+  if (disableGamepad) {
+    content += `<div class="ml-1 mb-1"><small><b>Note:</b> The gamepad is currently disabled from the settings.</small></div>`;
+  }
+
+  content += `
+<div style="overflow-y:auto; max-height:400px;">
+` + shortcutsTable + `
+</div>
+`;
+
+  Metro.dialog.create({
+    clsDialog: 'dark',
+    title: "Groove Controls",
+    content: content,
+    width: 650,
+    onClose: function () {
+      $('.print-document').remove();
+    },
+    actions: [{
+        caption: "Save To PDF",
+        cls: "info",
+        onclick: function () {
+          socket.emit('savePdf');
+        }
+      },
+      {
+        caption: "OK",
+        cls: "js-dialog-close success",
+        onclick: function () {}
+      },
+    ],
+  });
+
+  let printContent = `
+<div class="print-document">
+  <h3 style="margin-top:0px;">Groove Controls</h3>
+  <div style="column-count:2; column-gap:28px; column-fill:` + (rowCount > 20 ? "balance" : "auto") + `; width:100%; font-size:12px;">
+    ` + shortcutsTable + `
+  </div>
+</div>`;
+
+  $('body').append(printContent);
+}
+
 function actionsDocReady() {
   initKeyboardActions();
+  initGamepadActions();
 
   if (!isJogWidget) {
     updateButtonTooltips();

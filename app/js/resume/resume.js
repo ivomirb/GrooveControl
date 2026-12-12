@@ -3,27 +3,34 @@
 // Thanks @rlwoodjr
 
 function recoverCrashedJob() {
+  const lineNumber = getSettingNumber('gcodeLineNumber', 1, 1, editor.session.getLength());
+
   const resumeTemplate = `
   <form>
     Enter the starting line to recover the job from:
     <br>
-    <span class="text-small">(Make sure you opened the G-code first)</span>
+    <span class="text-small">(Make sure you opened the correct G-code file first)</span>
     <hr>
-    <input id="selectedLineNumber" data-prepend="<i class='fas fa-list-ol'></i> Start from line: " type="number" data-role="input"  data-clear-button="false" value="1" data-editable="true"></input>
+    <input id="selectedLineNumber" data-prepend="<i class='fas fa-list-ol'></i> Start from line: " type="number" data-role="input"  data-clear-button="false" value="` + lineNumber + `" data-editable="true"></input>
   </form>
+  <div class="remark info">
+    <b>Note:</b> The suggested line is just a guess based on the last line that was sent to the machine.
+    In practice the last few queued lines may have been cut short so you may need to start earlier.<br>
+  </div>
   <div class="remark success">
-  Tip: You can pick the line from the G-code Editor tab using the right-click context menu too.</span>
+    <b>Tip:</b> The simulation feature can be a great tool for finding the exact line number to start from.<br>
+You can also pick the line from the G-code Editor tab using the right-click context menu.
   </div>
   <hr>
   <div class="remark warning">
-    NOTE: Use this tool at your own risk. Recovering G-code is a risky operation. You are also responsible for ensuring that work origin is correctly set.  Use at your own risk.
+    <b>Disclaimer:</b> Use this tool at your own risk. Recovering G-code is a risky operation.
+    You are also responsible for ensuring that work origin is correctly set.
   </div>
   `
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-route'></i> Recover Job From Line Number",
     content: resumeTemplate,
-    //toTop: true,
-    //width: '75%',
+    width: 550,
     clsDialog: 'dark',
     actions: [{
         caption: "Proceed to next step",
@@ -203,7 +210,7 @@ function startFromHere(lineNumber) {
         The Recovery strategy will modify the currently loaded G-code like this:
         <hr>
           <ul>
-            <li>Keep the first <span class="tally dark" id="preserveLines"></span> lines of the file as header. It assumes that the header will:</li>
+            <li>Keep the first <span class="tally dark" id="preserveLines"></span> lines of the file as header. The header will:</li>
             <ul>
               <li>Establish the units mm or inch for the entire program</li>
               <li>Raise Z to a safe height</li>
@@ -217,18 +224,19 @@ function startFromHere(lineNumber) {
         Review the recovery strategy and click 'Proceed' to update the loaded gcode to reflect the changes, and update the 3D view.
       </div>
     </form>
+    <div class="remark success">
+      <b>Tip:</b> The simulation feature can help preview the new toolpath as a sanity check.
+    </div>
     <div class="remark warning">
-      NOTE: Use this tool at your own risk. Recovering G-code is a risky operation.
-      You are also responsible for ensuring that work origin is correctly set. Use at your own risk.<br>
-      TIP: The simulation feature can help preview the new toolpath as a sanity check.
+      <b>Disclaimer:</b> Use this tool at your own risk. Recovering G-code is a risky operation.
+      You are also responsible for ensuring that work origin is correctly set.
     </div>
     `
 
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-route'></i> Recover Job From Line Number",
     content: resumeFileTemplate,
-    toTop: true,
-    width: '75%',
+    width: 700,
     clsDialog: 'dark',
     actions: [{
         caption: "Proceed to next step",

@@ -10,10 +10,13 @@ var CONE_FACE_COUNT = 8;
 
 var controls;
 
+const DEFAULT_GRID_MAXX = 307;
+const DEFAULT_GRID_MAXY = 207;
+
 var gridxmin = 0;
 var gridymin = 0;
-var gridxmax = 307;
-var gridymax = 207;
+var gridxmax = DEFAULT_GRID_MAXX;
+var gridymax = DEFAULT_GRID_MAXY;
 
 var clearSceneFlag = false;
 var viewSettings = {grid: true, ruler: true, toolpath: true, tool: true, machine: true, heightmap: true};
@@ -170,7 +173,7 @@ function drawWorkspace() {
 
   gridsystem.name = "Grid System"
   workspace.add(gridsystem);
-  redrawGrid(localStorage.getItem('unitsMode') == "in");
+  redrawGrid(getSettingString('unitsMode') == "in");
 
   const machineBoxVerts = [ // unit cube
     0, 0, 0, 0, 0, 1,
@@ -229,7 +232,7 @@ function setGridSize(xmin, xmax, ymin, ymax) {
   gridymin = ymin;
   gridymax = ymax;
 
-  redrawGrid(localStorage.getItem('unitsMode') == "in");
+  redrawGrid(getSettingString('unitsMode') == "in");
 }
 
 function redrawGrid(inches) {
@@ -423,9 +426,11 @@ function init3D() {
     const observer = new ResizeObserver(fixRenderSize);
     observer.observe(document.getElementById('renderArea'));
 
+  } else if (disable3Dviewer) {
+    printLog("<span class='fg-darkRed'>[ 3D Viewer ]</span> <span class='fg-green'>The 3D Viewer is disabled. You can turn it on from the settings if your computer supports WebGL.</span>")
   } else {
-    printLog("<span class='fg-red'>[ ERROR ]</span>  <span class='fg-darkRed'>No WebGL Support found on this computer! Disabled 3D Viewer - Sorry!</span>")
-    printLog("<span class='fg-red'>[ ERROR ]</span>  <span class='fg-darkRed'>" + getWebGLErrorMessage() + "</span>")
+    printLog("<span class='fg-red'>[ ERROR ]</span> <span class='fg-darkRed'>No WebGL Support found on this computer! Disabled 3D Viewer - Sorry!</span>")
+    printLog("<span class='fg-red'>[ ERROR ]</span> <span class='fg-darkRed'>" + getWebGLErrorMessage() + "</span>")
   }
 }
 
@@ -450,8 +455,8 @@ function animate() {
         disposeGeometryAndRemove(scene.children[1]);
       }
 
-      if (object) {
-        scene.add(object)
+      if (gcodeObject) {
+        scene.add(gcodeObject)
       }
 
       clearSceneFlag = false;
@@ -655,8 +660,8 @@ function changeViewSettings() {
 
 function updateViewSettings() {
   if (scene) {
-    if (object) {
-      object.visible = viewSettings.toolpath;
+    if (gcodeObject) {
+      gcodeObject.visible = viewSettings.toolpath;
     }
 
     if (cone) {

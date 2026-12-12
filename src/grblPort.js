@@ -23,10 +23,13 @@ import {
 
 
 // Global variables
-var port = null;
+var grblPort = null;
 var oldIpList;
 var portOpenHandlers = [];
 var portCloseHandlers = [];
+var findPortsActive = false;
+var findPortsInterval = undefined;
+var findPortsCallback = undefined;
 
 
 function friendlyPortName(port) {
@@ -88,13 +91,22 @@ function friendlyPortName(port) {
 }
 
 async function findPorts() {
-  const ports = await SerialPort.list()
+  if (findPortsActive) return;
+  findPortsActive = true;
+
+  const ports = await SerialPort.list();
   status.comms.interfaces.ports = [];
   for (const port of ports) {
     if (port.productId || port.vendorId) {
       port.note = friendlyPortName(port);
       status.comms.interfaces.ports.push(port);
     }
+  }
+
+  findPortsActive = false;
+  if (findPortsCallback) {
+    findPortsCallback();
+    findPortsCallback = undefined;
   }
 }
 
@@ -108,7 +120,7 @@ function onPortError(err) {
     });
 
     if (status.comms.connectionStatus > 0) {
-      debug_log('WARN: Closing Port ' + port.path);
+      debug_log('WARN: Closing Port ' + grblPort.path);
       status.comms.connectionStatus = 0;
       closePort();
     } else {
@@ -125,7 +137,7 @@ function onPortClose() {
     type: 'info'
   });
   closePort();
-  port = null;
+  grblPort = null;
 }
 
 function connectTo(data) { // If a user picks a port to connect to, open a Node SerialPort Instance to it
@@ -142,7 +154,7 @@ function connectTo(data) { // If a user picks a port to connect to, open a Node 
         allowHupcl = true // Fix for autoreset getting stuck on MacOS with Silabs Chip
       }
 
-      port = new SerialPort({
+      grblPort = new SerialPort({
         path: data.port,
         baudRate: parseInt(data.baud),
         rtscts: allowRtsCts,
@@ -150,38 +162,49 @@ function connectTo(data) { // If a user picks a port to connect to, open a Node 
       });
     } else if (data.type == "telnet") {
       console.log("connect", "Connecting to " + data.ip + " via " + data.type);
-      port = net.connect(23, data.ip);
-      port.isOpen = true;
+      grblPort = net.connect(23, data.ip);
+      grblPort.isOpen = true;
     }
 
-    port.on('error', onPortError);
+    grblPort.on('error', onPortError);
 
-    port.on('ready', function() {
-      portOpenHandlers.forEach((x) => x(port, data));
+    grblPort.on('ready', function() {
+      portOpenHandlers.forEach((x) => x(grblPort, data));
     });
 
-    port.on('open', function() {
-      portOpenHandlers.forEach((x) => x(port, data));
+    grblPort.on('open', function() {
+      portOpenHandlers.forEach((x) => x(grblPort, data));
     });
 
-    port.on('close', onPortClose);
+    grblPort.on('close', onPortClose);
   }
 }
 
 function closePort() {
-  portCloseHandlers.forEach((x) => x());
-  if (!port) return;
-
   if (status.comms.interfaces.type == "usb") {
-    if (port.isOpen) {
-      port.drain(port.close());
+    if (grblPort && grblPort.isOpen) {
+      let timeout;
+      const port = grblPort;
+      function closePortInternal() {
+        if (timeout != undefined) {
+          port.close();
+          clearTimeout(timeout);
+          timeout = undefined;
+          portCloseHandlers.forEach((x) => x());
+        }
+      }
+
+      timeout = setTimeout(closePortInternal, 500);
+      grblPort.drain(closePortInternal);
+      return;
     }
   } else if (status.comms.interfaces.type == "telnet") {
-    if (port.isOpen) {
-      port.destroy();
-      port.isOpen = false;
+    if (grblPort && grblPort.isOpen) {
+      grblPort.destroy();
+      grblPort.isOpen = false;
     }
   }
+  portCloseHandlers.forEach((x) => x());
 }
 
 function addPortOpenHandler(handler) {
@@ -192,12 +215,8 @@ function addPortCloseHandler(handler) {
   portCloseHandlers.push(handler);
 }
 
-// LAN Scanner for BlackBox X32, Interface, SwitchBlox etc //
+// LAN Scanner
 function scanForTelnetDevices(range) {
-  //var localNetwork = ip.address().split('.');
-  //var network = localNetwork[0] + '.' + localNetwork[1] + '.' + localNetwork[2];
-  //var range = network + ".1-" + network + ".254"
-
   let networkDevices = []
   oldIpList = status.comms.interfaces.networkDevices;
   const telnetScanOptions = {
@@ -228,9 +247,9 @@ function scanForTelnetDevices(range) {
       // fired when item is matching options
       if (data.status == "open") {
         let type = false;
-        if (data.banner.indexOf("GrblHAL") != -1) {
+        if (data.banner.includes("GrblHAL")) {
           type = "grblHAL"
-        } else if (data.banner.indexOf("Grbl") != -1) {
+        } else if (data.banner.includes("Grbl")) {
           type = "grbl"
         }
         networkDevices.push({
@@ -287,22 +306,27 @@ function onConnection(socket) {
   socket.on('scannetwork', scanForTelnetDevices);
 
   socket.on('connectTo', connectTo);
+}
 
-  socket.on('closePort', function() { // Close machine port and dump queue
-    if (status.comms.connectionStatus > 0) {
-      debug_log('WARN: Closing Port ' + port.path);
-      closePort();
+function stopFindPorts(callback) {
+  if (findPortsInterval) {
+    clearInterval(findPortsInterval);
+    findPortsInterval = undefined;
+  }
+  if (callback) {
+    if (findPortsActive) {
+      findPortsCallback = callback;
     } else {
-      debug_log('ERROR: Machine connection not open!');
+      callback();
     }
-  });
+  }
 }
 
 function initGrblPort() {
   addConnectionHandler(onConnection);
 
   findPorts();
-  setInterval(function() {
+  findPortsInterval = setInterval(function() {
     if (status.comms.connectionStatus == 0) {
       findPorts();
     }
@@ -313,5 +337,6 @@ export {
   closePort,
   addPortOpenHandler,
   addPortCloseHandler,
+  stopFindPorts,
   initGrblPort,
 };

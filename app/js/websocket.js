@@ -4,7 +4,6 @@ var socket, laststatus, lastsysinfo;
 var serverPort;
 var serverURL;
 var grblParams = {}
-var bellstate = false;
 var waitingForStatus = false;
 var openErrorDialogs = [];
 var froBuffer = undefined, troBuffer = undefined;
@@ -62,7 +61,7 @@ function printLog(string) {
 
 function onGcodeUpload(gcode, filename) {
   if (isJogWidget) return;
-  printLogModern('', "g-code parser", "Received new G-code", "fg-darkGreen");
+  printLogModern('', "G-code parser", "Received new G-code", "fg-darkGreen");
 
   currentGcode = gcode;
   loadedFileName = filename;
@@ -100,7 +99,7 @@ function onRecentFiles(recentFiles) {
 
     let elements = ``;
     for (const file of recentFiles) {
-      elements += `<li title="` + file +`"><a href="#" onclick="reloadJobFile('` + file.replaceAll('\\', '\\\\') + 
+      elements += `<li data-tippy-placement="right" data-tippy-content="` + file +`"><a href="#" onclick="reloadJobFile('` + file.replaceAll('\\', '\\\\') + 
         `')"><span class="fas fa-file-alt fg-darkGray icon"></span> ` + file.split(/[/\\]/).at(-1) + `</a></li>\n`;
     }
     $('#recentFilesList').after(elements);
@@ -174,7 +173,7 @@ function onSocketData(data) {
   }
 
   // Parse Grbl Settings Feedback
-  if (data.response.indexOf('$') === 0) {
+  if (data.response.startsWith('$')) {
 
     const key = data.response.split('=')[0].substr(1);
     let descr;
@@ -208,7 +207,7 @@ function onSocketData(data) {
     if (grblParams.$13 != '0') {
     const icon = '';
     const source = "$$";
-    const string = "Grbl setting $13 is " + grblParams.$13 + ". Groove Control requires it to be 0. The DRO values will be wrong.";
+    const string = "Grbl setting $13 is " + grblParams.$13 + ". It is recommended to set it to 0 for best accuracy.";
     const printLogCls = "fg-red";
     printLogModern(icon, source, string, printLogCls);
     }
@@ -226,9 +225,7 @@ function onGrbl(firmware) {
 
   $('#grblButtons').show();
   $('#firmwarename').html(firmware.platform);
-  if (localStorage.getItem('jogOverride')) {
-    jogOverride(localStorage.getItem('jogOverride'));
-  }
+  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
 }
 
 function onJobComplete(data) {
@@ -240,8 +237,8 @@ function onJobComplete(data) {
     runTime = data.jobEndTime - data.jobStartTime; // in Milliseconds
     $('#timeRemaining').html("DONE: " + msToTime(runTime));
     let estimateTime = 0;
-    if (object && object.userData != undefined) {
-      estimateTime = object.userData.totalTime; // in Minutes
+    if (gcodeObject && gcodeObject.userData != undefined) {
+      estimateTime = gcodeObject.userData.totalTime; // in Minutes
     }
     const startDate = new Date(data.jobStartTime);
     const startDateString = startDate.toString();
@@ -280,18 +277,18 @@ function onJobComplete(data) {
       $('#jobCompleteBtnOk').focus();
     }, 200)
 
-    const icon = ''
-    const source = "JOB COMPLETE"
-    const string = (runTime != undefined ? "Job completed in " + msToTime(runTime) : "Job completed") + " / " + data.jobCompletedMsg
-    const printLogCls = "fg-darkGreen"
-    printLogModern(icon, source, string, printLogCls)
+    const icon = '';
+    const source = "Job Complete";
+    const string = (runTime != undefined ? "Job completed in " + msToTime(runTime) : "Job completed") + " / " + data.jobCompletedMsg;
+    const printLogCls = "fg-darkGreen";
+    printLogModern(icon, source, string, printLogCls);
   } else if (data.jobStartTime && data.jobEndTime) {
     // Without jobCompletedMsg Message (Normal Job)
-    const icon = ''
-    const source = "JOB COMPLETE"
-    const string = "Job completed in " + msToTime(runTime)
-    const printLogCls = "fg-darkGreen"
-    printLogModern(icon, source, string, printLogCls)
+    const icon = '';
+    const source = "Job Complete";
+    const string = "Job completed in " + msToTime(runTime);
+    const printLogCls = "fg-darkGreen";
+    printLogModern(icon, source, string, printLogCls);
   }
 
   // Cleanup
@@ -303,14 +300,22 @@ function onQueueCount(data) {
   const total = data[1];
   const isJob = data[2];
   const done = total - left;
-  const donepercent = total > 0 ? (done * 100) / total : 0;
-  $('#progressbar').data('progress').val(donepercent);
+  let donepercent = total > 0 ? (done * 100) / total : 0;
 
-  if (isJob && !isJogWidget && done > 0 && object?.userData?.pointCount > 2 && lastJobStartTime) {
-    const timeremain = object.userData.totalTime;
+  if (!isJogWidget && data[3] != undefined && laststatus && laststatus.comms.connectionStatus == 3) {
+    syncEditorLine(data[3] + 1);
+    setSettingNumber('gcodeLineNumber', data[3] + 1); //recovery line number
+  }
+
+  if (isJob && !isJogWidget && gcodeObject?.userData?.pointCount > 2 && lastJobStartTime) {
+    const timeremain = gcodeObject.userData.totalTime;
     if (!isNaN(timeremain)) {
       $('#timeRemaining').html(msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(timeremain));
     }
+  }
+
+  if (isJob) {
+    $('#progressbar').data('progress').val(donepercent);
   }
   $('#gcodesent').html("Job Queue: " + data[0]);
 }
@@ -393,13 +398,13 @@ function errorsCleared(data) {
 function onStatus(status) {
   let featuresChanged = false;
   let offsetChanged = false;
+  let refreshPorts = !laststatus;
 
   if (laststatus !== undefined) {
 
     featuresChanged = !_.isEqual(status.machine.firmware.features, laststatus.machine.firmware.features);
     offsetChanged = !_.isEqual(status.machine.position.offset, laststatus.machine.position.offset);
 
-    let refreshPorts = false;
     if (!_.isEqual(status.comms.interfaces.ports, laststatus.comms.interfaces.ports)) {
       let string = "Detected a change in available ports: ";
       for (const port of status.comms.interfaces.ports) {
@@ -413,7 +418,6 @@ function onStatus(status) {
       const source = "usb ports"
       const printLogCls = "fg-dark"
       printLogModern(icon, source, string, printLogCls)
-      laststatus.comms.interfaces.ports = status.comms.interfaces.ports;
       refreshPorts = true;
     }
 
@@ -431,11 +435,7 @@ function onStatus(status) {
       //const string = string
       const printLogCls = "fg-dark"
       printLogModern(icon, source, string, printLogCls)
-      laststatus.comms.interfaces.networkDevices = status.comms.interfaces.networkDevices;
       refreshPorts = true;
-    }
-    if (refreshPorts) {
-      populatePortsMenu();
     }
   }
 
@@ -594,9 +594,7 @@ function onStatus(status) {
   setConnectBar(status.comms.connectionStatus, status);
   setControlBar(status.comms.connectionStatus, status);
   $('#cancelJogBtn').css('visibility', (status.comms.connectionStatus == 2 && status.comms.runStatus == "Jog") ? 'visible' : 'hidden');
-  if (status.comms.connectionStatus != 5) {
-    bellstate = false;
-  }
+  $('.navbell').toggle(status.comms.connectionStatus == 5);
   if (status.comms.connectionStatus == 0) {
     $('#grblButtons').hide();
     $('#firmwarename').html('');
@@ -629,7 +627,7 @@ function onStatus(status) {
 
   if (!isJogWidget && (!laststatus || laststatus.misc.trayIcon != status.misc.trayIcon) &&
       (status.driver.platform == 'win32' || status.driver.platform == 'linux')) {
-    $('#mainCloseBtn').attr( "title", status.misc.trayIcon ? "Close to Tray" : "Close");
+    setTooltip('#mainCloseBtn', status.misc.trayIcon ? "Close to Tray" : "Close");
   }
 
   if (!isJogWidget && (!laststatus || laststatus.comms.interfaces.activePort != status.comms.interfaces.activePort)) {
@@ -646,112 +644,44 @@ function onStatus(status) {
 
   if (featuresChanged) {
     updateGotoLimits();
+    updateHomeAxes();
   }
 
   waitingForStatus = false;
   if (firstStatus) {
     onFirstStatus(status);
   }
+  if (refreshPorts) {
+    populatePortsMenu();
+  }
 }
 
 function onFeatures(data) {
-/* Ivo: none of these UI elements exist anymore. Besides, there is no code to revert the state if the feature disappears. Disabling the entire thing.
-  for (let i = 0; i < data.length; i++) {
-    switch (data[i]) {
-      case 'Q':
-        // console.log('SPINDLE_IS_SERVO Enabled')
-        // Also enabled for grblHAL from grbl-settings if $33=50
-        $('#enServo').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'V': // Variable spindle enabled
-        // console.log('Variable spindle enabled')
-        $('#enVariableSpindle').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'N': // Line numbers enabled
-        // console.log('Line numbers enabled')
-        $('#enLineNumbers').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'M': // Mist coolant enabled
-        // console.log('Mist coolant enabled')
-        $('#enMisting').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'C': // CoreXY enabled
-        // console.log('CoreXY enabled')
-        $('#enCoreXY').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'P': // Parking motion enabled
-        // console.log('Parking motion enabled')
-        $('#enParking').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'Z': // Homing force origin enabled
-        // console.log('Homing force origin enabled')
-        $('#enHomingOrigin').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'H': // Homing single axis enabled
-        // console.log('Homing single axis enabled')
-        $('#enSingleAxisHome').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'T': // Two limit switches on axis enabled
-        // console.log('Two limit switches on axis enabled')
-        $('#enTwoLimits').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'A': // Allow feed rate overrides in probe cycles
-        // console.log('Allow feed rate overrides in probe cycles')
-        $('#enFeedOVProbe').removeClass('alert').addClass('success').html('ON')
-        break;
-      case '$': // Restore EEPROM $ settings disabled
-        // console.log('Restore EEPROM $ settings disabled')
-        $('#enEepromSettingsDisable').removeClass('alert').addClass('success').html('ON')
-        break;
-      case '#': // Restore EEPROM parameter data disabled
-        // console.log('Restore EEPROM parameter data disabled')
-        $('#enEepromParamsDisable').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'I': // Build info write user string disabled
-        // console.log('Build info write user string disabled')
-        $('#enBuildInfoDisabled').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'E': // Force sync upon EEPROM write disabled
-        // console.log('Force sync upon EEPROM write disabled')
-        $('#enForceSyncEeprom').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'W': // Force sync upon work coordinate offset change disabled
-        // console.log('Force sync upon work coordinate offset change disabled')
-        $('#enForceSyncWco').removeClass('alert').addClass('success').html('ON')
-        break;
-      case 'L': // Homing init lock sets Grbl into an alarm state upon power up
-        // console.log('Homing init lock sets Grbl into an alarm state upon power up')
-        $('#enHomingInitLock').removeClass('alert').addClass('success').html('ON')
-        break;
-    }
-  }
-*/
   if (laststatus.machine.firmware.platform != "grblHAL") {
-    $('.servo-active').toggle(data.contains('Q')); // the grblHAL case is handled by setting $33
+    $('.servo-active').toggle(data.includes('Q')); // the grblHAL case is handled by setting $33
   }
-  $('#menuMisting').toggle(data.contains('M'));
-  $('#homeSingleMenu').parent().toggle(data.contains('H'));
+  $('#menuMisting').toggle(data.includes('M'));
 }
 
 function initSocket() {
+  let room;
   if (window.location.protocol == "http:") {
     // the jog widget uses the http: protocol already, so just use the default server settings
     serverURL = '';
+    room = "widget";
   } else {
     // the desktop app uses the file: protocol, so it needs to construct the correct url to access the server
     const urlParams = new URLSearchParams(window.location.search);
     serverPort = urlParams.get("port");
     serverURL = "http://localhost:" + serverPort;
+    room = "app";
   }
-  socket = io.connect(serverURL, {timeout: 60000});
+  socket = io.connect(serverURL, {timeout: 60000, auth: {room: room}});
   const icon = ''
-  const source = "websocket"
-  const string = "Bidirectional Websocket Interface Started Succesfully"
+  const source = "Welcome"
+  const string = "Groove Control Started Succesfully"
   const printLogCls = "fg-darkGreen"
   printLogModern(icon, source, string, printLogCls)
-  setTimeout(function() {
-    populatePortsMenu();
-  }, 2000);
 
   socket.on('connect', onSocketConnect);
 
@@ -814,15 +744,6 @@ function initSocket() {
       $(this).removeAttr('disabled');
     }
   });
-
-  setInterval(function() {
-    if (laststatus && laststatus.comms.connectionStatus == 5) {
-      bellstate = !bellstate;
-      $('#navbell, #navbellBtn1, #navbellBtn2, #navbellBtn3').toggle(bellstate);
-    } else {
-      $('#navbell, #navbellBtn1, #navbellBtn2, #navbellBtn3').hide();
-    }
-  }, 200);
 }
 
 function scanNetwork() {
@@ -887,7 +808,7 @@ function selectPort(port) {
       baud: false,
       type: "telnet"
     };
-    localStorage.setItem('lastip', port);
+    setSettingString('lastip', port);
   } else {
     data = {
       port: port,
@@ -897,66 +818,63 @@ function selectPort(port) {
   }
   if (port.length > 1) {
     socket.emit('connectTo', data);
-    localStorage.setItem('lastGrblPort', port);
+    setSettingString('lastGrblPort', port);
   } else {
     printLog("[connect] No Ports/IP selected/entered")
   }
 };
 
 function closePort() {
-  socket.emit('closePort', 1);
-  populatePortsMenu();
+  socket.emit('closePort');
   $('#controlTab').click();
   activateContentTab('consoletab');
 }
 
 function populatePortsMenu() {
-  if (laststatus) {
-    const lastGrblPort = localStorage.getItem('lastGrblPort');
-    let foundPort = false;
-    let response = ``
-    if (laststatus.comms.interfaces.ports.length == 0) {
-      response += `<optgroup label="USB/Serial Ports">`
-      response += `<option value="">No USB/Serial Ports</option>`
-    } else {
-      response += `<optgroup label="USB Ports">`
-      for (const port of laststatus.comms.interfaces.ports) {
-        response += `<option value="` + port.path + `">` + port.path.replace("/dev/tty.", "") + (port.note ? ": " + port.note : "") + `</option>`;
-        if (lastGrblPort == port.path) {
-          foundPort = true;
-        }
+  const lastGrblPort = getSettingString('lastGrblPort', "");
+  let foundPort = false;
+  let response = ``
+  if (laststatus.comms.interfaces.ports.length == 0) {
+    response += `<optgroup label="USB/Serial Ports">`
+    response += `<option value="">No USB/Serial Ports</option>`
+  } else {
+    response += `<optgroup label="USB Ports">`
+    for (const port of laststatus.comms.interfaces.ports) {
+      response += `<option value="` + port.path + `">` + port.path.replace("/dev/tty.", "") + (port.note ? ": " + port.note : "") + `</option>`;
+      if (lastGrblPort == port.path) {
+        foundPort = true;
       }
     }
-    response += `</optgroup>`
-
-    // Add the Network Ports to the list then populate the Machine Connection selection
-    if (laststatus.comms.interfaces.networkDevices.length == 0) {
-      response += `<optgroup label="Network Ports">`
-      response += `<option value="">No Network Ports</option>`
-    } else {
-      response += `<optgroup label="Network Ports">`
-      for (const device of laststatus.comms.interfaces.networkDevices) {
-        const name = device.ip;
-        if (device.type) {
-          response += `<option value="` + name + `">` + name + " [ " + device.type + ` ]</option>`;
-        } else {
-          response += `<option value="` + name + `">` + name + `</option>`;
-        }
-        if (lastGrblPort == name) {
-          foundPort = true;
-        }
-      };
-    }
-    response += `</optgroup>`
-    const select = $('#portUSB').data('select');
-    select.data(response);
-    if (foundPort) {
-      select.val(lastGrblPort);
-    }
-
-    $('#portUSB').parent('.select').removeClass('disabled')
-    $('#connectBtn').attr('disabled', false);
   }
+  response += `</optgroup>`
+
+  // Add the Network Ports to the list then populate the Machine Connection selection
+  if (laststatus.comms.interfaces.networkDevices.length == 0) {
+    response += `<optgroup label="Network Ports">`
+    response += `<option value="">No Network Ports</option>`
+  } else {
+    response += `<optgroup label="Network Ports">`
+    for (const device of laststatus.comms.interfaces.networkDevices) {
+      const name = device.ip;
+      if (device.type) {
+        response += `<option value="` + name + `">` + name + " [ " + device.type + ` ]</option>`;
+      } else {
+        response += `<option value="` + name + `">` + name + `</option>`;
+      }
+      if (lastGrblPort == name) {
+        foundPort = true;
+      }
+    };
+  }
+  response += `</optgroup>`
+  const select = $('#portUSB').data('select');
+  select.data(response);
+  if (foundPort) {
+    select.val(lastGrblPort);
+  }
+
+  $('#portUSB').parent('.select').removeClass('disabled')
+  $('#connectBtn').attr('disabled', false);
 }
 
 function sendGcode(gcode) {

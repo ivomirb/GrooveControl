@@ -19226,7 +19226,7 @@ var Splitter = {
         var that = this, element = this.element, o = this.options;
         var gutters = element.children(".gutter");
 
-        gutters.on(Metro.events.start, function(e){
+        gutters.on(Metro.events.startAll, function(e){
             var w = o.splitMode === "horizontal" ? element.width() : element.height();
             var gutter = $(this);
             var prev_block = gutter.prev(".split-block");
@@ -19248,7 +19248,7 @@ var Splitter = {
                 nextBlock: next_block[0]
             });
 
-            $(window).on(Metro.events.move + "-" + element.attr("id"), function(e){
+            $(window).on(Metro.events.moveAll, function(e){
                 var pos = Utils.getCursorPosition(element, e);
                 var new_pos;
 
@@ -19271,7 +19271,7 @@ var Splitter = {
                 });
             });
 
-            $(window).on(Metro.events.stop + "-" + element.attr("id"), function(e){
+            $(window).on(Metro.events.stopAll, function(e){
                 var cur_pos;
 
                 prev_block.removeClass("stop-select stop-pointer");
@@ -19281,7 +19281,7 @@ var Splitter = {
 
                 gutter.removeClass("active");
 
-                $(window).off(Metro.events.move + "-" + element.attr("id"));
+                $(window).off(Metro.events.moveAll);
                 $(window).off(Metro.events.stop + "-" + element.attr("id"));
 
                 cur_pos = Utils.getCursorPosition(element, e);

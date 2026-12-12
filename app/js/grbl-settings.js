@@ -50,9 +50,22 @@ function loadGrblBackupFile() {
   });
 }
 
+// Retrieve backups from localStorage
+function readParamsBackups() {
+  if (localStorage.getItem('grblParamsBackups') != null) {
+    try {
+      const backups = JSON.parse(localStorage.getItem('grblParamsBackups'));
+      if (Array.isArray(backups)) {
+        return backups;
+      }
+    // eslint-disable-next-line no-empty
+    } catch {}
+  }
+  return [];
+}
+
 function populateRestoreMenu() {
-  // Retrieve backups from localStorage
-  const backups = JSON.parse(localStorage.getItem('grblParamsBackups')) || [];
+  const backups = readParamsBackups();
 
   // Get the dropdown menu element
   const backupMenu = document.getElementById('restoreBackupMenu');
@@ -91,8 +104,7 @@ function autoBackup(note) {
     }
   }; // Add timestamp to the current parameters
 
-  // Retrieve existing backups from localStorage or initialize an empty array
-  let backups = JSON.parse(localStorage.getItem('grblParamsBackups')) || [];
+  let backups = readParamsBackups();
 
   // Add the current backup to the beginning of the array
   backups.unshift(currentParams);
@@ -109,7 +121,7 @@ function autoBackup(note) {
 }
 
 function restoreAutoBackup(index) {
-  const backups = JSON.parse(localStorage.getItem('grblParamsBackups')) || [];
+  const backups = readParamsBackups();
   const selectedBackup = backups[index];
 
   // Retrieve grblParams from the backup
@@ -198,7 +210,7 @@ function grblSaveSettings() {
   // Only send values that changed
   for (let key in editedGrblParams) {
     const newVal = editedGrblParams[key];
-    if (prioritySettings.contains(key)) {
+    if (prioritySettings.includes(key)) {
       toSaveCommandsFirst.push(key + '=' + newVal);
     } else {
       toSaveCommandsSecond.push(key + '=' + newVal);
@@ -276,6 +288,7 @@ function grblSettings(data) {
   if (!isJogWidget && webgl) {
     updateMachineCoordinates();
   }
+  updateHomeAxes();
 
   if (laststatus.machine.firmware.platform == "grblHAL") {
     // grblHAL - enable Servo Buttons if Spindle PWM == 50hz (Ivo: HUH?)
@@ -284,11 +297,7 @@ function grblSettings(data) {
 
   updateToolOnSValues();
 
-  if (localStorage.getItem('jogOverride')) {
-    jogOverride(localStorage.getItem('jogOverride'));
-  } else {
-    jogOverride(100);
-  }
+  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
 }
 
 function grblPopulate() {
@@ -302,6 +311,12 @@ function grblPopulate() {
   <div id="grbl-settings-advanced">
       <div id="grblSettingsTableView">
         <style>
+          .help-icon {
+            font-size: 16px;
+            position: absolute;
+            right: 0px;
+            top: 2px;
+          }
           .param-label {
             display: flex;
             align-items: center;
@@ -347,14 +362,16 @@ function grblPopulate() {
   });
   for (const key of sortedKeys) {
     const key2 = key.substr(1);
-    const revertButton = `<button class="button small revert-button" type="button" title="Revert change"` + 
+    const revertButton = `<button class="button small revert-button" type="button" data-tippy-content="Revert change"` + 
       `onclick="revertGrblSetting('` + key + `')"><i class="fas fa-undo"></i></button>`;
-    if (grblSettingsTemplate[key2] !== undefined) {
+    const setting = grblSettingsTemplate[key2];
+    if (setting) {
+      const title = setting.description.length > 0 ? `<span class="far fa-question-circle help-icon" data-auto-hide="20000" data-tippy-content="` + setting.description + `"></span>` : ``;
       template += `<tr>
-              <td>` + grblSettingsTemplate[key2].key + `</td>
-              <td><div class="param-label">` + grblSettingsTemplate[key2].title + revertButton + `</div></td>
-              <td>` + grblSettingsTemplate[key2].template + `</td>
-              <td>` + grblSettingsTemplate[key2].utils + `</td>
+              <td><div style="min-width:36px;">` + key + title + `</div></td>
+              <td><div class="param-label">` + setting.title + revertButton + `</div></td>
+              <td>` + setting.template + `</td>
+              <td>` + setting.utils + `</td>
             </tr>`
     } else {
       template += `
@@ -699,6 +716,7 @@ function setFluidNcConfig(data) {
   fluidncConfigYaml = YAML.parse(data);
   updateMachineCoordinates();
   updateGotoLimits();
+  updateHomeAxes();
   if ($('#fluidnceditor').length > 0) {
     const fluidnceditor = ace.edit("fluidnceditor");
     fluidnceditor.session.setValue(fluidncConfig);
@@ -708,15 +726,7 @@ function setFluidNcConfig(data) {
 function setup_settings_table() {
   for (let key in grblParams) {
     const key2 = key.substr(1);
-    const input = $('#val-' + key2 + '-input');
-    if (input.length > 0) {
-      input.val(getEditorParamValue(key));
-      const setting = grblSettingsTemplate[key2];
-      // Metro UI destroys the tooltips for td and tr elements - re-adding here
-      if (setting !== undefined && setting.description.length > 0) {
-        input.closest('td').prev().attr('title', setting.description);
-      }
-    }
+    $('#val-' + key2 + '-input').val(getEditorParamValue(key));
   }
   settingsUIConstructed = true;
 
@@ -738,7 +748,10 @@ function setup_settings_table() {
 function toggleModifiedFilter(checked) {
   const table = $('#grblMetroTable').data('table');
   if (checked) {
-    settingsFilterIndex = table.addFilter((row) => Object.hasOwn(editedGrblParams, row[0]), true);
+    settingsFilterIndex = table.addFilter(function(row) { // >$10<
+      const key = row[0].match(/\$\d+/);
+      return key && Object.hasOwn(editedGrblParams, key[0]);
+    }, true);
   } else if (settingsFilterIndex != undefined) {
     table.removeFilter(settingsFilterIndex, true);
     settingsFilterIndex = undefined;
@@ -789,7 +802,7 @@ function onSettingsTableCreate() {
 //   * the "home origin" feature 'Z' - if set, the zero is on the homing side and the pulloff is ignored
 //   * the manual homing flag (ignores pulloff for the manually homed axes)
 //   * the FluidNC homing settings
-// Expects that grblParams and laststatus.machine.firmware.features.contains are up to date
+// Expects that grblParams and laststatus.machine.firmware.features are up to date
 //
 // This should be the definitive source of the machine limits info
 function computeMachineLimits(pulloffOverride) {
@@ -836,7 +849,7 @@ function computeMachineLimits(pulloffOverride) {
     limits.maxY = limits.minY + sizeY;
     limits.maxZ = limits.minZ + sizeZ;
     limits.maxA = limits.minA + sizeA;
-  } else if (laststatus && laststatus.machine.firmware.features.contains('Z')) {
+  } else if (laststatus && laststatus.machine.firmware.features.includes('Z')) {
     limits.minX = homingMask.x ? 0 : -sizeX;
     limits.minY = homingMask.y ? 0 : -sizeY;
     limits.minZ = homingMask.z ? 0 : -sizeZ;
@@ -906,4 +919,27 @@ function updateGotoLimits() {
   } else {
     $('#gotozeroMPos > a > .gcode').html(commandZ + ", " + commandXY);
   }
+}
+
+function updateHomeAxes() {
+  let singleAxis = false;
+  if (laststatus) {
+    if (laststatus.machine.firmware.platform == "FluidNC") {
+      if (fluidncConfigYaml) {
+        const homeX = fluidncConfigYaml.axes.X?.homing?.allow_single_axis == true;
+        const homeY = fluidncConfigYaml.axes.Y?.homing?.allow_single_axis == true;
+        const homeZ = fluidncConfigYaml.axes.Z?.homing?.allow_single_axis == true;
+        const homeA = fluidncConfigYaml.axes.A?.homing?.allow_single_axis == true;
+        singleAxis = homeX || homeY || homeZ || homeA;
+
+        addRemoveClass('#homeAxisX', 'disabled', !homeX);
+        addRemoveClass('#homeAxisY', 'disabled', !homeY);
+        addRemoveClass('#homeAxisZ', 'disabled', !homeZ);
+        addRemoveClass('#homeAxisA', 'disabled', !homeA);
+      }
+    } else {
+      singleAxis = laststatus.machine.firmware.features.includes('H');
+    }
+  }
+  $('#homeSingleMenu').parent().toggle(singleAxis);
 }

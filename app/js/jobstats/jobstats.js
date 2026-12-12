@@ -1,10 +1,16 @@
-var pastJobs = []
+var pastJobs = [];
 
-$(document).ready(function() {
-  if (localStorage.getItem('pastJobs')) {
-    pastJobs = JSON.parse(localStorage.getItem('pastJobs'));
-  };
-});
+function jobStatsDocReady() {
+  if (localStorage.getItem('pastJobs') != null) {
+    try {
+      const val = JSON.parse(localStorage.getItem('pastJobs'));
+      if (Array.isArray(val)) {
+        pastJobs = val;
+      }
+    // eslint-disable-next-line no-empty
+    } catch {}
+  }
+}
 
 function storeJob(completedJob) {
   // var completedJob = {
@@ -49,9 +55,9 @@ function showJobLog() {
     });
     template += `<tr>`
     if (pastJobs[i].completed) {
-      template += `<td class="pt-1 mt-0 pb-0 pt-0"><i class="fas fa-check fg-darkGreen"></td>`
+      template += `<td class="pt-1 mt-0 pb-0 pt-0"><i class="fas fa-check fg-darkGreen"/></td>`
     } else {
-      template += `<td class="pt-1 mt-0 pb-0 pt-0"><i class="fas fa-times fg-darkRed"></td>`
+      template += `<td class="pt-1 mt-0 pb-0 pt-0"><i class="fas fa-times fg-darkRed"/></td>`
     }
     template += `<td class="pt-1 mt-0 pb-0 pt-0">` + date + ", " + time + `</td>`
     template += `<td class="pt-1 mt-0 pb-0 pt-0"><div style="max-width: 160px !important; word-wrap: break-word;">` + escapeHTML(pastJobs[i].filename) + `</div></td>`

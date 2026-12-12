@@ -2,7 +2,6 @@
 
 // System dependencies
 import path from 'path';
-import ip from 'ip';
 import isPi from 'detect-rpi';
 import {
   BrowserWindow,
@@ -51,10 +50,13 @@ import {
 } from './systemInfo.js';
 
 import {
+  addPortCloseHandler,
+  stopFindPorts,
   initGrblPort
 } from './grblPort.js';
 
 import {
+  stopAndClosePort,
   initGrblSender
 } from './grblSender.js';
 
@@ -75,10 +77,9 @@ var devMode = false;
 var safeMode = false;
 var appCreated = false;
 var forceShowGui = false;
+var isExitingApp = false;
 
-var appIcon = null,
-  jogWindow = null,
-  forceQuit;
+var appIcon = null, jogWindow = null;
 
 
 // eslint-disable-next-line no-unused-vars
@@ -91,12 +92,9 @@ function onSecondInstance(event, commandLine, workingDirectory) {
   for (let i = 0; i < commandLine.length; i++) {
     const arg = commandLine[i];
     const ext = path.extname(arg).toLowerCase();
-    if ([".obc", ".gcode", ".gc", ".tap", ".nc", ".cnc"].indexOf(ext) >= 0) {
+    if ([".gcode", ".gc", ".tap", ".nc", ".cnc"].includes(ext)) {
       allowedFilePaths.add(arg);
       readGcodeFile(arg, true, addRecentFile);
-      if (ext == ".obc") {
-        return;
-      }
     }
   }
 
@@ -161,13 +159,36 @@ function createApp() {
   if (showGui) {
     showJogWindow();
   }
+
+  // On OS X it's common to re-create a window in the app when the
+  // dock icon is clicked and there are no other windows open.
+  electronApp.on('activate', showJogWindow);
+}
+
+function exitAppNow() {
+  electronApp.exit(0);
 }
 
 function exitApp() {
+  if (isExitingApp) return;
+  isExitingApp = true;
   if (appIcon) {
     appIcon.destroy();
   }
-  electronApp.exit(0);
+  if (status.comms.connectionStatus == 0) {
+    stopFindPorts(exitAppNow);
+  } else {
+    stopFindPorts();
+    addPortCloseHandler(exitAppNow);
+    stopAndClosePort();
+  }
+  // try to stop gracefully for 2 seconds, then force exit
+  setTimeout(exitAppNow, 2000);
+}
+
+function exitAppHandler(event) {
+  event.preventDefault();
+  exitApp();
 }
 
 function createMacMenu() {
@@ -289,9 +310,7 @@ function createTrayIcon() {
   } else { // darwin
     const dockMenu = Menu.buildFromTemplate([{
       label: 'Quit Groove Control',
-      click() {
-        electronApp.exit(0);
-      }
+      click: exitApp,
     }])
     electronApp.dock.setMenu(dockMenu)
   };
@@ -403,10 +422,12 @@ function createJogWindow() {
     jogWindow.webContents.openDevTools();
   }
 
-  jogWindow.on('close', function() {
-    if (!forceQuit) {
+  jogWindow.on('close', function(event) {
+    event.preventDefault();
+    if (persistentConfig.trayIcon) {
       jogWindow.hide();
-      return false;
+    } else {
+      exitApp();
     }
   });
 
@@ -451,8 +472,7 @@ function initElectron() {
   const gotTheLock = electronApp.requestSingleInstanceLock()
   if (!gotTheLock) {
     debug_log("Already running! Check the System Tray")
-    electronApp.exit(0);
-    electronApp.quit();
+    exitAppNow();
     return;
   }
 
@@ -461,25 +481,17 @@ function initElectron() {
   // This method will be called when Electron has finished
   // initialization and is ready to create browser windows.
   // Some APIs can only be used after this event occurs.
-  electronApp.on('ready', createApp);
-
-  electronApp.on('before-quit', function() {
-    forceQuit = true;
-  })
+  electronApp.whenReady().then(createApp);
 
   // On OS X it is common for applications and their menu bar
   // to stay active until the user quits explicitly with Cmd + Q
   // We don't take that route, we close it completely
-  electronApp.on('will-quit', exitApp);
+  electronApp.on('will-quit', exitAppHandler);
 
   // Quit when all windows are closed.
   // On OS X it is common for applications and their menu bar
   // to stay active until the user quits explicitly with Cmd + Q
-  electronApp.on('window-all-closed', exitApp);
-
-  // On OS X it's common to re-create a window in the app when the
-  // dock icon is clicked and there are no other windows open.
-  electronApp.on('activate', createApp);
+  electronApp.on('window-all-closed', exitAppHandler);
 
   // Autostart on Login
   if (process.platform == 'win32' && persistentConfig.autoStart) {
@@ -529,7 +541,7 @@ function onConnection(socket) {
   });
 
   socket.on('minimisetotray', function() {
-    if (persistentConfig.trayIcon) {
+    if (process.platform == 'darwin' || persistentConfig.trayIcon) {
       jogWindow.hide();
     } else {
       exitApp();
@@ -567,28 +579,6 @@ function onConnection(socket) {
 
 function main() {
   process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = '1';
-
-  app.get('/api/version', (req, res) => {
-    res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
-    const data = {
-      "application": "OMD",
-      "version": status.driver.version,
-      "ipaddress": ip.address() + ":" + config.webPort
-    };
-    res.send(JSON.stringify(data), null, 2);
-  })
-
-  app.get('/activate', (req, res) => {
-    debug_log(req.hostname)
-    res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
-    res.send('Host: ' + req.hostname + ' asked to activate Groove Control v' + status.driver.version);
-    showJogWindow()
-    setTimeout(function() {
-      serverEmit('activate', req.hostname);
-    }, 500);
-  })
 
   app.on('certificate-error', function(event, webContents, url, error,
     certificate, callback) {
