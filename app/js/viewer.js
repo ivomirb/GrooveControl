@@ -472,7 +472,7 @@ function viewExtents(objecttosee, force) {
     const centery = miny + (leny / 2);
     const centerz = minz + (lenz / 2);
 
-    const maxlen = Math.max(lenx, leny, lenz);
+    const maxlen = Math.max(lenx, leny, lenz, 10);
     const target = new THREE.Vector3(centerx, centery, centerz);
 
     if (!force && previousCenter) {
