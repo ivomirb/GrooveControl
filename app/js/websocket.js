@@ -342,6 +342,9 @@ function onQueueCount(data) {
         updateWidgetState({timeRemaining: timeRemaining});
       }
     }
+    if (left > 0 && donepercent > 99) {
+      donepercent = 99;
+    }
     $('#progressbar').data('progress').val(donepercent);
     updateWidgetState({progress: donepercent});
   }
