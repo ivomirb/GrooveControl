@@ -17,9 +17,16 @@ const surfacingWizardTemplate = `
           </div>
 
           <div class="row mb-2">
-            <label class="cell-sm-6 mt-1">Feedrate</label>
+            <label class="cell-sm-6 mt-1">Surface Feedrate</label>
             <div class="cell-sm-6">
               <input id="surfaceFeedrate" type="number" step="any" data-role="input" data-append="mm/min" data-clear-button="false" data-editable="true" />
+            </div>
+          </div>
+
+          <div class="row mb-2">
+            <label class="cell-sm-6 mt-1">Plunge feedrate</label>
+            <div class="cell-sm-6">
+              <input id="plungeFeedrate" type="number" step="any" data-role="input" data-append="mm/min" data-clear-button="false" data-editable="true" />
             </div>
           </div>
 
@@ -48,7 +55,17 @@ const surfacingWizardTemplate = `
             </div>
           </div>
 
-          <div class="row mb-2 pb-2 border-bottom bd-dialog">
+          <div class="row mb-2">
+            <label class="cell-sm-6 mt-1">Surface Direction</label>
+            <div class="cell-sm-6">
+              <select id="surfaceDirection" data-role="input" data-clear-button="false">
+                <option value="X" selected>Along X-Axis</option>
+                <option value="Y">Along Y-Axis</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row mb-2">
             <label class="cell-sm-6 mt-1">Tool Limits<span class="far fa-question-circle ml-1"
               data-tippy-content="Use this setting to limit the reach of the tool in relation to the selected area
                 <ul>
@@ -66,11 +83,13 @@ const surfacingWizardTemplate = `
           </div>
 
           <div class="row mb-2 pb-2 border-bottom bd-dialog">
-            <label class="cell-sm-6 mt-1">Surface Direction</label>
+            <label class="cell-sm-6 mt-1">Enable Framing<span class="far fa-question-circle ml-1"
+              data-tippy-content="Adds an extra cutting move on both sides to clear the edges"></span>
+            </label>
             <div class="cell-sm-6">
-              <select id="surfaceDirection" data-role="input" data-clear-button="false">
-                <option value="X" selected>Along X-Axis</option>
-                <option value="Y">Along Y-Axis</option>
+              <select id="surfaceFraming" data-role="input" data-clear-button="false">
+                <option value="enabled" selected>Enabled</option>
+                <option value="disabled">Disabled</option>
               </select>
             </div>
           </div>
@@ -91,24 +110,12 @@ const surfacingWizardTemplate = `
             </div>
           </div>
 
-          <div class="row mb-2 pb-2 border-bottom bd-dialog">
+          <div class="row">
             <label class="cell-sm-6 mt-1">Enable Coolant/Vacuum<span class="far fa-question-circle ml-1"
               data-tippy-content="Adds the M8 command to turn on the coolant"></span>
             </label>
             <div class="cell-sm-6">
               <select id="surfaceCoolant" data-role="input" data-clear-button="false">
-                <option value="enabled" selected>Enabled</option>
-                <option value="disabled">Disabled</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="row mb-2 pb-2 border-bottom bd-dialog">
-            <label class="cell-sm-6 mt-1">Enable Framing<span class="far fa-question-circle ml-1"
-              data-tippy-content="Adds an extra cutting move on both sides to clear the edges"></span>
-            </label>
-            <div class="cell-sm-6">
-              <select id="surfaceFraming" data-role="input" data-clear-button="false">
                 <option value="enabled" selected>Enabled</option>
                 <option value="disabled">Disabled</option>
               </select>
@@ -164,6 +171,7 @@ function populateSurfaceToolForm() {
     surfaceDiameter: 22,
     surfaceStepover: 40,
     surfaceFeedrate: 800,
+    plungeFeedrate: 500,
     surfaceX: 200,
     surfaceY: 300,
     surfaceDepth: 3,
@@ -178,16 +186,18 @@ function populateSurfaceToolForm() {
   if (unit == "in") {
     $('#surfaceDiameter').val((data.surfaceDiameter / 25.4).toFixed(3));
     $('#surfaceFeedrate').val((data.surfaceFeedrate / 25.4).toFixed(3));
+    $('#plungeFeedrate').val((data.plungeFeedrate / 25.4).toFixed(3));
     $('#surfaceX').val((data.surfaceX / 25.4).toFixed(3));
     $('#surfaceY').val((data.surfaceY / 25.4).toFixed(3));
     $('#surfaceDepth').val((data.surfaceDepth / 25.4).toFixed(3));
     $('#surfaceFinalDepth').val((data.surfaceFinalDepth / 25.4).toFixed(3));
 
     $('#surfaceDiameter, #surfaceX, #surfaceY, #surfaceDepth, #surfaceFinalDepth').attr('data-append', "inches");
-    $('#surfaceFeedrate').attr('data-append', "in/min");
+    $('#surfaceFeedrate, #plungeFeedrate').attr('data-append', "in/min");
   } else {
     $('#surfaceDiameter').val(data.surfaceDiameter);
     $('#surfaceFeedrate').val(data.surfaceFeedrate);
+    $('#plungeFeedrate').val(data.plungeFeedrate);
     $('#surfaceX').val(data.surfaceX);
     $('#surfaceY').val(data.surfaceY);
     $('#surfaceDepth').val(data.surfaceDepth);
@@ -207,6 +217,7 @@ function createSurfaceGcode() {
     surfaceDiameter: parseFloat($('#surfaceDiameter').val()),
     surfaceStepover: parseFloat($('#surfaceStepover').val()),
     surfaceFeedrate: parseFloat($('#surfaceFeedrate').val()),
+    plungeFeedrate: parseFloat($('#plungeFeedrate').val()),
     surfaceX: parseFloat($('#surfaceX').val()),
     surfaceY: parseFloat($('#surfaceY').val()),
     surfaceDepth: parseFloat($('#surfaceDepth').val()),
@@ -220,6 +231,7 @@ function createSurfaceGcode() {
   if (unit == "in") {
     data.surfaceDiameter = Math.round(data.surfaceDiameter * 25400) / 1000;
     data.surfaceFeedrate = Math.round(data.surfaceFeedrate * 25400) / 1000;
+    data.plungeFeedrate = Math.round(data.plungeFeedrate * 25400) / 1000;
     data.surfaceX = Math.round(data.surfaceX * 25400) / 1000;
     data.surfaceY = Math.round(data.surfaceY * 25400) / 1000;
     data.surfaceDepth = Math.round(data.surfaceDepth * 25400) / 1000;
@@ -294,33 +306,30 @@ M3 S` + data.surfaceRPM + `; Spindle On
 `;
   }
 
-  gcode += `G4 P1.8; Wait for spindle to come up to speed
-G0 Z10 ; Move to Safe Height
-G0 ` + primaryAxis + `0 ` + secondaryAxis + `0; Move to origin position
-G1 F` +
-    data.surfaceFeedrate + ` ; Set feedrate\n`;
+  gcode += `G0 Z10 ; Move to Safe Height
+G4 P3.0 ; Wait for spindle to come up to speed
+G0 X0 Y0 ; Move to origin position
+
+`;
 
   // MULTIPASS
   for (let depth = data.surfaceDepth; depth < data.surfaceFinalDepth + data.surfaceDepth; depth += data.surfaceDepth) {
     const zval = -Math.min(depth, data.surfaceFinalDepth);
 
-    gcode += `\nG0 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` Z10 ; Move to start Position
+    gcode += `\nG0 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` ; Move to start Position
 `;
-    gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` Z` + zval + `; Plunge\n`;
+    gcode += `G1 ` + ` Z` + zval + ` F` + data.plungeFeedrate + ` ; Plunge\n`;
 
     let reverse = false;
 
     let secondary = startpoint.secondary;
     for (let i = 0; i < lines; i++) {
+      gcode += `G1 ` + secondaryAxis + secondary.toFixed(4) + ` F` + data.surfaceFeedrate + `\n`;
       if (!reverse) {
-        gcode += `G1 ` + secondaryAxis + secondary.toFixed(4) + `\n`;
-        gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + secondary.toFixed(4) + ` Z` + zval + `\n`;
-        gcode += `G1 ` + primaryAxis + endpoint.primary.toFixed(4) + ` ` + secondaryAxis + secondary.toFixed(4) + ` Z` + zval + `\n`;
+        gcode += `G1 ` + primaryAxis + endpoint.primary.toFixed(4) + `\n`;
         reverse = true;
       } else {
-        gcode += `G1 ` + secondaryAxis + secondary.toFixed(4) + `\n`;
-        gcode += `G1 ` + primaryAxis + endpoint.primary.toFixed(4) + ` ` + secondaryAxis + secondary.toFixed(4) + ` Z` + zval + `\n`;
-        gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + secondary.toFixed(4) + ` Z` + zval + `\n`;
+        gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + `\n`;
         reverse = false;
       }
       secondary += lineOver;
@@ -331,23 +340,22 @@ G1 F` +
     // Framing Pass
     if (data.surfaceFraming == "enabled") {
       gcode += `; Framing pass\n`;
-      gcode += `G0 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` Z10\n`; // position at start point
-      gcode += `G1 Z` + zval + `\n`; // plunge
-      gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + endpoint.secondary.toFixed(4) + ` Z` + zval + `\n`; // Cut side
+      gcode += `G0 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + `\n`; // position at start point
+      gcode += `G1 Z` + zval + ` F` + data.plungeFeedrate + `\n`; // plunge
+      gcode += `G1 ` + secondaryAxis + endpoint.secondary.toFixed(4) + ` F` + data.surfaceFeedrate + `\n`; // Cut side
       gcode += `G0 Z10\n`;
-      gcode += `G0 ` + primaryAxis + endpoint.primary.toFixed(4) + ` ` + secondaryAxis + endpoint.secondary.toFixed(4) + `\n`; // position at start point
-      gcode += `G1 Z` + zval + `\n`; // plunge
-      gcode += `G1 ` + primaryAxis + endpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` Z` + zval + `\n`; // Cut side
+      gcode += `G0 ` + primaryAxis + endpoint.primary.toFixed(4) + `\n`; // position at start point
+      gcode += `G1 Z` + zval + ` F` + data.plungeFeedrate + `\n`; // plunge
+      gcode += `G1 ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` F` + data.surfaceFeedrate + `\n`; // Cut side
       gcode += `G0 Z10\n`;
-      gcode += `G0 ` + primaryAxis + `0 ` + secondaryAxis + `0\n`;
     }
   }
 
-  gcode += `M5 S0\n`;
-
   if (data.surfaceCoolant == "enabled") {
-    gcode += `M9 ;  Coolant Off`;
+    gcode += `M9 ; Coolant Off\n`;
   }
+
+  gcode += `M5\nM30\n`;
 
   editor.session.setValue(gcode);
   parseGcodeInWebWorker(gcode);
