@@ -277,18 +277,18 @@ function onJobComplete(data) {
       $('#jobCompleteBtnOk').focus();
     }, 200)
 
-    const icon = ''
-    const source = "JOB COMPLETE"
-    const string = (runTime != undefined ? "Job completed in " + msToTime(runTime) : "Job completed") + " / " + data.jobCompletedMsg
-    const printLogCls = "fg-darkGreen"
-    printLogModern(icon, source, string, printLogCls)
+    const icon = '';
+    const source = "Job Complete";
+    const string = (runTime != undefined ? "Job completed in " + msToTime(runTime) : "Job completed") + " / " + data.jobCompletedMsg;
+    const printLogCls = "fg-darkGreen";
+    printLogModern(icon, source, string, printLogCls);
   } else if (data.jobStartTime && data.jobEndTime) {
     // Without jobCompletedMsg Message (Normal Job)
-    const icon = ''
-    const source = "JOB COMPLETE"
-    const string = "Job completed in " + msToTime(runTime)
-    const printLogCls = "fg-darkGreen"
-    printLogModern(icon, source, string, printLogCls)
+    const icon = '';
+    const source = "Job Complete";
+    const string = "Job completed in " + msToTime(runTime);
+    const printLogCls = "fg-darkGreen";
+    printLogModern(icon, source, string, printLogCls);
   }
 
   // Cleanup

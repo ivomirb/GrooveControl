@@ -154,7 +154,7 @@ const grblSettingsTemplate = {
   13: {
     key: `$13`,
     title: `Report in inches, boolean`,
-    description: `This setting only affects the internal communication between the controller and Groove Control. It does not change the ability of the DRO to display inches and the ability to execute G-code using inches. <b>Disable</b> (report in millimeters) is recommended because it provides better accuracy than inches`,
+    description: `This setting only affects the internal communication between the controller and Groove Control. It does not change the ability of the DRO to display inches and the ability to execute G-code using inches.<br><b>Disable</b> (report in millimeters) is recommended because it provides better accuracy than inches`,
     template: `<select id="val-13-input">
              <option value="0">&#x2717; Disable</option>
              <option value="1">&#x2713; Enable</option>
@@ -164,7 +164,7 @@ const grblSettingsTemplate = {
   20: {
     key: `$20`,
     title: `Soft limits enable, boolean`,
-    description: `Soft limits is a safety feature to help prevent your machine from traveling too far and beyond the limits of travel, crashing or breaking something expensive. It works by knowing the maximum travel limits for each axis and where Grbl is in machine coordinates. Whenever a new G-code motion is sent to Grbl, it checks whether or not you accidentally have exceeded your machine space. If you do, Grbl will issue an immediate feed hold wherever it is, shutdown the spindle and coolant, and then set the system alarm indicating the problem. Machine position will be retained afterwards, since it's not due to an immediate forced stop like hard limits. NOTE: Soft limits requires homing to be enabled and accurate axis maximum travel settings, because Grbl needs to know where it is. $20=1 to enable, and $20=0 to disable.`,
+    description: `Soft limits is a safety feature to help prevent your machine from traveling too far and beyond the limits of travel, crashing or breaking something expensive. It works by knowing the maximum travel limits for each axis and where Grbl is in machine coordinates. Whenever a new G-code motion is sent to Grbl, it checks whether or not you accidentally have exceeded your machine space. If you do, Grbl will issue an immediate feed hold wherever it is, shutdown the spindle and coolant, and then set the system alarm indicating the problem. Machine position will be retained afterwards, since it's not due to an immediate forced stop like hard limits.<br>NOTE: Soft limits requires homing to be enabled and accurate axis maximum travel settings, because Grbl needs to know where it is. $20=1 to enable, and $20=0 to disable.`,
     template: `<select id="val-20-input">
              <option value="0">&#x2717; Disable</option>
              <option value="1">&#x2713; Enable</option>
