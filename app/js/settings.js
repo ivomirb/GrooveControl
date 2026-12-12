@@ -7,7 +7,7 @@ var disable3Dgcodepreview = false;
 var disable4thAxis = false;
 var disableZDist100 = false;
 var disableZCont = false;
-var jogDownSpeed = 100;
+var jogDownModifier = 100;
 var viewerOrbitButton = "left";
 
 var disabledWarnings = {};
@@ -210,9 +210,9 @@ const appSettingsDlg = `
   </div>
   <div class="row ml-3 mt-1">
     <label class="cell-sm-3"/>
-    <label class="cell-sm-3 mt-1 ml-1" style="flex-basis:35%; max-width:35%;">Reduce jog down speed:</label>
+    <label class="cell-sm-3 mt-1 ml-1" style="flex-basis:35%; max-width:35%;">Z down jog speed:</label>
     <div class="cell-sm-3">
-      <input type="number" style="text-align:right;" data-role="input" data-editable="true" data-clear-button="false" data-append="%" id="jogDownSpeed" />
+      <input type="number" style="text-align:right;" data-role="input" data-editable="true" data-clear-button="false" data-append="%" id="jogDownModifier" />
     </div>
   </div>
 
@@ -536,8 +536,8 @@ function applyAppSettings() {
   setSettingObject('disableZjog', {dist100: disableZDist100, cont: disableZCont});
   evaluateZJogDisable();
 
-  jogDownSpeed = Math.max(Math.min($('#jogDownSpeed').val(), 100), 1);
-  setSettingNumber('jogDownSpeed', jogDownSpeed);
+  jogDownModifier = Math.max(Math.min($('#jogDownModifier').val(), 100), 1);
+  setSettingNumber('jogDownModifier', jogDownModifier);
 
   const themeId = $('#selectTheme').val();
   if (themeId != ThemeData.currentThemeId) {
@@ -626,7 +626,7 @@ function showAppSettings(category) {
 
   $('#disableZDist100Check').prop('checked', disableZDist100);
   $('#disableZContCheck').prop('checked', disableZCont);
-  $('#jogDownSpeed').val(jogDownSpeed);
+  $('#jogDownModifier').val(jogDownModifier);
 
   $('#enable4thAxisCheck').prop('checked', !disable4thAxis);
 
@@ -692,7 +692,7 @@ function initSettings() {
   const disableZjog = getSettingObject('disableZjog', {dist100: false, cont: false});
   disableZDist100 = disableZjog.dist100;
   disableZCont = disableZjog.cont;
-  jogDownSpeed = getSettingNumber('jogDownSpeed', 100, 1, 100);
+  jogDownModifier = getSettingNumber('jogDownModifier', 100, 1, 100);
 
   rotarySettings = getSettingObject('rotarySettings', {
     enableLimitSwitch: false,

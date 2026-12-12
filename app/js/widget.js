@@ -14,7 +14,7 @@ var commonWidgetState = {
   limits1: {}, // computeMachineLimits(1)
   disableZDist100: false,
   disableZCont: false,
-  jogDownSpeed: 100,
+  jogDownModifier: 100,
 
 };
 
@@ -51,7 +51,7 @@ function updateWidgetState(data) {
 
   commonWidgetState.disableZDist100 = disableZDist100;
   commonWidgetState.disableZCont = disableZCont;
-  commonWidgetState.jogDownSpeed = jogDownSpeed;
+  commonWidgetState.jogDownModifier = jogDownModifier;
 
   // apply overrides
   if (data) {

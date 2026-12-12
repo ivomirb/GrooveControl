@@ -289,10 +289,19 @@ function onDroKeydown(axis, e) {
       const origin = showMCS ? "G53 " : "";
 
       let feed = jogRate[axis == 'a' ? laststatus.misc.rotaryAxis : axis];
+      if (axis == 'z') {
+        let wz = unit == "in" ? (value /25.4) : value;
+        if (showMCS) {
+          wz -= laststatus.machine.position.offset.z;
+        }
+        if (wz < laststatus.machine.position.work.z) {
+          feed = Math.round((feed * jogDownModifier) / 100);
+        }
+      }
       if (axis != 'a' && unit == "in") {
         sendGcode("$J=" + origin + "G90 G20 " + Axis + value.toFixed(3) + " F" + (feed / 25.4).toFixed(3));
       } else {
-        sendGcode("$J=" + origin + "G90 G21 " + Axis + value.toFixed(3) + " F" + parseFloat(feed).toFixed(3));
+        sendGcode("$J=" + origin + "G90 G21 " + Axis + value.toFixed(3) + " F" + feed.toFixed(3));
       }
     }
   }
@@ -318,7 +327,7 @@ function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuou
   let Axis = axis.toUpperCase();
   let feed = jogRate[axis == 'a' ? laststatus.misc.rotaryAxis : axis];
   if (axis == 'z') {
-    feed = Math.round((jogRate.z * jogDownSpeed) / 100);
+    feed = Math.round((jogRate.z * jogDownModifier) / 100);
   }
   if (continuousJog) {
     if (!waitingForStatus && (laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Jog")) {
@@ -409,6 +418,14 @@ function jogXY(xincrement, yincrement, feed = null) {
     feed: feed
   }
   socket.emit('jogXY', data);
+}
+
+function gotozeroWPos() {
+  const jogDown = Math.round((jogRate.z * jogDownModifier) / 100);
+
+  sendGcode("$J=G90 G21 Z5 F" + (5 < laststatus.machine.position.work.z ? jogDown : jogRate.z));
+  sendGcode("$J=G90 G21 X0 Y0 F" + jogRate.x);
+  sendGcode("$J=G90 G21 Z0 F" + jogDown);
 }
 
 function home() {
@@ -535,11 +552,7 @@ function jogDocReady() {
   $('#dist10').on('click', () => { setJogDist(2); });
   $('#dist100').on('click', () => { setJogDist(3); });
 
-  $('#gotozeroWPos').on('click', function() {
-    sendGcode("$J=G90 G21 Z5 F" + jogRate.z);
-    sendGcode("$J=G90 G21 X0 Y0 F" + jogRate.x);
-    sendGcode("$J=G90 G21 Z0 F" + jogRate.z);
-  });
+  $('#gotozeroWPos').on('click', gotozeroWPos);
 
   $('#gotoXZero').on('click', function() {
     sendGcode("$J=G90 G21 X0 F" + jogRate.x);
@@ -548,7 +561,8 @@ function jogDocReady() {
     sendGcode("$J=G90 G21 Y0 F" + jogRate.y);
   });
   $('#gotoZZero').on('click', function() {
-    sendGcode("$J=G90 G21 Z0 F" + jogRate.z);
+    const jogDown = Math.round((jogRate.z * jogDownModifier) / 100);
+    sendGcode("$J=G90 G21 Z0 F" + (0 < laststatus.machine.position.work.z ? jogDown : jogRate.z));
   });
   $('#gotoAZero').on('click', function() {
     let feed = jogRate[laststatus.misc.rotaryAxis];
@@ -594,14 +608,22 @@ function jogDocReady() {
   $('#gotoZMinMpos').on('click', function() {
     if (grblParams.$22 > 0) {
       const minZ = computeMachineLimits().minZ;
-      sendGcode("$J=G53 G90 G21 Z" + minZ.toFixed(2) + " F" + jogRate.z);
+      let feed = jogRate.z;
+      if (minZ < laststatus.machine.position.work.z + laststatus.machine.position.offset.z) {
+        feed = Math.round((feed * jogDownModifier) / 100);
+      }
+      sendGcode("$J=G53 G90 G21 Z" + minZ.toFixed(2) + " F" + feed);
     }
   });
 
   $('#gotoZMaxMpos').on('click', function() {
     if (grblParams.$22 > 0) {
       const maxZ = computeMachineLimits().maxZ;
-      sendGcode("$J=G53 G90 G21 Z" + maxZ.toFixed(2) + " F" + jogRate.z);
+      let feed = jogRate.z;
+      if (maxZ < laststatus.machine.position.work.z + laststatus.machine.position.offset.z) {
+        feed = Math.round((feed * jogDownModifier) / 100);
+      }
+      sendGcode("$J=G53 G90 G21 Z" + maxZ.toFixed(2) + " F" + feed);
     }
   });
 
@@ -623,20 +645,30 @@ function jogDocReady() {
 
   $('#gotozeroZmPosXYwPos').on('click', function() {
     const maxZ = computeMachineLimits().maxZ;
-    sendGcode("$J=G53 G90 G21 Z" + maxZ.toFixed(2) + " F" + jogRate.z);
+    const jogDown = Math.round((jogRate.z * jogDownModifier) / 100);
+    let feedZ = maxZ < laststatus.machine.position.work.z + laststatus.machine.position.offset.z ? jogDown : jogRate.z;
+    sendGcode("$J=G53 G90 G21 Z" + maxZ.toFixed(2) + " F" + feedZ);
+
     sendGcode("$J=X0 Y0 F" + jogRate.x);
-    sendGcode("$J=Z0 F" + jogRate.z);
+
+    feedZ = laststatus.machine.position.offset.z < maxZ ? jogDown : jogRate.z;
+    sendGcode("$J=Z0 F" + feedZ);
   });
 
   $('#gotozeroMPos').on('click', function() {
     const limits = computeMachineLimits();
+    const jogDown = Math.round((jogRate.z * jogDownModifier) / 100);
+    let feedZ = jogRate.z;
+    if (limits.Z0 < laststatus.machine.position.work.z + laststatus.machine.position.offset.z) {
+      feedZ = jogDown;
+    }
     if (limits.homingMask && limits.homingMask.z) {
       // Z0 at the bottom - first move XY, then Z
       sendGcode("$J=G53 X" + limits.X0.toFixed(2) + " Y" + limits.Y0.toFixed(2) + " F" + jogRate.x);
-      sendGcode("$J=G53 G90 G21 Z" + limits.Z0.toFixed(2) + " F" + jogRate.z);
+      sendGcode("$J=G53 G90 G21 Z" + limits.Z0.toFixed(2) + " F" + feedZ);
     } else {
       // Z0 at the top - first move Z, then XY
-      sendGcode("$J=G53 G90 G21 Z" + limits.Z0.toFixed(2) + " F" + jogRate.z);
+      sendGcode("$J=G53 G90 G21 Z" + limits.Z0.toFixed(2) + " F" + feedZ);
       sendGcode("$J=G53 X" + limits.X0.toFixed(2) + " Y" + limits.Y0.toFixed(2) + " F" + jogRate.x);
     }
   });

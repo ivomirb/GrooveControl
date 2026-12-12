@@ -291,9 +291,7 @@ const inputActions = [
     defaultKey: "del",
     keydown: () => {
       if (laststatus && laststatus.comms.connectionStatus == 2) {
-        sendGcode("$J=G90 G21 Z5 F" + jogRate.z);
-        sendGcode("$J=G90 G21 X0 Y0 F" + jogRate.x);
-        sendGcode("$J=G90 G21 Z0 F" + jogRate.z);
+        gotozeroWPos();
       }
     },
     hold: true,

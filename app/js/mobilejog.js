@@ -151,7 +151,7 @@ function onWidgetState(data) {
     evaluateZJogDisable();
   }
 
-  jogDownSpeed = widgetState.jogDownSpeed;
+  jogDownModifier = widgetState.jogDownModifier;
 
   if (forceLimits) {
     updateGotoLimits();
