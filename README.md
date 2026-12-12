@@ -17,21 +17,21 @@ More major features are in the works or planned for future releases.
 
 ## Download Groove Control
 
-**Latest version 1.0.2**
+**Latest version 1.0.3**
 
-> **Windows Installer:** [GrooveControl-Setup-1.0.2.exe](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.2/GrooveControl-Setup-1.0.2.exe)
+> **Windows Installer:** [GrooveControl-Setup-1.0.3.exe](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-Setup-1.0.3.exe)
 >
-> **Linux amd64 Installer:** [GrooveControl_1.0.1_amd64.deb](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.2/GrooveControl_1.0.1_amd64.deb)
+> **Linux amd64 Installer:** [GrooveControl_1.0.1_amd64.deb](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl_1.0.1_amd64.deb)
 >
-> **Linux amd64 AppImage:** [GrooveControl-1.0.2.AppImage](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.2/GrooveControl-1.0.2.AppImage)
+> **Linux amd64 AppImage:** [GrooveControl-1.0.3.AppImage](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3.AppImage)
 >
-> **MacOS arm64 Zip:** [GrooveControl-1.0.2-arm64-mac.zip](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.2/GrooveControl-1.0.2-arm64-mac.zip)
+> **MacOS arm64 Zip:** [GrooveControl-1.0.3-arm64-mac.zip](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3-arm64-mac.zip)
 >
-> **MacOS arm64 Installer:** [GrooveControl-1.0.2-arm64.dmg](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.2/GrooveControl-1.0.2-arm64.dmg)
+> **MacOS arm64 Installer:** [GrooveControl-1.0.3-arm64.dmg](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3-arm64.dmg)
 >
-> **MacOS x64 Zip:** [GrooveControl-1.0.2-mac.zip](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.2/GrooveControl-1.0.2-mac.zip)
+> **MacOS x64 Zip:** [GrooveControl-1.0.3-mac.zip](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3-mac.zip)
 >
-> **MacOS x64 Installer:** [GrooveControl-1.0.2.dmg](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.2/GrooveControl-1.0.2.dmg)
+> **MacOS x64 Installer:** [GrooveControl-1.0.3.dmg](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3.dmg)
 
 <!-- **Older versions**
 
@@ -177,31 +177,26 @@ These steps work for Windows and Linux, and I suspect it is the same for Mac:
 
 ## Roadmap
 
-### Stabilization Period
+### Version 1.1.0
+*Expected end of December '26*
 
-The first few iterations of the public release will focus on stability, addressing bugs and compatibility issues that people report.<br>
-Please, report any issues you encounter. They can't be fixed if I don't know about them.
-You can post in the Issues and Discussions pages, or just email cnc@ibeltchev.com if you don't want to register to GitHub.
+* Add support for a gamepad. Allows you to jog X, Y and Z with the analog sticks. You can assign actions to the gamepad buttons<br><br>
+* Add support for large screens. You can pin one or two panels to the right side of the main window. This way you can see 3 things at the same time, for example have the 3d view on the bottom left, the console on the top right, and the G-code editor on the bottom right<br><br>
+* A more accurate job duration estimate that is based on the machine's speed and acceleration settings<br><br>
+* A new safety feature stops the machine when you exit the app. It avoids leaving the machine moving or the spindle running without anything controlling it
 
-### Future Features
+This version will remove the integration with OpenBuilds CAM, since the CAM website is gone. The API that lets the CAM website work with the sender also allows any website to control your machine, which is a gaping security vulnerability. That API is now removed.<br>
+Additionally, the CAM connection was the main reason OpenBuilds CONTROL auto-starts on Windows. Groove Control 1.1.0 turns off the autostart and the tray icon by default (on new installs). They can be turned back on from the settings.
 
-Adding new features is tricky, especially to this software. What made the original OpenBuilds so great is its clean user interface.<br>
-New features by their very nature complicate the interface as they need their own space on the screen.<br>
-I have seen too many apps get bloated over time to an unusable mess because of the urge to add new features in each release.
+### Version 1.2.0
+*Expected January-February '27*
 
-The benefits of any additions will be weighed against their impact on the overall usability. Here are a few things I am considering:
+This version will add multiple features related to rotary operation. You can view and simulate rotary toolpaths in the 3d view. You can reassign the A axis to X or Y to achieve rotary operation on a 3-axis machine.
 
-* **Gamepad support** - will allow you to jog the machine using the analog stick and assign actions to buttons
+The mobile widget will gain many new capabilities, like starting a job, initiate homing, or running the Z probe.
 
-* **Rotary preview** - correctly show toolpaths that use the A axis in the 3d view
+### Version 1.3.0
+*Expected mid-2027*
 
-* **Tool change support** - allow for manual or assisted tool change
-
-* **Better use of larger screens** - will allow moving one of the main tabs (e.g. 3d view) to a secondary panel
-
-* **Improve phone widget** - jog controls for A axis, add buttons for running jobs and using the probe 
-
-That said, new features can be added via macros as well. The bar for those is lower than for features in the main software,
-since they are optional addons, and usually address a niche need.
-I am more willing to add new features this way, especially if they can be back-ported to the original software.
-A new feature could realistically start up as a macro, and then find its way into the main software after it has proven to work well.
+The major new feature planned for this release is support for multi-tool jobs that include the M6 command. The goal is to allow manual tool change or with the assistance of a tool sensor.<br>
+It will also help you change tools between jobs while preserving the Z alignment, in case you want to run each tool as a separate job.
