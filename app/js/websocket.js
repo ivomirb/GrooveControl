@@ -160,7 +160,7 @@ function onSocketData(data) {
   // look for grbl settings change and update grblparams variable
   // matches $number(s)=
   if (/^\$\d*=/.test(data.command) && data.response == 'ok') {
-    grblSettings(data.command)
+    grblSettings(data.command);
   }
 
   // Parse Grbl Settings Feedback
@@ -181,9 +181,7 @@ function onSocketData(data) {
     printLogModern(icon, source, string, printLogCls)
 
     if (data.response.match(/\$(\d+)(=)/)) {
-      if (typeof grblSettings !== 'undefined') {
-        grblSettings(data.response);
-      }
+      grblSettings(data.response);
     }
 
   } else {
@@ -217,7 +215,7 @@ function onGrbl(firmware) {
 
   $('#grblButtons').show();
   $('#firmwarename').html(firmware.platform);
-  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
+  resetJogOverride();
 
   if (rotarySettings.fake && !disabledWarnings.fakeRotary) {
     const Axis = rotarySettings.orientation == 'y' ? 'X' : 'Y';
@@ -480,16 +478,16 @@ function onStatus(status) {
     const doorType = status.comms.runStatus.split(":")[1];
     statusMsg = "";
     if (doorType == 0) {
-      statusMsg = "Door Closed: Ready to Resume"
+      statusMsg = "Door Closed: Ready to Resume";
     }
     if (doorType == 1) {
-      statusMsg = "Door Open: Paused"
+      statusMsg = "Door Open: Paused";
     }
     if (doorType == 2) {
-      statusMsg = "Door Open: Tool Stopping"
+      statusMsg = "Door Open: Tool Stopping";
     }
     if (doorType == 3 || doorType == 4) {
-      statusMsg = "Door Closed: Tool Starting Up"
+      statusMsg = "Door Closed: Tool Starting Up";
     }
   } else {
     statusMsg = "Controller: " + status.comms.runStatus;
@@ -613,19 +611,19 @@ function onStatus(status) {
   let string = '';
   switch (status.comms.connectionStatus) {
     case 0:
-      string += "Not Connected"
+      string += "Not Connected";
       break;
     case 2:
-      string += "Connected"
+      string += "Connected";
       break;
     case 3:
-      string += "Streaming"
+      string += "Streaming";
       break;
     case 4:
-      string += "Paused"
+      string += "Paused";
       break;
     case 5:
-      string += "Alarmed"
+      string += "Alarmed";
       break;
 
   }
@@ -702,6 +700,10 @@ function onStatus(status) {
   if (!isJogWidget && (!laststatus || laststatus.comms.interfaces.activePort != status.comms.interfaces.activePort)) {
     $('#activeportstatus').html(status.comms.interfaces.activePort || "none");
     setWindowTitle(status);
+  }
+
+  if (isJogWidget && status.comms.connectionStatus > 0 && (!laststatus || laststatus.comms.connectionStatus == 0)) {
+    resetJogOverride(); // in case the widget gets the grblParams update before the status becomes > 0
   }
 
   const firstStatus = !laststatus;

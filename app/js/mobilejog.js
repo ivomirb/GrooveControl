@@ -72,7 +72,6 @@ function widgetDocReady() {
     });
   }*/
 
-  $('#jro').data('slider').val(100);
   $('#homeBtn').off('click');
   initHoldButton($('#runBtn'), widgetRunJob);
   initHoldButton($('#resumeBtn'), widgetResumeJob);
@@ -132,10 +131,27 @@ function onWidgetState(data) {
 
   grblParams.$20 = widgetState.grblParams.$20;
   grblParams.$22 = widgetState.grblParams.$22;
-  grblParams.$110 = widgetState.grblParams.$110;
-  grblParams.$111 = widgetState.grblParams.$111;
-  grblParams.$112 = widgetState.grblParams.$112;
-  grblParams.$113 = widgetState.grblParams.$113;
+
+  if (grblParams.$110 = widgetState.grblParams.$110 ||
+    grblParams.$111 != widgetState.grblParams.$111 ||
+    grblParams.$112 != widgetState.grblParams.$112 ||
+    grblParams.$113 != widgetState.grblParams.$113) {
+
+    grblParams.$110 = widgetState.grblParams.$110;
+    grblParams.$111 = widgetState.grblParams.$111;
+    grblParams.$112 = widgetState.grblParams.$112;
+    grblParams.$113 = widgetState.grblParams.$113;
+
+    jogOverride($('#jro').data('slider').val());
+  }
+
+  if (disableZDist100 != widgetState.disableZDist100 || disableZCont != widgetState.disableZCont) {
+    disableZDist100 = widgetState.disableZDist100;
+    disableZCont = widgetState.disableZCont;
+    evaluateZJogDisable();
+  }
+
+  jogDownSpeed = widgetState.jogDownSpeed;
 
   if (forceLimits) {
     updateGotoLimits();

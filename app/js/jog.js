@@ -29,16 +29,16 @@ function jogOverride(newVal, temp) {
     jogRate.a = 3600;
 
     if (grblParams.$110 != undefined) {
-      jogRate.x = (grblParams.$110 * (newVal / 100)).toFixed(0);
+      jogRate.x = Math.round(grblParams.$110 * (newVal / 100));
     }
     if (grblParams.$111 != undefined) {
-      jogRate.y = (grblParams.$111 * (newVal / 100)).toFixed(0);
+      jogRate.y = Math.round(grblParams.$111 * (newVal / 100));
     }
     if (grblParams.$112 != undefined) {
-      jogRate.z = (grblParams.$112 * (newVal / 100)).toFixed(0);
+      jogRate.z = Math.round(grblParams.$112 * (newVal / 100));
     }
     if (grblParams.$113 != undefined) {
-      jogRate.a = (grblParams.$113 * (newVal / 100)).toFixed(0);
+      jogRate.a = Math.round(grblParams.$113 * (newVal / 100));
     }
   }
 
@@ -48,6 +48,10 @@ function jogOverride(newVal, temp) {
       $('#jro').data('slider').val(newVal);
     }
   }
+}
+
+function resetJogOverride() {
+  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
 }
 
 function evaluateXJogDisable() {
@@ -313,6 +317,9 @@ function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuou
 
   let Axis = axis.toUpperCase();
   let feed = jogRate[axis == 'a' ? laststatus.misc.rotaryAxis : axis];
+  if (axis == 'z') {
+    feed = Math.round((jogRate.z * jogDownSpeed) / 100);
+  }
   if (continuousJog) {
     if (!waitingForStatus && (laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Jog")) {
       const currentPos = parseFloat(laststatus.machine.position.offset[axis]) + parseFloat(laststatus.machine.position.work[axis]);
@@ -484,7 +491,7 @@ function toastJogNotIdle() {
 }
 
 function jogDocReady() {
-  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
+  resetJogOverride();
 
   continuousJogMode = getSettingBool('continuousJog', false);
   $('#jogTypeContinuous').prop('checked', continuousJogMode);

@@ -91,7 +91,7 @@ function probeDocReady() {
 
 function probeDlgOnClose() {
   setSettingNumber('probejro', $('#probeJro').data('slider').val());
-  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
+  resetJogOverride();
   $('#confirmNewProbeBtn').removeClass('disabled').html("Confirm Probe Position");
   clearInterval(probemode.interval)
   probemode.interval = undefined;

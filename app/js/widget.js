@@ -12,6 +12,10 @@ var commonWidgetState = {
   grblParams: {}, // $20, $22, $110, $111, $112, $113
   limits: {}, // computeMachineLimits()
   limits1: {}, // computeMachineLimits(1)
+  disableZDist100: false,
+  disableZCont: false,
+  jogDownSpeed: 100,
+
 };
 
 var widgetBroadcastPending = false;
@@ -37,12 +41,17 @@ function jogWidget() {
 function updateWidgetState(data) {
   // gather global state
   commonWidgetState.probeMode = probemode.mode;
+
   commonWidgetState.grblParams.$20 = grblParams.$20;
   commonWidgetState.grblParams.$22 = grblParams.$22;
   commonWidgetState.grblParams.$110 = grblParams.$110;
   commonWidgetState.grblParams.$111 = grblParams.$111;
   commonWidgetState.grblParams.$112 = grblParams.$112;
   commonWidgetState.grblParams.$113 = grblParams.$113;
+
+  commonWidgetState.disableZDist100 = disableZDist100;
+  commonWidgetState.disableZCont = disableZCont;
+  commonWidgetState.jogDownSpeed = jogDownSpeed;
 
   // apply overrides
   if (data) {

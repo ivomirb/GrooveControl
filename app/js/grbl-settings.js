@@ -297,7 +297,7 @@ function grblSettings(data) {
 
   updateToolOnSValues();
 
-  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
+  resetJogOverride();
 }
 
 function grblPopulate() {
