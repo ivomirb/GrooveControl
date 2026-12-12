@@ -392,7 +392,7 @@ const appSettingsDlg = `
       </div>
     </div>
     <div class="cell-sm-5 rotary-fake">
-      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetX" data-on-clear-click="clearRotaryOffset('X')" />
+      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" step="any" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetX" data-on-clear-click="clearRotaryOffset('X')" />
     </div>
   </div>
 
@@ -405,7 +405,7 @@ const appSettingsDlg = `
       </div>
     </div>
     <div class="cell-sm-5 rotary-fake">
-      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetY" data-on-clear-click="clearRotaryOffset('Y')" />
+      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" step="any" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetY" data-on-clear-click="clearRotaryOffset('Y')" />
     </div>
   </div>
 
@@ -417,7 +417,7 @@ const appSettingsDlg = `
       </div>
     </div>
     <div class="cell-sm-5">
-      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetZ" data-on-clear-click="clearRotaryOffset('Z')" />
+      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" step="any" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetZ" data-on-clear-click="clearRotaryOffset('Z')" />
     </div>
   </div>
 

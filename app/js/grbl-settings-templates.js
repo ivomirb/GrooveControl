@@ -822,7 +822,7 @@ const grblSettingsTemplate = {
     key: `$396`,
     title: `WebUI timeout in minutes`,
     description: `WebUI timeout in minutes`,
-    template: `<input id="val-396-input" data-role="input" data-clear-button="false" data-append="min" type="number" >`,
+    template: `<input id="val-396-input" data-role="input" data-clear-button="false" data-append="min" type="number" step="any" >`,
     utils: ``
   },
   397: {
@@ -871,28 +871,28 @@ const grblSettingsTemplate = {
     key: `$56`,
     title: `Parking pull-out distance in mm`,
     description: ``,
-    template: `<input id="val-56-input" data-role="input" data-clear-button="false" data-append="mm" type="number" >`,
+    template: `<input id="val-56-input" data-role="input" data-clear-button="false" data-append="mm" type="number" step="any" >`,
     utils: ``
   },
   57: {
     key: `$57`,
     title: `Parking pull-out rate in mm/min`,
     description: ``,
-    template: `<input id="val-57-input" data-role="input" data-clear-button="false" data-append="mm/min" type="number" >`,
+    template: `<input id="val-57-input" data-role="input" data-clear-button="false" data-append="mm/min" type="number" step="any" >`,
     utils: ``
   },
   58: {
     key: `$58`,
     title: `Parking target in mm`,
     description: `Parking target in mm`,
-    template: `<input id="val-58-input" data-role="input" data-clear-button="false" data-append="mm" type="number" >`,
+    template: `<input id="val-58-input" data-role="input" data-clear-button="false" data-append="mm" type="number" step="any" >`,
     utils: ``
   },
   59: {
     key: `$59`,
     title: `Parking fast rate in mm/min`,
     description: `Parking fast rate in mm/min`,
-    template: `<input id="val-59-input" data-role="input" data-clear-button="false" data-append="mm/min" type="number" >`,
+    template: `<input id="val-59-input" data-role="input" data-clear-button="false" data-append="mm/min" type="number" step="any" >`,
     utils: ``
   },
   60: {
@@ -913,14 +913,14 @@ const grblSettingsTemplate = {
     key: `$392`,
     title: `Door spindle on delay in s`,
     description: `Delay to allow spindle to spin up after safety door is closed or on resume from park`,
-    template: `<input id="val-392-input" data-role="input" data-clear-button="false" data-append="sec" type="number" >`,
+    template: `<input id="val-392-input" data-role="input" data-clear-button="false" data-append="sec" type="number" step="any" >`,
     utils: ``
   },
   393: {
     key: `$393`,
     title: `Door coolant on delay in s`,
     description: `Delay to allow coolant to restart after safety door is closed or on resume from park`,
-    template: `<input id="val-393-input" data-role="input" data-clear-button="false" data-append="sec" type="number" >`,
+    template: `<input id="val-393-input" data-role="input" data-clear-button="false" data-append="sec" type="number" step="any" >`,
     utils: ``
   },
 
@@ -937,14 +937,14 @@ const grblSettingsTemplate = {
     key: `$394`,
     title: `Spindle on delay in s`,
     description: `Delay to allow spindle to spin up. 0 or 0.5 - 20s`,
-    template: `<input id="val-394-input" data-role="input" data-clear-button="false" data-append="sec" type="number" >`,
+    template: `<input id="val-394-input" data-role="input" data-clear-button="false" data-append="sec" type="number" step="any" >`,
     utils: ``
   },
   673: {
     key: `$673`,
     title: `Coolant on delay in s, range: 0.5 - 20`,
     description: `Delay to allow coolant to restart after feed hold is canceled.`,
-    template: `<input id="val-673-input" data-role="input" data-clear-button="false" data-append="sec" type="number" >`,
+    template: `<input id="val-673-input" data-role="input" data-clear-button="false" data-append="sec" type="number" step="any" >`,
     utils: ``
   },
   484: {
@@ -986,28 +986,28 @@ const grblSettingsTemplate = {
     key: `$140`,
     title: `X-axis motor current in A, range: 0 - 3.0`,
     description: `X-axis motor current in A, range: 0 - 3.0`,
-    template: `<input id="val-140-input" data-role="input" data-clear-button="false" data-append="amps" type="number" >`,
+    template: `<input id="val-140-input" data-role="input" data-clear-button="false" data-append="amps" type="number" step="any" >`,
     utils: ``
   },
   141: {
     key: `$141`,
     title: `Y-axis motor current in A, range: 0 - 3.0`,
     description: `X-axis motor current in A, range: 0 - 3.0`,
-    template: `<input id="val-141-input" data-role="input" data-clear-button="false" data-append="amps" type="number" >`,
+    template: `<input id="val-141-input" data-role="input" data-clear-button="false" data-append="amps" type="number" step="any" >`,
     utils: ``
   },
   142: {
     key: `$142`,
     title: `Z-axis motor current in A, range: 0 - 3.0`,
     description: `X-axis motor current in A, range: 0 - 3.0`,
-    template: `<input id="val-142-input" data-role="input" data-clear-button="false" data-append="amps" type="number" >`,
+    template: `<input id="val-142-input" data-role="input" data-clear-button="false" data-append="amps" type="number" step="any" >`,
     utils: ``
   },
   143: {
     key: `$143`,
     title: `X-axis motor current in A, range: 0 - 3.0`,
     description: `A-axis motor current in A, range: 0 - 3.0`,
-    template: `<input id="val-143-input" data-role="input" data-clear-button="false" data-append="amps" type="number" >`,
+    template: `<input id="val-143-input" data-role="input" data-clear-button="false" data-append="amps" type="number" step="any" >`,
     utils: ``
   },
   536: {
@@ -1035,7 +1035,7 @@ const grblSettingsTemplate = {
     key: `$539`,
     title: `Spindle off delay`,
     description: `Delay to allow spindle to spin down. 0 or 0.5 - 20s`,
-    template: `<input id="val-539-input" data-role="input" data-clear-button="false" data-append="sec" type="number" >`,
+    template: `<input id="val-539-input" data-role="input" data-clear-button="false" data-append="sec" type="number" step="any" >`,
     utils: ``
   },
   676: {
