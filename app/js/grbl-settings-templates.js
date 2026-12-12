@@ -376,7 +376,7 @@ const grblSettingsTemplate = {
     description: `Grbl needs to know how far each step will take the axis in reality. Use the tools on the right to compute/calibrate`,
     template: `<input  id="val-103-input" data-role="input" data-clear-button="false" data-append="steps/deg" type="text">`,
     utils: `<center>
-            <button data-tippy-content="Calculate A-Axis Steps per degree" class="button" type="button" onclick="astepspermm()">
+            <button data-tippy-content="Calculate A-Axis Steps per degree" class="button" type="button" onclick="astepspermm(103)">
             <span class="fa-layers fa-fw">
             <i class="fas fa-calculator" data-fa-transform="shrink-2"></i>
             <span class="fa-layers-text" data-fa-transform="up-16" style="font-weight:600; font-family: Arial; font-size: 10px;">Calc</span>

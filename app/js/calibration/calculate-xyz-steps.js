@@ -126,6 +126,11 @@ function writeCalcXYZdefaults(settingsName) {
 }
 
 function xstepspermm() {
+  if (laststatus.misc.rotaryAxis == 'x') {
+    astepspermm(100);
+    return;
+  }
+
   Metro.dialog.create({
     width: 600,
     title: "Calculate Steps per mm for X-Axis ($100)",
@@ -153,6 +158,11 @@ function xstepspermm() {
 }
 
 function ystepspermm() {
+  if (laststatus.misc.rotaryAxis == 'y') {
+    astepspermm(101);
+    return;
+  }
+
   Metro.dialog.create({
     width: 600,
     title: "Calculate Steps per mm for Y-Axis ($101)",
