@@ -668,6 +668,12 @@ function onStatus(status) {
     addRemoveClass($('#wcsItemG57'), 'checked', status.machine.modals.coordinatesys == "G57");
     addRemoveClass($('#wcsItemG58'), 'checked', status.machine.modals.coordinatesys == "G58");
     addRemoveClass($('#wcsItemG59'), 'checked', status.machine.modals.coordinatesys == "G59");
+    $('#wcsCopyG54').toggle(status.machine.modals.coordinatesys != "G54");
+    $('#wcsCopyG55').toggle(status.machine.modals.coordinatesys != "G55");
+    $('#wcsCopyG56').toggle(status.machine.modals.coordinatesys != "G56");
+    $('#wcsCopyG57').toggle(status.machine.modals.coordinatesys != "G57");
+    $('#wcsCopyG58').toggle(status.machine.modals.coordinatesys != "G58");
+    $('#wcsCopyG59').toggle(status.machine.modals.coordinatesys != "G59");
     updateWcsHistory(status.machine.modals.coordinatesys);
   }
 

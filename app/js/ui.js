@@ -15,6 +15,7 @@ var wcsHistory = {
 
 var wcsHistoryEmpty = true;
 var lastWcsCapture = {};
+var copyWcsOffset = undefined;
 var rippleTimeout = undefined;
 var pinnedTabName1 = "";
 var pinnedTabName2 = "";
@@ -373,6 +374,123 @@ function clearWcsHistory() {
   wcsHistory.G59.length = 0;
   updateWcsHistory();
   wcsHistoryEmpty = true;
+}
+
+function onCopyWcsData(data) {
+  if (copyWcsOffset && data.response.startsWith("[" + copyWcsOffset.wcs + ":")) {
+    const end = data.response.indexOf(']');
+    const offsets = data.response.slice(5, end).split(',', 4).map((x) => parseFloat(x));
+    copyWcsOffset.offsets = offsets;
+    socket.off('data', onCopyWcsData);
+
+    const delay = copyWcsOffset.start + 1000 - new Date().getTime(); // at least 1 second delay to reduce flickering
+    copyWcsOffset.timeout = setTimeout(function () {
+      $('#copyWcsBanner').html("Select which axes to copy from " + copyWcsOffset.wcs);
+      $('.copyWcsApply').removeClass('disabled');
+      const scale = unit == "in" ? 1 / 25.4 : 1;
+      $('#copyWcsXOffset').html("Current offset: " + (laststatus.machine.position.offset.x * scale).toFixed(3) + ", New offset: " + (offsets[0] * scale).toFixed(3));
+      $('#copyWcsYOffset').html("Current offset: " + (laststatus.machine.position.offset.y * scale).toFixed(3) + ", New offset: " + (offsets[1] * scale).toFixed(3));
+      $('#copyWcsZOffset').html("Current offset: " + (laststatus.machine.position.offset.z * scale).toFixed(3) + ", New offset: " + (offsets[2] * scale).toFixed(3));
+      $('#copyWcsAOffset').html("Current offset: " + (laststatus.machine.position.offset.a * scale).toFixed(3) + ", New offset: " + (offsets[3] * scale).toFixed(3));
+    }, Math.max(delay, 0));
+  }
+}
+
+function copyWcsFrom(wcs) {
+  copyWcsOffset = {wcs: wcs, start: new Date().getTime()};
+  socket.on('data', onCopyWcsData);
+  sendGcode('$#');
+
+  const template = `
+<div id="copyWcsDlg">
+  <style>
+    #copyWcsDlg .checkbox .caption {
+      font-weight: 900;
+      font-size: 1rem;
+    }
+  </style>
+  <span id="copyWcsBanner">Fetching offsets...</span>
+
+  <div id="copyWcsX" class="row ml-3" style="align-items:center;">
+    <input class="fg-red" type="checkbox" data-role="checkbox" data-style="2" data-caption="X" id="copyWcsXCheck" checked/>
+    <span class="ml-2" id="copyWcsXOffset"></span>
+  </div>
+
+  <div id="copyWcsY" class="row ml-3" style="align-items:center;">
+    <input class="fg-green" type="checkbox" data-role="checkbox" data-style="2" data-caption="Y" id="copyWcsYCheck" checked/>
+    <span class="ml-2" id="copyWcsYOffset"></span>
+  </div>
+
+  <div id="copyWcsZ" class="row ml-3" style="align-items:center;">
+    <input class="fg-blue" type="checkbox" data-role="checkbox" data-style="2" data-caption="Z" id="copyWcsZCheck" checked/>
+    <span class="ml-2" id="copyWcsZOffset"></span>
+  </div>
+
+  <div id="copyWcsA" class="row ml-3" style="align-items:center;">
+    <input class="fg-orange" type="checkbox" data-role="checkbox" data-style="2" data-caption="A" id="copyWcsACheck" checked/>
+    <span class="ml-2" id="copyWcsAOffset"></span>
+  </div>
+
+</div>
+`;
+
+  const has4thAxis = !disable4thAxis && (laststatus.machine.has4thAxis || rotarySettings.fake);
+
+  Metro.dialog.create({
+    clsDialog: 'dark',
+    title: "Copy offsets from " + wcs,
+    content: template,
+    onClose: function () {
+      socket.off('data', onCopyWcsData);
+      if (copyWcsOffset.timeout != undefined) {
+        clearTimeout(copyWcsOffset.timeout);
+      }
+      copyWcsOffset = undefined;
+    },
+    actions: [{
+      caption: "Apply",
+      cls: "js-dialog-close success copyWcsApply disabled",
+      onclick: function() {
+        let gcode = "";
+        if (laststatus.misc.rotaryAxis != 'x' && $('#copyWcsXCheck').prop('checked')) {
+          gcode += " X" + copyWcsOffset.offsets[0].toFixed(3);
+        }
+        if (laststatus.misc.rotaryAxis != 'y' && $('#copyWcsYCheck').prop('checked')) {
+          gcode += " Y" + copyWcsOffset.offsets[1].toFixed(3);
+        }
+        if ($('#copyWcsZCheck').prop('checked')) {
+          gcode += " Z" + copyWcsOffset.offsets[2].toFixed(3);
+        }
+        if (has4thAxis && $('#copyWcsACheck').prop('checked')) {
+          gcode += " A" + copyWcsOffset.offsets[3].toFixed(3);
+        }
+
+        if (gcode.length > 0) {
+          captureWcsHistory('Before <b>Copy from ' + wcs + '</b>');
+          gcode = "G10 G90 G21 L2 P0" + gcode;
+          sendGcode(gcode);
+        }
+      }
+    },
+    {
+      caption: "Cancel",
+      cls: "js-dialog-close",
+      onclick: function() {
+      }
+    }]
+  });
+
+  $('#copyWcsA').toggle(has4thAxis);
+  enableViaClass('#copyWcsX', laststatus.misc.rotaryAxis != 'x');
+  $('#copyWcsXCheck').prop('checked', laststatus.misc.rotaryAxis != 'x');
+  enableViaClass('#copyWcsY', laststatus.misc.rotaryAxis != 'y');
+  $('#copyWcsYCheck').prop('checked', laststatus.misc.rotaryAxis != 'y');
+
+  const scale = unit == "in" ? 1 / 25.4 : 1;
+  $('#copyWcsXOffset').html("Current offset: " + (laststatus.machine.position.offset.x * scale).toFixed(3) + ", New offset: ---");
+  $('#copyWcsYOffset').html("Current offset: " + (laststatus.machine.position.offset.y * scale).toFixed(3) + ", New offset: ---");
+  $('#copyWcsZOffset').html("Current offset: " + (laststatus.machine.position.offset.z * scale).toFixed(3) + ", New offset: ---");
+  $('#copyWcsAOffset').html("Current offset: " + (laststatus.machine.position.offset.a * scale).toFixed(3) + ", New offset: ---");
 }
 
 function deleteContentTab(tabName) {
