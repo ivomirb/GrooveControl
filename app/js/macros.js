@@ -47,7 +47,7 @@ function populateMacroButtons(firstRun, safeMode) {
       }
     }
 
-    // Handle old created buttons that didnt have a tooltip
+    // Handle old created buttons that didn't have a tooltip
     if (!button.tooltip) {
       button.tooltip = "";
     }
@@ -440,7 +440,7 @@ function executeJS(js) {
   `)();
 }
 
-// Not used, kept for backards compatibility
+// Not used, kept for backwards compatibility
 function runJsMacro(macroIdx) {
   const macro = buttonsarray[macroIdx];
   if (macro.jsrunonstartup) {

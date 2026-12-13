@@ -94,7 +94,7 @@ function onDocKeyUp(event) {
   if (keyboardUpAction) {
     const shortcut = keyboardShortcuts[keyboardUpAction.name];
     const keyLower = event.key.toLowerCase();
-    if (shortcut == keyNameFromDownEvent(event) || // relese the main key while all modifiers are active
+    if (shortcut == keyNameFromDownEvent(event) || // release the main key while all modifiers are active
         (keyLower == 'alt' && shortcut.includes('alt+')) || // or release any of the modifiers
         (keyLower == 'control' && shortcut.includes('ctrl+')) ||
         (keyLower == 'shift' && shortcut.includes('shift+'))) {

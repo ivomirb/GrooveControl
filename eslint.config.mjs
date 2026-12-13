@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import globals from "globals";
 import { defineConfig } from "eslint/config";
+import cspellPlugin from "@cspell/eslint-plugin";
 
 export default defineConfig([
   { files: ["**/*.{js,mjs,cjs}"], plugins: { js }, extends: ["js/recommended"], languageOptions: { globals: globals.browser } },
@@ -21,4 +22,23 @@ export default defineConfig([
       }]
     },
   },
+/*  {
+    plugins: {
+      "@cspell": cspellPlugin,
+    },
+    rules: {
+      "@cspell/spellchecker": [
+        "warn",
+        {
+          checkStrings: true,
+          checkComments: true,
+          checkIdentifiers: false, // Ignores variable and function names
+          checkJSXText: true,
+          cspell: { words: [
+            "grbl", "gcode", "g-code",
+          ]},
+        },
+      ],
+    },
+  },*/
 ]);

@@ -345,7 +345,7 @@ function parseGcodeInWebWorker(gcode) {
           const text  ="Estimate: " + minToTime(totalTime);
           $('#timeRemaining').html(text);
           updateWidgetState({timeRemaining: text});
-          printLog("<span class='fg-darkRed'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Succesfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
+          printLog("<span class='fg-darkRed'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Successfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
         } else {
           $('#timeRemaining').html("");
           updateWidgetState({timeRemaining: ""});

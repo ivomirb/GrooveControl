@@ -164,11 +164,11 @@ that expire in 3 months. Besides, the private keys are included in the open sour
     cert: fs.readFileSync(path.join(rootDir, 'fullchain1.pem'))
   };
 
-  const httpsSrever = https.createServer(httpsOptions, app).listen(3001, function() {
+  const httpsServer = https.createServer(httpsOptions, app).listen(3001, function() {
     console.log("SUCCESS HTTPS");
     debug_log('https: listening on:' + ip.address() + ":3001");
   });
-  io.attach(httpsSrever);
+  io.attach(httpsServer);
 */
 
   io.on('connection', onConnection);

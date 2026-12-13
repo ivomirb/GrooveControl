@@ -615,7 +615,7 @@ function readViewSettings() {
   $('#viewToolpathColorizeSetting:checkbox').prop('checked', viewSettings.colorize);
   $('#viewToolSetting:checkbox').prop('checked', viewSettings.tool);
   $('#viewMachineSetting:checkbox').prop('checked', viewSettings.machine);
-  $('#viewHeighmtapSetting:checkbox').prop('checked', viewSettings.heightmap);
+  $('#viewHeightmapSetting:checkbox').prop('checked', viewSettings.heightmap);
 
   updateViewSettings();
 }
@@ -634,7 +634,7 @@ function changeViewSettings() {
   viewSettings.colorize = $('#viewToolpathColorizeSetting').is(':checked');
   viewSettings.tool = $('#viewToolSetting').is(':checked');
   viewSettings.machine = $('#viewMachineSetting').is(':checked');
-  viewSettings.heightmap = $('#viewHeighmtapSetting').is(':checked');
+  viewSettings.heightmap = $('#viewHeightmapSetting').is(':checked');
   saveViewSettings();
   updateViewSettings();
 }

@@ -1,4 +1,4 @@
-// main.js initialzies all modules and creates the main app
+// main.js initializes all modules and creates the main app
 
 // System dependencies
 import path from 'path';
@@ -254,7 +254,7 @@ function createMacMenu() {
 }
 
 function onShowTraySettings() {
-  serverEmit('showSettings', "main:starup");
+  serverEmit('showSettings', "main:startup");
   removeDocReadyHandler(onShowTraySettings);
 }
 
@@ -277,7 +277,7 @@ function createTrayIcon() {
         click() {
           if (jogWindow) {
             showJogWindow();
-            serverEmit('showSettings', "main:starup");
+            serverEmit('showSettings', "main:startup");
           } else {
             addDocReadyHandler(onShowTraySettings);
             showJogWindow();

@@ -1,4 +1,4 @@
-// update.js initialzies handles the auto update feature
+// update.js initializes handles the auto update feature
 
 const MAX_CHANGELOG_LINES = 16;
 

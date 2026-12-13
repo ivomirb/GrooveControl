@@ -753,7 +753,7 @@ function initSocket() {
   socket = io.connect(serverURL, {timeout: 60000, auth: {room: room}});
   const icon = ''
   const source = "Welcome"
-  const string = "Groove Control Started Succesfully"
+  const string = "Groove Control Started Successfully"
   const printLogCls = "fg-darkGreen"
   printLogModern(icon, source, string, printLogCls)
 

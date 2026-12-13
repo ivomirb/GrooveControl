@@ -768,7 +768,7 @@ function heightmapParseGCode() {
 
     if (isMove) {
       if (units == undefined) {
-        showHeightmapError("The heightmapper can't determine the units for line " + (lineIdx+1) + ". No G20 or G21 were found in the preceeding lines.");
+        showHeightmapError("The heightmapper can't determine the units for line " + (lineIdx+1) + ". No G20 or G21 were found in the preceding lines.");
         return;
       }
       if (unitChangeLine != undefined) {
@@ -776,11 +776,11 @@ function heightmapParseGCode() {
         return;
       }
       if (absolute == undefined || (absolute == 91 && ((Xindex >= 0 && lastX == undefined) || (Yindex >= 0 && lastY == undefined) || (Zindex >= 0 && lastZ == undefined)))) {
-        showHeightmapError("The heightmapper can't determine the absolute coordinates for line " + (lineIdx+1) + ". No absolute move was found in the preceeding lines.");
+        showHeightmapError("The heightmapper can't determine the absolute coordinates for line " + (lineIdx+1) + ". No absolute move was found in the preceding lines.");
         return;
       }
       if ((moveType == 2 || moveType == 3) && arcPlane == undefined) {
-        showHeightmapError("The heightmapper can't determine the arc orientation for line " + (lineIdx+1) + ". No G17, G18 or G19 were found in the preceeding lines.");
+        showHeightmapError("The heightmapper can't determine the arc orientation for line " + (lineIdx+1) + ". No G17, G18 or G19 were found in the preceding lines.");
         return;
       }
 
@@ -1225,7 +1225,7 @@ function toggleHeightmapTools() {
 
   if (heightmapSettings.enabled) {
     viewSettings.heightmap = true;
-    $('#viewHeighmtapSetting:checkbox').prop('checked', true);
+    $('#viewHeightmapSetting:checkbox').prop('checked', true);
     activateContentTab('gcodeviewertab');
   }
 }

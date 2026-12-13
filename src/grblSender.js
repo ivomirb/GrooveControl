@@ -512,7 +512,7 @@ function handleGreeting(data, command) {
     else if (data.startsWith("[FIRMWARE:grblHAL]")) {
       status.machine.firmware.type = "grbl";
       status.machine.firmware.platform = "grblHAL";
-      // Parse version from seperate [VER:...] line not here for this response
+      // Parse version from separate [VER:...] line not here for this response
     }
     else if (data.includes("FluidNC")) { // Grbl 3.6 [FluidNC v3.6.5 (wifi) '$' for help]
       status.machine.firmware.type = "grbl";
