@@ -342,7 +342,7 @@ function parseGcodeInWebWorker(gcode) {
         const totalTime = gcodeObject.userData.totalTime;
         if (!isNaN(totalTime)) {
           // output formattedTime to UI here
-          const text  ="Estimate: " + minToTime(totalTime);
+          const text = "Estimate: " + minToTime(totalTime);
           $('#timeRemaining').html(text);
           updateWidgetState({timeRemaining: text});
           printLog("<span class='fg-darkRed'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Successfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")

@@ -250,7 +250,7 @@ function runJobFileNoWarnings() {
 function runJobFile() {
   simstop();
   const gcode = useEditor ? editor.getValue() : currentGcode;
-  if (!gcodeWorker && gcodeObject && gcodeObject.userData.gcode != gcode) {
+  if (!gcodeWorker && (!gcodeObject || gcodeObject.userData.gcode != gcode)) {
     parseGcodeInWebWorker(gcode);
   }
   jobStarting = true;

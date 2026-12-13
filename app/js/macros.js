@@ -241,13 +241,13 @@ function editMacro(buttonIdx, fileName, script) {
       <div class="row mb-2">
           <label class="cell-sm-2">Label</label>
           <div class="cell-sm-10">
-              <input id="macrotitle" type="text" value="` + title + `" data-editable="true">
+              <input id="macrotitle" type="text" value="` + escapeHTML(title) + `" data-editable="true">
           </div>
       </div>
       <div class="row mb-2">
           <label class="cell-sm-2">Tooltip</label>
           <div class="cell-sm-10">
-              <input id="macrotooltip" type="text" value="` + tooltip + `" data-editable="true">
+              <input id="macrotooltip" type="text" value="` + escapeHTML(tooltip) + `" data-editable="true">
           </div>
       </div>
       <div class="row">
@@ -260,7 +260,7 @@ function editMacro(buttonIdx, fileName, script) {
           <div class="cell-sm-10">
             <div id="macroGcodeEditField" class="mb-2">
               <span class="text-small">Enter G-code to execute</span>
-              <textarea wrap="off" id="macrogcode" type="text" value="` + gcode + `" style="overflow-y: auto; height: calc(100vh - 540px); resize: none;" rows="4"  data-editable="true"></textarea>
+              <textarea wrap="off" id="macrogcode" type="text" value="" style="overflow-y: auto; height: calc(100vh - 540px); resize: none;" rows="4"  data-editable="true"></textarea>
             </div>
             <div id="macroJavascriptEditField" style="display:none;" >
               <span class="text-small">Enter JavaScript code to execute</span>
@@ -285,7 +285,7 @@ This setting is for the rare cases when you have a macro that is needed during t
           <label class="cell-sm-2">Shortcut</label>
           <div class="cell-sm-10">
             <div style="display:flex;">
-              <input id="macrokeyboardshortcut" readonly class="macrokeyboardshortcutinput" type="text" value="` + shortcut + `" data-role="input" data-clear-button="true" data-editable="true"
+              <input id="macrokeyboardshortcut" readonly class="macrokeyboardshortcutinput" type="text" value="` + escapeHTML(shortcut) + `" data-role="input" data-clear-button="true" data-editable="true"
                 onfocus="onMacroShortcutGetFocus()" onblur="onMacroShortcutLoseFocus()" onchange="onMacroShortcutInputChange()">
               <div  style="padding-left:10px;" id="macroShortcutHoldButtonDiv">
                 <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Hold" id="macroShortcutHoldButton"` + (hold ? 'checked' : '') + ` />
