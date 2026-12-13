@@ -8,6 +8,7 @@ var disable4thAxis = false;
 var disableZDist100 = false;
 var disableZCont = false;
 var jogDownModifier = 100;
+var forceSoftLimits = false;
 var viewerOrbitButton = "left";
 
 var disabledWarnings = {};
@@ -150,7 +151,7 @@ const appSettingsDlg = `
     </div>
 
     <div class="row" style="padding-left:8px;">
-      <div class="cell-sm-6">
+      <div class="cell-sm-5">
         <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Check for updates on startup" id="enableUpdatesCheck" />
       </div>
       <div class="cell-sm-5" id="enableAutoStartCell">
@@ -161,13 +162,42 @@ const appSettingsDlg = `
       <div style="margin:0px 12px;">
         <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Tray Icon" id="enableTrayIconCheck" onclick="updateSettingsState()" />
       </div>
-      <div id="selectTrayIconStyleCell">
+      <div id="selectTrayIconStyleCell" class="ml-2">
         <select data-role="select" id="selectTrayIconStyle" data-filter="false" class="compact-options" style="width:120px;">
           <option value="light" data-template="<div style='display:flex; align-items:baseline; gap:8px;'><img style='position:relative; left:auto; top:4px; width:20px; padding:2px; background-color:#888;' src='./icon_w.png' /> $1</div>"> Light</option>
           <option value="dark"  data-template="<div style='display:flex; align-items:baseline; gap:8px;'><img style='position:relative; left:auto; top:4px; width:20px; padding:2px; background-color:#888;' src='./icon_b.png' /> $1</div>"> Dark</option>
         </select>
       </div>
       <small style="display:none;" id="trayIconNote"><i>The tray icon will be fully removed once the app closes</i></small>
+    </div>
+  </div>
+
+  <div class="row border-top mt-2 bd-dialog">
+    <label class="cell-sm-8 mt-1"><b>Jog Safety</b></label>
+  </div>
+
+  <div class="row ml-3">
+    <label class="cell-sm-3" style="padding-left:0px; padding-top:5px;">Z down speed
+    <span class="far fa-question-circle ml-1 mt-1" data-tippy-content="You can reduce the speed when moving down as a percentage of the current jog speed"></span></label>
+    <div class="cell-sm-3">
+      <input type="number" style="text-align:right;" data-role="input" data-editable="true" data-clear-button="false" data-append="%" id="jogDownModifier" />
+    </div>
+  </div>
+  <div class="row" style="padding-left:8px;">
+    <div class="cell-sm-5">
+      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Disable Z for large steps" id="disableZDist100Check"/>
+      <span class="far fa-question-circle mb-1" data-tippy-content="Disable the Z jog buttons when the largest step size is selected"></span>
+    </div>
+    <div class="cell-sm-5">
+      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Disable continuous Z jog" id="disableZContCheck"/>
+      <span class="far fa-question-circle mb-1" data-tippy-content="Disable the Z jog buttons when continuous is selected"></span>
+    </div>
+  </div>
+  <div class="row" style="padding-left:8px;">
+    <div class="cell-sm-6">
+      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Emulate XYZ soft limits" id="forceSoftLimitsCheck"/>
+      <span class="far fa-question-circle mb-1" data-tippy-content="Continuous jogging on the XYZ axes will be restricted by the machine limits even when the soft limits are disabled.<br>
+        Just like the real soft limits, this works correctly only if the machine is homed"></span>
     </div>
   </div>
 
@@ -188,31 +218,6 @@ const appSettingsDlg = `
         <option value="5">Delay 5 sec (G4 P5)</option>
         <option value="8">Delay 8 sec (G4 P8)</option>
       </select>
-    </div>
-  </div>
-
-  <div class="row ml-3 mt-1">
-    <label class="cell-sm-3" style="padding-left:0px; padding-top:5px;">Z Jog Safety <span class="far fa-question-circle ml-1"
-        data-tippy-content="Here you have a few safety features to prevent accidental plunge down into the table
-        <ul>
-          <li>You can disable the Z jog buttons for large step sizes</li>
-          <li>You can disable the Z jog buttons altogether in continuous jog mode</li>
-          <li>You can reduce the speed for jogging down</li>
-        </ul>">
-      </span>
-    </label>
-    <div class="cell-sm-5" style="flex-basis:35%; max-width:35%;">
-      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Disable for large steps" id="disableZDist100Check"/>
-    </div>
-    <div class="cell-sm-5" style="flex-basis:40%; max-width:40%;">
-      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Disable continuous Z jog" id="disableZContCheck"/>
-    </div>
-  </div>
-  <div class="row ml-3 mt-1">
-    <label class="cell-sm-3"/>
-    <label class="cell-sm-3 mt-1 ml-1" style="flex-basis:35%; max-width:35%;">Z down jog speed:</label>
-    <div class="cell-sm-3">
-      <input type="number" style="text-align:right;" data-role="input" data-editable="true" data-clear-button="false" data-append="%" id="jogDownModifier" />
     </div>
   </div>
 
@@ -539,6 +544,9 @@ function applyAppSettings() {
   jogDownModifier = Math.max(Math.min($('#jogDownModifier').val(), 100), 1);
   setSettingNumber('jogDownModifier', jogDownModifier);
 
+  forceSoftLimits = $('#forceSoftLimitsCheck').prop('checked');
+  setSettingBool('forceSoftLimits', forceSoftLimits);
+
   const themeId = $('#selectTheme').val();
   if (themeId != ThemeData.currentThemeId) {
     Theme.set(themeId);
@@ -627,6 +635,7 @@ function showAppSettings(category) {
   $('#disableZDist100Check').prop('checked', disableZDist100);
   $('#disableZContCheck').prop('checked', disableZCont);
   $('#jogDownModifier').val(jogDownModifier);
+  $('#forceSoftLimitsCheck').prop('checked', forceSoftLimits);
 
   $('#enable4thAxisCheck').prop('checked', !disable4thAxis);
 
@@ -693,6 +702,7 @@ function initSettings() {
   disableZDist100 = disableZjog.dist100;
   disableZCont = disableZjog.cont;
   jogDownModifier = getSettingNumber('jogDownModifier', 100, 1, 100);
+  forceSoftLimits = getSettingBool('forceSoftLimits', false);
 
   rotarySettings = getSettingObject('rotarySettings', {
     enableLimitSwitch: false,

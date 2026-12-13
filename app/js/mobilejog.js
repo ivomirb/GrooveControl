@@ -14,6 +14,10 @@ var widgetState = {
   grblParams: {}, // $20, $22, $110, $111, $112, $113
   limits: false, // computeMachineLimits()
   limits1: false, // computeMachineLimits(1)
+  jogDownModifier: 100,
+  disableZDist100: false,
+  disableZCont: false,
+  forceSoftLimits: false,
 };
 
 function initHoldButton(button, callback) {
@@ -152,6 +156,7 @@ function onWidgetState(data) {
   }
 
   jogDownModifier = widgetState.jogDownModifier;
+  forceSoftLimits = widgetState.forceSoftLimits;
 
   if (forceLimits) {
     updateGotoLimits();
@@ -269,5 +274,5 @@ function showProbeResult(probeResult) {
 }
 
 function probeResultClose() {
-  socket.emit('widget', {command: 'probe:dissmiss'});
+  socket.emit('widget', {command: 'probe:dismiss'});
 }

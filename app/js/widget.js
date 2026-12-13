@@ -12,10 +12,10 @@ var commonWidgetState = {
   grblParams: {}, // $20, $22, $110, $111, $112, $113
   limits: {}, // computeMachineLimits()
   limits1: {}, // computeMachineLimits(1)
+  jogDownModifier: 100,
   disableZDist100: false,
   disableZCont: false,
-  jogDownModifier: 100,
-
+  forceSoftLimits: false,
 };
 
 var widgetBroadcastPending = false;
@@ -82,7 +82,7 @@ function onWidgetCommand(data) {
     case 'probe:close': Metro.dialog.close("#xyzProbeWindow"); break;
     case 'probe:confirm': confirmProbeInPlace(); break;
     case 'probe:run': runProbeNew(); Metro.dialog.close('#xyzProbeWindow'); break;
-    case 'probe:dissmiss': $('.closeProbeBtn').click(); break;
+    case 'probe:dismiss': $('.closeProbeBtn').click(); break;
   }
 
 }
