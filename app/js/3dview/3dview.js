@@ -187,7 +187,7 @@ function parseGcodeInWebWorker(gcode) {
         if (!isNaN(totalTime)) {
           // output formattedTime to UI here
           $('#timeRemaining').html("Estimate: " + minToTime(totalTime));
-          printLog("<span class='fg-darkRed'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Succesfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
+          printLog("<span class='fg-darkRed'>[ G-code parser ]</span><span class='fg-darkGreen'> G-code Preview Rendered Successfully: Estimated G-code Run Time: <b>" + minToTime(totalTime) + "</b>")
         } else {
           $('#timeRemaining').html("");
         }

@@ -706,7 +706,7 @@ function shortcutsReference() {
 
   if (disableGamepad) {
     shortcutsTable += `
-<tr><td>Actviate Console</td><td>F6</td></tr>
+<tr><td>Activate Console</td><td>F6</td></tr>
 <tr><td>Help &amp; Troubleshooting</td><td>F1</td></tr>
 `
   } else {

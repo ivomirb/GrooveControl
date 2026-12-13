@@ -116,7 +116,7 @@ const grblSettingsTemplate = {
   5: {
     key: `$5`,
     title: `Invert limit pins, boolean/mask`,
-    description: `If the limit switches are wired to ground, use 0 for normally-open switches and 1 for normally-closed siwtches. If the limit switches are wired to VCC the values are reversed. (May need a power cycle to load the change.)`,
+    description: `If the limit switches are wired to ground, use 0 for normally-open switches and 1 for normally-closed switches. If the limit switches are wired to VCC the values are reversed. (May need a power cycle to load the change.)`,
     template: `<input  id="val-5-input" data-role="input" data-clear-button="false"  data-append="mask/bool" type="text">`,
     utils: ``
   },
@@ -318,7 +318,7 @@ const grblSettingsTemplate = {
   32: {
     key: `$32`,
     title: `Laser-mode enable, boolean`,
-    description: `When enabled, Grbl will move continuously through consecutive G1, G2, or G3 motion commands when programmed with a S spindle speed (laser power). The spindle PWM pin will be updated instantaneously through each motion without stopping. Please read the GRBL laser documentation and your laser device documentation prior to using this mode. Lasers are very dangerous. They can instantly damage your vision permanantly and cause fires. Grbl does not assume any responsibility for any issues the firmware may cause, as defined by its GPL license. When disabled, Grbl will operate as it always has, stopping motion with every S spindle speed command. This is the default operation of a milling machine to allow a pause to let the spindle change speeds.`,
+    description: `When enabled, Grbl will move continuously through consecutive G1, G2, or G3 motion commands when programmed with a S spindle speed (laser power). The spindle PWM pin will be updated instantaneously through each motion without stopping. Please read the GRBL laser documentation and your laser device documentation prior to using this mode. Lasers are very dangerous. They can instantly damage your vision permanently and cause fires. Grbl does not assume any responsibility for any issues the firmware may cause, as defined by its GPL license. When disabled, Grbl will operate as it always has, stopping motion with every S spindle speed command. This is the default operation of a milling machine to allow a pause to let the spindle change speeds.`,
     template: `<select id="val-32-input">
               <option value="0">&#x2717; Disable</option>
               <option value="1">&#x2713; Enable</option>

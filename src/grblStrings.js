@@ -67,7 +67,7 @@ const grblErrorCodes = {
   66: "File system is read only.",
   71: "Unknown operation found in expression.",
   72: "Divide by zero in expression attempted.",
-  73: "Too large or too small argrument provided.",
+  73: "Too large or too small argument provided.",
   74: "Argument is not valid for the operation.",
   75: "Expression is not valid.",
   76: "Either NAN (not a number) or infinity was returned from expression.",
