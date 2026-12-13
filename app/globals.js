@@ -154,4 +154,6 @@ const usedFunctions = {
   clearRotaryOffset,
   onFakeRotaryClick,
   shortcutsReference,
+  update4thAxisState,
+  copyWcsFrom,
 };

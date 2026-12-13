@@ -6,10 +6,6 @@ const MAX_CHANGELOG_LINES = 16;
 import fs from 'fs';
 import path from 'path';
 
-import {
-  shell,
-} from 'electron';
-
 import electronUpdater from 'electron-updater';
 const { autoUpdater, CancellationToken } = electronUpdater;
 

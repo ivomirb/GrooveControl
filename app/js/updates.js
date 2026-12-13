@@ -187,6 +187,7 @@ function updatesFirstStatus(status) {
   });
 
   socket.on('update-available', onUpdateAvailable);
+  // eslint-disable-next-line no-warning-comments
 //  onUpdateAvailable({version:'2.0.0', releaseNotes:[{version:'2.0.0', note:"alabala"}]}); // for testing
 
   socket.on('download-progress', function(data) {
