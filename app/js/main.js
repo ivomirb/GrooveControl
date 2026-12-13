@@ -365,7 +365,7 @@ function jobNeedsHoming(gcode) {
 
 function jobExceedsLimits(gcode) {
   return new Promise(function(resolve, reject) {
-    if (!laststatus || !laststatus.machine.modals.homedRecently || disabledWarnings.jobExceedsLimits) {
+    if (disabledWarnings.jobExceedsLimits) {
       resolve(gcode);
       return;
     }
@@ -399,7 +399,12 @@ function jobExceedsLimits(gcode) {
       return;
     }
 
-    let content = `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run may exceed the machine limits.<br><br>`;
+    let content = `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run may exceed the machine limits.<br>`;
+    if (!laststatus || !laststatus.machine.modals.homedRecently) {
+      content += "This is only relevant when the machine is homed. The homing state of the machine cannot be determined at the moment.<br><br>";
+    } else {
+      content += "<br>";
+    }
 
     content += `<span class="fg-red" style="font-weight:900;padding-right:5px;">X:</span> Job range [` + minX.toFixed(2) + `, ` + maxX.toFixed(2) + `], Machine limits [` + limits.minX.toFixed(2) + `, ` + limits.maxX.toFixed(2) + `] <span style="padding-left:10px">`;
     content += (validX ? `<i class="fas fa-check fg-darkGreen"/>` : `<i class="fas fa-times fg-darkRed"/>`) + `</span><br>`;

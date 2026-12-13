@@ -90,8 +90,8 @@ function convertParsedDataToObject(parsedData, generateGeo) {
         result = {userData:{}};
       }
       result.userData.bbox = {
-        min: {x: parsedData.boundingBox.minX, y: parsedData.boundingBox.minY, z: parsedData.boundingBox.minZ},
-        max: {x: parsedData.boundingBox.maxX, y: parsedData.boundingBox.maxY, z: parsedData.boundingBox.maxZ},
+        min: {x: parsedData.boundingBox.minX, y: parsedData.boundingBox.minY, z: parsedData.boundingBox.minZ, a: parsedData.boundingBox.minA},
+        max: {x: parsedData.boundingBox.maxX, y: parsedData.boundingBox.maxY, z: parsedData.boundingBox.maxZ, a: parsedData.boundingBox.maxA},
       };
       if (result.userData.bbox.min.x == undefined || result.userData.bbox.min.x > result.userData.bbox.max.x) {
         result.userData.bbox.min.x = 0;
