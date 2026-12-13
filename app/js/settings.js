@@ -117,6 +117,12 @@ function updatePinStatus(pin, status, onText, offText) {
   }
 }
 
+function update4thAxisState() {
+  const disable = !$('#enable4thAxisCheck').prop('checked');
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('checked', editorFakeRotary && !disable);
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('disabled', disable);
+}
+
 const appSettingsDlg = `
 <nav data-role="ribbonmenu">
 <ul class="tabs-holder">
@@ -325,9 +331,9 @@ const appSettingsDlg = `
 
 <div class="section" id="rotarySettings" style="height:500px; flex-direction:column; border-bottom: 0px;">
   <div style="display:flex;">
-    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Rotary Controls" id="enable4thAxisCheck" />
+    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Rotary Controls" id="enable4thAxisCheck" onclick="update4thAxisState()" />
     <div data-tippy-content="Enable the A axis display and jog buttons.<br>
-      Uncheck this to hide the A axis controls if the controller supports a 4th axis but it is not currently in use">
+      This will allow you to control the 4th axis if it exists, or to use the X or Y motor as a rotary axis">
       <span class="far fa-question-circle ml-1 mt-2"></span>
     </div>
   </div>
@@ -360,11 +366,13 @@ const appSettingsDlg = `
         (the substitution will only work correctly for programs that use millimeter units).<br>
         The X axis interface will be disabled. The A axis interface will control the machine's X axis.<br><br>
         Important precautions before you switch:<br>
-        <ul>
-          <li>Before changing the wires, align the X axis to the center of the rotary</li>
-          <li>It is a good idea to turn off power when changing the wires</li>
-          <li>Make sure you change the Grbl settings for the X axis to work with the rotary motor ($101, $111, $121 and $131)</li>
-        </ul>"></span>
+      <ul>
+        <li>Before changing the wires, align the X axis to the center of the rotary</li>
+        <li>It is a good idea to turn off power when changing the wires</li>
+        <li>Make sure you change the Grbl settings for the X axis to work with the rotary motor ($101, $111, $121 and $131)</li>
+      </ul>">
+    </span>
+    <a href="#" class="ml-5 mt-1" onclick="socket.emit('openExternalLink', 'fakerotary')"><small><u>Read more about using rotary on a 3-axis machine</u></small></a>
   </div>
 
   <div style="display:flex;" class="rotary-x">
@@ -375,12 +383,14 @@ const appSettingsDlg = `
         (the substitution will only work correctly for programs that use millimeter units).<br>
         The Y axis interface will be disabled. The A axis interface will control the machine's Y axis.<br><br>
         Important precautions before you switch:<br>
-        <ul>
-          <li>Before changing the wires, align the Y axis to the center of the rotary</li>
-          <li>If you have two Y motors, you should disconnect both</li>
-          <li>It is a good idea to turn off power when changing the wires</li>
-          <li>Make sure you change the Grbl settings for the Y axis to work with the rotary motor ($102, $112, $122 and $132)</li>
-        </ul>"></span>
+      <ul>
+        <li>Before changing the wires, align the Y axis to the center of the rotary</li>
+        <li>If you have two Y motors, you should disconnect both</li>
+        <li>It is a good idea to turn off power when changing the wires</li>
+        <li>Make sure you change the Grbl settings for the Y axis to work with the rotary motor ($102, $112, $122 and $132)</li>
+      </ul>">
+    </span>
+    <a href="#" class="ml-5 mt-1" onclick="socket.emit('openExternalLink', 'fakerotary')"><small><u>Read more about using rotary on a 3-axis machine</u></small></a>
   </div>
 
   <div class="mt-3 border-top bd-dialog"></div>
@@ -440,8 +450,7 @@ function clearRotaryOffset(Axis) {
 
 function onFakeRotaryClick(checkbox) {
   editorFakeRotary = $('#' + checkbox).prop('checked');
-  $('#settingRotaryFakeX').prop('checked', editorFakeRotary);
-  $('#settingRotaryFakeY').prop('checked', editorFakeRotary);
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('checked', editorFakeRotary);
   updateSettingsState();
 }
 
@@ -515,7 +524,7 @@ function applyAppSettings() {
 
   let rotChanged = rotarySettings.orientation != $('#settingRotaryAxis').val();
   rotarySettings.orientation = $('#settingRotaryAxis').val();
-  rotarySettings.fake = editorFakeRotary;
+  rotarySettings.fake = editorFakeRotary && !disable4thAxis;
 
   let rotOffsetX = parseFloat($('#settingRotaryOffsetX').val());
   let rotOffsetY = parseFloat($('#settingRotaryOffsetY').val());
@@ -645,8 +654,8 @@ function showAppSettings(category) {
 
   $('#settingRotaryLimitSwitch').prop('checked', rotarySettings.enableLimitSwitch);
   $('#settingRotaryAxis').val(rotarySettings.orientation);
-  $('#settingRotaryFakeX').prop('checked', rotarySettings.fake);
-  $('#settingRotaryFakeY').prop('checked', rotarySettings.fake);
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('checked', rotarySettings.fake && !disable4thAxis);
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('disabled', disable4thAxis);
 
   if (unit == "in") {
     $('#settingRotaryOffsetX, #settingRotaryOffsetY, #settingRotaryOffsetZ').attr('data-append', "inches");
@@ -714,6 +723,9 @@ function initSettings() {
   });
   if (rotarySettings.orientation != 'x') {
     rotarySettings.orientation = 'y';
+  }
+  if (disable4thAxis) {
+    rotarySettings.fake = false;
   }
 
   if (localStorage.getItem('disabledWarnings')) {
