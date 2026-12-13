@@ -89,10 +89,6 @@ function createAutoUpdater(isPackaged) {
 }
 
 function onConnection(socket) {
-  socket.on('openUpdatePage', function() {
-    shell.openExternal("https://github.com/ivomirb/GrooveControl/releases/latest");
-  });
-
   socket.on('cancelUpdate', function() {
     if (downloadCancelToken) {
       downloadCancelToken.cancel();

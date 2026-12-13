@@ -493,7 +493,7 @@
 
             <div class="section" id="section-troubleshooting">
               <div class="group">
-                <button class="ribbon-button" onclick="socket.emit('opengroove', true);" data-tippy-content="Visit Groove Control website">
+                <button class="ribbon-button" onclick="socket.emit('openExternalLink', 'groove');" data-tippy-content="Visit Groove Control website">
                   <span class="icon" style="justify-items:center;">
                     <img class="light_theme_only" src="./img/groove-logo_b.svg">
                     <img class="dark_theme_only" src="./img/groove-logo_w.svg">
@@ -504,13 +504,13 @@
               </div>
 
               <div class="group">
-                <button class="ribbon-button" onclick="socket.emit('openwiki');" data-tippy-content="Read Groove Control documentation wiki">
+                <button class="ribbon-button" onclick="socket.emit('openExternalLink', 'wiki');" data-tippy-content="Read Groove Control documentation wiki">
                   <span class="icon">
                     <i class="fas fa-book"></i>
                   </span>
                   <span class="caption">Groove<br>Docs</span>
                 </button>
-                <button class="ribbon-button" onclick="socket.emit('openforum');" data-tippy-content="Visit Groove Control discussion forum">
+                <button class="ribbon-button" onclick="socket.emit('openExternalLink', 'forum');" data-tippy-content="Visit Groove Control discussion forum">
                   <span class="icon">
                     <span class="fa-layers fa-fw">
                       <i class="far fa-comment-alt"></i>
@@ -527,10 +527,10 @@
                     <span class="caption">CNC<br>Resources</span>
                   </button>
                   <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li onclick="socket.emit('openresource', 'obarchive')"><a href="#"><img width="16" src="img/webicons/openbuilds.svg" style="vertical-align:text-top;" /> OpenBuilds Archive</a></li>
-                    <li onclick="socket.emit('openresource', 'ivocnc')"><a href="#"><img width="16" src="img/webicons/ivo-logo.svg" class="light_theme_only" style="vertical-align:text-top;" /><img width="16" src="img/webicons/ivo-logo_w.svg" class="dark_theme_only" style="vertical-align:text-top;" /> Ivo's CNC Corner</a></li>
-                    <li onclick="socket.emit('openresource', 'grblref')"><a href="#"><span class="fas fa-atlas" style="width:16px; height:16px; vertical-align:text-top;" ></span> SainSmart Grbl Quick Reference</a></li>
-                    <li onclick="socket.emit('openresource', 'gcoderef')"><a href="#"><span class="fas fa-atlas" style="width:16px; height:16px; vertical-align:text-top;" ></span> CNC Cookbook G-code Reference</a></li>
+                    <li onclick="socket.emit('openExternalLink', 'obarchive')"><a href="#"><img width="16" src="img/webicons/openbuilds.svg" style="vertical-align:text-top;" /> OpenBuilds Archive</a></li>
+                    <li onclick="socket.emit('openExternalLink', 'ivocnc')"><a href="#"><img width="16" src="img/webicons/ivo-logo.svg" class="light_theme_only" style="vertical-align:text-top;" /><img width="16" src="img/webicons/ivo-logo_w.svg" class="dark_theme_only" style="vertical-align:text-top;" /> Ivo's CNC Corner</a></li>
+                    <li onclick="socket.emit('openExternalLink', 'grblref')"><a href="#"><span class="fas fa-atlas" style="width:16px; height:16px; vertical-align:text-top;" ></span> SainSmart Grbl Quick Reference</a></li>
+                    <li onclick="socket.emit('openExternalLink', 'gcoderef')"><a href="#"><span class="fas fa-atlas" style="width:16px; height:16px; vertical-align:text-top;" ></span> CNC Cookbook G-code Reference</a></li>
                   </ul>
                 </div>
                 <span class="title">Support</span>
@@ -1199,7 +1199,7 @@
                           <li onclick="applyHeightmap()" id="applyHeightmap"><a href="#">Apply Heightmap</a></li>
                           <li onclick="revertHeightmap()" id="revertHeightmap"><a href="#">Revert G-code changes</a></li>
                           <li class="divider"></li>
-                          <li onclick="socket.emit('openheightmap')"><a href="#">Documentation</a></li>
+                          <li onclick="socket.emit('openExternalLink', 'heightmap')"><a href="#">Documentation</a></li>
                         </ul>
                       </div>
                     </div>
