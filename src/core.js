@@ -253,6 +253,10 @@ function loadPersistentConfig() {
     saveConfig = (err.code == "ENOENT");
   }
 
+  status.misc.trayIcon = persistentConfig.trayIcon;
+  status.misc.trayIconStyle = persistentConfig.trayIconStyle;
+  status.misc.autoStart = persistentConfig.autoStart;
+
   persistentConfig.grblWaitResponse = Math.max(persistentConfig.grblWaitResponse, 0.1);
   persistentConfig.grblWaitReboot = Math.max(persistentConfig.grblWaitReboot, 0.1);
 
@@ -260,6 +264,8 @@ function loadPersistentConfig() {
     persistentConfig.spindleDelay = 0;
   }
   status.misc.spindleDelay = persistentConfig.spindleDelay;
+
+  persistentConfig.xyDeadzone2 = Math.max(persistentConfig.xyDeadzone2, persistentConfig.xyDeadzone1);
 
   return saveConfig;
 }
