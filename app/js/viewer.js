@@ -581,7 +581,7 @@ function updateMachineCoordinates() {
   const sizeY = Math.max(limits.maxY - limits.minY, 0.001);
   const sizeZ = Math.max(limits.maxZ - limits.minZ, 0.001);
 
-  if (laststatus == undefined) {
+  if (laststatus.comms.connectionStatus < 2) {
     // if the box is invalid, just make it default size and hide the material
     machineCoordinateSpace.position.set(0, 0, 0);
     machineCoordinateSpace.scale.set(1, 1, 1);

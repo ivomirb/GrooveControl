@@ -408,7 +408,7 @@ function parseGcodeInWebWorker(gcode) {
   machineParams.aAccel = machineParams.aAccel || 300;
   localStorage.setItem('machineParams', JSON.stringify(machineParams));
 
-  if (laststatus && laststatus.misc.rotaryAxis != 'a') {
+  if (laststatus.misc.rotaryAxis != 'a') {
     const xy = laststatus.misc.rotaryAxis;
     machineParams.aMaxFeed = machineParams[xy + 'MaxFeed'];
     machineParams.aAccel = machineParams[xy + 'Accel'];
@@ -436,7 +436,7 @@ function setViewMode(mode, force) {
           transparent: true
         });
 
-        if (laststatus && mode != 'sim') {
+        if (mode != 'sim') {
           cone.position.x = laststatus.machine.position.work.x;
           cone.position.y = laststatus.machine.position.work.y;
           cone.position.z = laststatus.machine.position.work.z;
@@ -447,7 +447,7 @@ function setViewMode(mode, force) {
 
     setGcodeSliceMinute(undefined);
     if (mode != 'sim' && gcodeObject && gcodeObject.userData.hasGeo) {
-      gcodeObject.rotation.x = (gcodeObject.userData.flags.a && laststatus) ? laststatus.machine.position.work.a * Math.PI / 180 : 0;
+      gcodeObject.rotation.x = gcodeObject.userData.flags.a ? laststatus.machine.position.work.a * Math.PI / 180 : 0;
     }
 
     viewMode = mode;
@@ -492,7 +492,7 @@ function resetConePosition() {
 
 function setSimIdx(idx) {
   simIdx = idx;
-  if (syncEditorLineFlag && gcodeObject && laststatus && laststatus.comms.connectionStatus <= 2) {
+  if (syncEditorLineFlag && gcodeObject && laststatus.comms.connectionStatus <= 2) {
     if (simIdx >= 0 && simIdx < gcodeObject.userData.pointCount) {
       const srcLine = gcodeObject.userData.srcArray[simIdx];
       syncEditorLine(srcLine + 1);
@@ -516,7 +516,7 @@ function setSimIdx(idx) {
 }
 
 function sim(fromLine, paused) {
-  if (laststatus && laststatus.comms.connectionStatus > 2) {
+  if (laststatus.comms.connectionStatus > 2) {
     simstop();
     return;
   }
@@ -897,7 +897,7 @@ function simAnimate() {
         }
       }
     }
-  } else if (!simRunning && cone && laststatus && laststatus.machine.overrides.realSpindle != 0) {
+  } else if (!simRunning && cone && laststatus.machine.overrides.realSpindle != 0) {
     if (laststatus.machine.modals.spindlestate == "M3") {
       spin = 1;
     } else if (laststatus.machine.modals.spindlestate == "M4") {

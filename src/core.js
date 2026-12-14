@@ -176,14 +176,6 @@ const status = {
     },
     alarm: ""
   },
-  interface: {
-    diskdrive: false,
-    firmware: {
-      availVersion: "",
-      installedVersion: "",
-    },
-    connected: false,
-  },
   misc: { // information to pass to the frontend
     jobStatus: 0, // 0 - no job, 1 - running, 2 - jog job running (can't be paused)
     trayIcon: true,

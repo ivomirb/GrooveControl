@@ -59,7 +59,7 @@ function updateWidgetState(data) {
       commonWidgetState[prop] = data[prop];
     }
 
-    if (laststatus?.misc?.widgetCount == 0) return; // no active widgets, no need to send
+    if (laststatus.misc.widgetCount == 0) return; // no active widgets, no need to send
   }
 
   // broadcast

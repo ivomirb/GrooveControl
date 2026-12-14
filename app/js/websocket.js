@@ -1,12 +1,92 @@
 "use strict";
 
-var socket, laststatus, lastsysinfo;
+var socket, lastsysinfo;
 var serverPort;
 var serverURL;
 var grblParams = {};
 var waitingForStatus = false;
 var openErrorDialogs = [];
 var froBuffer = undefined, troBuffer = undefined;
+
+var laststatus = {
+  dummy: true,
+  driver: {
+    version: 0,
+    ipaddress: '',
+    platform: '',
+    operatingsystem: false,
+    powersettings: {
+      usbselectiveAC: null,
+      usbselectiveDC: null
+    },
+  },
+  machine: {
+    name: '',
+    has4thAxis: false,
+    inputs: [],
+    overrides: {
+      feedOverride: 100,
+      spindleOverride: 100,
+      realFeed: 0,
+      realSpindle: 0,
+    },
+    modals: {
+      coordinatesys: "G54", // G54, G55, G56, G57, G58, G59
+      plane: "G17", // G17, G18, G19
+      distancemode: "G90", // G90, G91
+      arcdistmode: "G91.1", // G91.1
+      feedratemode: "G94", // G93, G94
+      unitsmode: "G21", // G20, G21
+      radiuscomp: "G40", // G40
+      tlomode: "G49", // G43.1, G49
+      // programmode: "M0", // M0, M1, M2, M30
+      spindlestate: "M5", // M3, M4, M5
+      coolantstate: "M9", // M7, M8, M9
+      homedRecently: false
+    },
+    probe: {x: 0.00, y: 0.00, z: 0.00, state: -1 },
+    position: {
+      work: {x: 0, y: 0, z: 0, a: 0},
+      offset: {x: 0, y: 0, z: 0, a: 0},
+      display: {x: 0, y: 0, z: 0, a: 0},
+    },
+    firmware: {
+      type: "",
+      platform: "",
+      version: "",
+      date: "",
+      buffer: [],
+      features: [],
+      blockBufferSize: 0,
+      rxBufferSize: 0,
+    },
+  },
+  comms: {
+    connectionStatus: 0,
+    runStatus: "",
+    queue: 0,
+    blocked: false,
+    paused: false,
+    interfaces: {
+      type: "",
+      ports: "",
+      networkDevices: [],
+      activePort: "",
+    },
+    alarm: "",
+  },
+  misc: {
+    jobStatus: 0,
+    trayIcon: false,
+    trayIconStyle: "light",
+    autoStart: false,
+    enableUpdates: false,
+    lastFilePath: "",
+    spindleDelay: 0,
+    laserMode: false,
+    widgetCount: 0,
+  },
+};
 
 const MAX_GCODE_IN_EDITOR = 20 * 1024 * 1024;
 
@@ -322,7 +402,7 @@ function onQueueCount(data) {
     const done = total - left;
     let donepercent = total > 0 ? (done * 100) / total : 0;
 
-    if (laststatus && laststatus.comms.connectionStatus == 3) {
+    if (laststatus.comms.connectionStatus == 3) {
       syncEditorLine(line + 1);
       setSettingNumber('gcodeLineNumber', line + 1); //recovery line number
     }
@@ -428,9 +508,9 @@ function errorsCleared(data) {
 function onStatus(status) {
   let featuresChanged = false;
   let offsetChanged = false;
-  let refreshPorts = !laststatus;
+  let refreshPorts = laststatus.dummy;
 
-  if (laststatus !== undefined) {
+  if (!laststatus.dummy) {
 
     featuresChanged = !_.isEqual(status.machine.firmware.features, laststatus.machine.firmware.features);
     offsetChanged = !_.isEqual(status.machine.position.offset, laststatus.machine.position.offset);
@@ -649,7 +729,7 @@ function onStatus(status) {
   if (status.comms.connectionStatus == 0) {
     $('#grblButtons').hide();
     $('#firmwarename').html('');
-    if (laststatus && laststatus.comms.connectionStatus != 0) {
+    if (laststatus.comms.connectionStatus != 0) {
       $('#grblconfig').empty();
       if ($('#grblPanel').is(':visible')) {
         $('#controlTab').click();
@@ -660,7 +740,7 @@ function onStatus(status) {
   enableViaClass('#resetGrblBtn, #section-grbl .group:not(.estop)', status.comms.connectionStatus != 3 && status.comms.connectionStatus != 4);
   enableViaClass('#grblMetroTable', status.comms.connectionStatus != 3 && status.comms.connectionStatus != 4 && status.machine.firmware.platform != "FluidNC");
 
-  if (laststatus == undefined || status.machine.modals.coordinatesys != laststatus.machine.modals.coordinatesys) {
+  if (laststatus.dummy || status.machine.modals.coordinatesys != laststatus.machine.modals.coordinatesys) {
     $('.wcsText').html(status.machine.modals.coordinatesys)
     addRemoveClass($('#wcsItemG54'), 'checked', status.machine.modals.coordinatesys == "G54");
     addRemoveClass($('#wcsItemG55'), 'checked', status.machine.modals.coordinatesys == "G55");
@@ -698,21 +778,21 @@ function onStatus(status) {
   const showAPin = (status.comms.connectionStatus < 2 || status.machine.has4thAxis) && rotarySettings.enableLimitSwitch;
   addRemoveClass($('#apinRow').toggle(showAPin), 'hidden', !showAPin);
 
-  if (!isJogWidget && (!laststatus || laststatus.misc.trayIcon != status.misc.trayIcon) &&
+  if (!isJogWidget && (laststatus.dummy || laststatus.misc.trayIcon != status.misc.trayIcon) &&
       (status.driver.platform == 'win32' || status.driver.platform == 'linux')) {
     setTooltip('#mainCloseBtn', status.misc.trayIcon ? "Close to Tray" : "Close");
   }
 
-  if (!isJogWidget && (!laststatus || laststatus.comms.interfaces.activePort != status.comms.interfaces.activePort)) {
+  if (!isJogWidget && (laststatus.dummy || laststatus.comms.interfaces.activePort != status.comms.interfaces.activePort)) {
     $('#activeportstatus').html(status.comms.interfaces.activePort || "none");
     setWindowTitle(status);
   }
 
-  if (isJogWidget && status.comms.connectionStatus > 0 && (!laststatus || laststatus.comms.connectionStatus == 0)) {
+  if (isJogWidget && status.comms.connectionStatus > 0 && laststatus.comms.connectionStatus == 0) {
     resetJogOverride(); // in case the widget gets the grblParams update before the status becomes > 0
   }
 
-  const firstStatus = !laststatus;
+  const firstStatus = laststatus.dummy;
   laststatus = status;
 
   if (!isJogWidget && webgl && (featuresChanged || offsetChanged)) {
@@ -957,7 +1037,7 @@ function sendGcode(gcode) {
 }
 
 function feedOverride(step) {
-  if (laststatus && laststatus.comms.connectionStatus >= 2) {
+  if (laststatus.comms.connectionStatus >= 2) {
     socket.emit('feedOverride', step);
     froBuffer = ((step - 10) * 100) / (200 - 10);
     $('#fro').data('slider').buff(froBuffer);
@@ -965,7 +1045,7 @@ function feedOverride(step) {
 }
 
 function spindleOverride(step) {
-  if (laststatus && laststatus.comms.connectionStatus >= 2) {
+  if (laststatus.comms.connectionStatus >= 2) {
     socket.emit('spindleOverride', step);
     troBuffer = ((step - 10) * 100) / (200 - 10);
     $('#tro').data('slider').buff(troBuffer);

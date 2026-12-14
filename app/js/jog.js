@@ -22,7 +22,7 @@ var jogdistA = 10;
 var unit = "mm";
 
 function jogOverride(newVal, temp) {
-  if (laststatus && laststatus.comms.connectionStatus > 0) {
+  if (laststatus.comms.connectionStatus > 0) {
     jogRate.x = 4000;
     jogRate.y = 4000;
     jogRate.z = 2000;
@@ -55,7 +55,7 @@ function resetJogOverride() {
 }
 
 function evaluateXJogDisable() {
-  const fakeX = laststatus && laststatus.comms.connectionStatus >= 2 && laststatus.misc.rotaryAxis == 'x';
+  const fakeX = laststatus.comms.connectionStatus >= 2 && laststatus.misc.rotaryAxis == 'x';
   if (xJogDisabled != fakeX) {
     xJogDisabled = fakeX;
     addRemoveClass('.xjogbtn', 'fg-red', !xJogDisabled);
@@ -67,7 +67,7 @@ function evaluateXJogDisable() {
 }
 
 function evaluateYJogDisable() {
-  const fakeY = laststatus && laststatus.comms.connectionStatus >= 2 && laststatus.misc.rotaryAxis == 'y';
+  const fakeY = laststatus.comms.connectionStatus >= 2 && laststatus.misc.rotaryAxis == 'y';
   if (yJogDisabled != fakeY) {
     yJogDisabled = fakeY;
     addRemoveClass('.yjogbtn', 'fg-green', !yJogDisabled);
@@ -165,7 +165,7 @@ function cancelJog() {
 }
 
 function onDroClick(axis) {
-  if (!laststatus || laststatus.comms.connectionStatus != 2) return; // only allow during Idle
+  if (laststatus.comms.connectionStatus != 2) return; // only allow during Idle
 
   const main = $('#' + axis + 'PosDro');
   const view = $('#' + axis + 'Pos');
@@ -433,7 +433,7 @@ function home() {
 }
 
 function gotoPreDefinedPosition(gcode) {
-  if (laststatus && laststatus.machine.has4thAxis) {
+  if (laststatus.machine.has4thAxis) {
     sendGcode(gcode + " G91 X0 Y0 Z0 A0");
   } else {
     sendGcode(gcode + " G91 X0 Y0 Z0");
@@ -699,13 +699,13 @@ function jogDocReady() {
 
   $('#aM').on('touchstart mousedown', (event) => {
     // A axis has unlimited rotation if $133 == 0, otherwise assume pulloff 0
-    const unlimitedA = laststatus && laststatus.misc.rotaryAxis == 'a' && parseFloat(grblParams.$133) == 0;
+    const unlimitedA = laststatus.misc.rotaryAxis == 'a' && parseFloat(grblParams.$133) == 0;
     onJogAxisMinus(event, 'a', jogdistA, unlimitedA ? null : 0, "#fa6800", continuousJogMode);
   });
   $('.aM').on('touchend mouseup', onJogAxisCancel);
 
   $('#aP').on('touchstart mousedown', (event) => {
-    const unlimitedA = laststatus && laststatus.misc.rotaryAxis == 'a' && parseFloat(grblParams.$133) == 0;
+    const unlimitedA = laststatus.misc.rotaryAxis == 'a' && parseFloat(grblParams.$133) == 0;
     onJogAxisPlus(event, 'a', jogdistA, unlimitedA ? null : 0, "#fa6800", continuousJogMode);
   });
   $('.aP').on('touchend mouseup', onJogAxisCancel);

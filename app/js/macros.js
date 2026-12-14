@@ -453,7 +453,7 @@ function runJsMacro(macroIdx) {
 function runMacro(macroIdx) {
   const macro = buttonsarray[macroIdx];
   if (macro.codetype == "gcode") {
-    if (laststatus && laststatus.comms.connectionStatus != 2) {
+    if (laststatus.comms.connectionStatus != 2) {
       Metro.toast.create("Macro <b>" + macro.title + "</b> is a G-code macro. It can only run when the machine is idle.", null, 3000, "bg-darkRed fg-white")
       return;
     }
@@ -461,7 +461,7 @@ function runMacro(macroIdx) {
   } else if (macro.codetype == "javascript") {
     if (macro.jsrunonstartup) {
       Metro.toast.create("Macro <b>" + macro.title + "</b> is an autorun macro and runs when Groove Control starts. You cannot run it manually.", null, 3000, "bg-darkRed fg-white")
-    } else if (laststatus && laststatus.comms.connectionStatus == 3 && !macro.jsrunalways) {
+    } else if (laststatus.comms.connectionStatus == 3 && !macro.jsrunalways) {
       Metro.toast.create("Macro <b>" + macro.title + "</b> is not allowed to run while a job is in progress.", null, 3000, "bg-darkRed fg-white")
     } else {
       executeJS(macro.javascript);

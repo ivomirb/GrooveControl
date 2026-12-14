@@ -213,7 +213,7 @@ function metroTopDialog(options) {
 }
 
 function updateWcsHistory(wcs) {
-  if (isJogWidget || !laststatus) return;
+  if (isJogWidget) return;
 
   $('#wcsHistory').nextAll().remove();
 

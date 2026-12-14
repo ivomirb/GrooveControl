@@ -335,7 +335,7 @@ function finishProcessingGcode(gcode) {
 
 function jobNeedsHoming(gcode) {
   return new Promise(function(resolve, reject) {
-    if ((laststatus && laststatus.machine.modals.homedRecently) || disabledWarnings.jobNeedsHoming) {
+    if (laststatus.machine.modals.homedRecently || disabledWarnings.jobNeedsHoming) {
       resolve(gcode);
       return;
     }
@@ -426,7 +426,7 @@ function jobExceedsLimits(gcode) {
     }
 
     let content = `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run may exceed the machine limits.<br>`;
-    if (!laststatus || !laststatus.machine.modals.homedRecently) {
+    if (!laststatus.machine.modals.homedRecently) {
       content += "This is only relevant when the machine is homed. The homing state of the machine cannot be determined at the moment.<br><br>";
     } else {
       content += "<br>";

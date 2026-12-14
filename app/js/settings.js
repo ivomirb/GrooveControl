@@ -580,7 +580,7 @@ function cancelAppSettings() {
 }
 
 function showAppSettings(category) {
-  if (!laststatus) return; // not ready
+  if (laststatus.dummy) return; // not ready
 
   if (category) {
     category = category.split(':')[0];
