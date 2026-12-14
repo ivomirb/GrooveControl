@@ -186,9 +186,9 @@ const status = {
   },
   misc: { // information to pass to the frontend
     jobStatus: 0, // 0 - no job, 1 - running, 2 - jog job running (can't be paused)
-    trayIcon: true,
+    trayIcon: false,
     trayIconStyle: "light",
-    autoStart: true,
+    autoStart: false,
     enableUpdates: true,
     lastFilePath: "",
     spindleDelay: 0,
