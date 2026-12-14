@@ -178,9 +178,9 @@ const status = {
   },
   misc: { // information to pass to the frontend
     jobStatus: 0, // 0 - no job, 1 - running, 2 - jog job running (can't be paused)
-    trayIcon: true,
+    trayIcon: false,
     trayIconStyle: "light",
-    autoStart: true,
+    autoStart: false,
     enableUpdates: true,
     lastFilePath: "",
     spindleDelay: 0,
@@ -246,6 +246,10 @@ function loadPersistentConfig() {
     saveConfig = (err.code == "ENOENT");
   }
 
+  status.misc.trayIcon = persistentConfig.trayIcon;
+  status.misc.trayIconStyle = persistentConfig.trayIconStyle;
+  status.misc.autoStart = persistentConfig.autoStart;
+
   persistentConfig.grblWaitResponse = Math.max(persistentConfig.grblWaitResponse, 0.1);
   persistentConfig.grblWaitReboot = Math.max(persistentConfig.grblWaitReboot, 0.1);
 
@@ -253,6 +257,8 @@ function loadPersistentConfig() {
     persistentConfig.spindleDelay = 0;
   }
   status.misc.spindleDelay = persistentConfig.spindleDelay;
+
+  persistentConfig.xyDeadzone2 = Math.max(persistentConfig.xyDeadzone2, persistentConfig.xyDeadzone1);
 
   return saveConfig;
 }

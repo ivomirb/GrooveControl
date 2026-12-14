@@ -128,9 +128,6 @@ function createApp() {
   }
 
   let showGui = forceShowGui || process.argv.indexOf("-showGui") > 0;
-  status.misc.trayIcon = persistentConfig.trayIcon;
-  status.misc.trayIconStyle = persistentConfig.trayIconStyle;
-  status.misc.autoStart = persistentConfig.autoStart;
 
   if (process.platform == 'darwin') {
     debug_log("Creating MacOS Menu");
