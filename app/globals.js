@@ -12,6 +12,7 @@ const _ = {};
 const YAML = {};
 const ace = {};
 const IconPicker = {};
+const tippy = {};
 
 // Dummy reference to functions that are used by html
 // eslint-disable-next-line no-unused-vars
@@ -21,12 +22,16 @@ const usedFunctions = {
   showAppSettings,
   resetWarnings,
   showKbdWarning,
+  showGamepadWarning,
   onMacroShortcutGetFocus,
   onMacroShortcutLoseFocus,
   onMacroShortcutInputChange,
   onShortcutGetFocus,
   onShortcutLoseFocus,
   onShortcutInputChange,
+  onButtonGetFocus,
+  onButtonLoseFocus,
+  onButtonInputChange,
   createMacro,
   createMacroFromFile,
   runJsMacro,
@@ -109,11 +114,11 @@ const usedFunctions = {
   servocalslide2,
   servocalslide3,
   closeServoCal,
-  openProbeDialog,
   probeDlgOnClose,
   openProbeXDialog,
   openProbeYDialog,
   openProbeZDialog,
+  openProbeXYZDialog,
   confirmProbeInPlace,
   runProbeNew,
   editCustomProbe,
@@ -135,4 +140,8 @@ const usedFunctions = {
   runGcodeAllTools,
   runGcodeSection,
   addReloadHandler,
+  pinTab,
+  unpinTab,
+  toggleSyncLine,
+  shortcutsReference,
 };

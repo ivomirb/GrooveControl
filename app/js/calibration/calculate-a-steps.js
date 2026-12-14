@@ -26,27 +26,26 @@ const grblcalctemplateA = `<div>
             </td>
           </tr>
           <tr id="microsteprow2">
-            <td><i>Calculated Microsteps</i><span class="far fa-question-circle ml-1" title="The number of microsteps required for one rotation of the motor.
-Select Custom motor type to set this manually"></span></td>
+            <td><i>Calculated Microsteps</i><span class="far fa-question-circle ml-1" data-tippy-content="The number of microsteps required for one rotation of the motor.<br>Select Custom motor type to set this manually"></span></td>
             <td colspan="3"><input data-role="input" data-clear-button="false" data-append="steps/rotation" type="text" id="calculatedsteps" readonly></td>
           </tr>
           <tr id="microsteprow3">
-            <td>Custom Microsteps<span class="far fa-question-circle ml-1" title="Enter the number of microsteps required for one rotation of the motor.
-This can be adjusted via switches on the stepper driver or the motor itself"></span></td>
+            <td>Custom Microsteps<span class="far fa-question-circle ml-1" data-tippy-content="Enter the number of microsteps required for one rotation of the motor.<br>This can be adjusted via switches on the stepper driver or the motor itself"></span></td>
             <td colspan="3"><input data-role="input" data-clear-button="false" data-append="steps/rotation" type="text" id="customsteps" onchange="updateCalcAcontrols()"></td>
           </tr>
           <tr>
-            <td style="width:32%"><b>Gear Ratio<b><span class="far fa-question-circle ml-1" title="Enter the reduction ratio for the axis driving mechanism.
-Examples:
-  * For a 30:1 gearbox enter 30 and 1
-  * For a belt drive with a 20-tooth gear on the motor and an 80-tooth gear on the chuck enter 80 and 20, or simply 4 and 1.
-     Note that the chuck gear is in the first field"></span></td>
+            <td style="width:32%"><b>Gear Ratio<b><span class="far fa-question-circle ml-1" data-tippy-content="Enter the reduction ratio for the axis driving mechanism.<br>Examples:<br>
+              <ul>
+                <li>For a 30:1 gearbox enter 30 and 1</li>
+                <li>For a belt drive with a 20-tooth gear on the motor and an 80-tooth gear on the chuck enter 80 and 20, or simply 4 and 1.</li>
+              </ul>
+              Note that the chuck gear is in the first field"></span></td>
             <td style="width:33%"><input data-role="input" data-clear-button="false" id="gearboxgear1" onchange="updateCalcAcontrols()"></td>
             <td style="width:2%">:</td>
             <td style="width:33%"><input data-role="input" data-clear-button="false" id="gearboxgear2" onchange="updateCalcAcontrols()"></td>
           </tr>
           <tr>
-            <td><b>Calculated Value</b><span class="far fa-question-circle ml-1" title="Microsteps divided by the gear ratio, then divided by 360"></span></td>
+            <td><b>Calculated Value</b><span class="far fa-question-circle ml-1" data-tippy-content="Microsteps divided by the gear ratio, then divided by 360"></span></td>
             <td colspan="3"><input data-role="input" data-clear-button="false" data-append="steps/degree" type="text" id="calculatedstepsperdeg" readonly></td>
           </tr>
         </tbody>
@@ -55,14 +54,19 @@ Examples:
 </div>`
 
 function readCalcAdefaults() {
-  const settings = JSON.parse(localStorage.getItem('calcAsteps'));
-  if (settings) {
-    $('#motorselect').val(settings.motorselect);
-    $('#microstepselect').val(settings.microstepselect);
-    $('#customsteps').val(settings.customsteps);
-    $('#gearboxgear1').val(settings.gearboxgear1);
-    $('#gearboxgear2').val(settings.gearboxgear2);
-  }
+  const settings = getSettingObject('calcAsteps', {
+    motorselect: 200,
+    microstepselect: 8,
+    customsteps: "",
+    gearboxgear1: 1,
+    gearboxgear2: 1,
+  });
+
+  $('#motorselect').val(settings.motorselect);
+  $('#microstepselect').val(settings.microstepselect);
+  $('#customsteps').val(settings.customsteps);
+  $('#gearboxgear1').val(settings.gearboxgear1);
+  $('#gearboxgear2').val(settings.gearboxgear2);
 }
 
 function writeCalcAdefaults() {
@@ -72,7 +76,7 @@ function writeCalcAdefaults() {
   settings.customsteps = $('#customsteps').val();
   settings.gearboxgear1 = parseFloat($('#gearboxgear1').val());
   settings.gearboxgear2 = parseFloat($('#gearboxgear2').val());
-  localStorage.setItem('calcAsteps', JSON.stringify(settings));
+  setSettingObject('calcAsteps', settings);
 }
 
 function astepspermm() {

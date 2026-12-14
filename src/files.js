@@ -6,13 +6,11 @@ import fs from 'fs';
 import multer from 'multer';
 import {
   dialog,
-  shell,
 } from 'electron';
 
 
 // App dependencies
 import {
-  rootDir,
   debug_log,
   status,
   config,
@@ -27,6 +25,7 @@ import {
 import {
   app,
   serverEmit,
+  serverEmitApp,
   addConnectionHandler,
   addDocReadyHandler,
 } from './server.js';
@@ -38,7 +37,6 @@ import {
 
 
 // Global variables
-var uploadedWorkspace = ""; // var to store uploaded OpenBuildsCAM Workspace
 var bypassFileSec = false; // when false, only files from the allowedFilePaths set can be accessed
 var allowedFilePaths = new Set();
 
@@ -232,20 +230,15 @@ function readGcodeFile(filePath, showErrorDlg, onSuccess) {
       }
       debug_log(err);
     } else if (data) {
-      if (filePath.endsWith('.obc')) { // OpenBuildsCAM Workspace
-        uploadedWorkspace = data;
-        shell.openExternal('https://github.com/OpenBuilds/OpenBuilds-CAM')
-      } else { // GCODE
-        setCurrentGcode(data);
-        status.misc.lastFilePath = filePath;
-        const payload = {
-          gcode: data,
-          filename: path.basename(status.misc.lastFilePath)
-        }
-        serverEmit('gcodeupload', payload);
-        if (onSuccess) {
-          onSuccess(filePath, data);
-        }
+      setCurrentGcode(data);
+      status.misc.lastFilePath = filePath;
+      const payload = {
+        gcode: data,
+        filename: path.basename(status.misc.lastFilePath)
+      }
+      serverEmitApp('gcodeupload', payload);
+      if (onSuccess) {
+        onSuccess(filePath, data);
       }
     }
   });
@@ -278,6 +271,43 @@ function saveFileRequest(req, res) {
   });
 }
 
+async function saveWindowPdf() {
+  let pdf;
+  try {
+    pdf = await jogWindowAPI.getJogWindow().webContents.printToPDF({
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+
+    const saveFileParams = {
+      id: "settings",
+      title: "Save PDF",
+      filters: [
+        {name: "PDF files", extensions: ["pdf"]},
+        {name: "All files", extensions: ["*"]},
+      ],
+    };
+
+    saveFileDialog(saveFileParams, function (filePath) {
+      try {
+        fs.writeFileSync(filePath, pdf);
+      } catch (err) {
+        dialog.showMessageBox(jogWindowAPI.getJogWindow(), {
+          type: 'error',
+          buttons: ['OK'],
+          message: err.toString()
+        });
+      }
+    });
+  } catch (err) {
+    dialog.showMessageBox(jogWindowAPI.getJogWindow(), {
+      type: 'error',
+      buttons: ['OK'],
+      message: err.toString()
+    });
+  }
+}
+
 function onConnection(socket) {
   socket.on('saveFileDialog', saveFileDialog);
 
@@ -290,36 +320,19 @@ function onConnection(socket) {
   socket.on('reopenFile', reopenGcodeFile);
 
   socket.on('clearRecentFiles', clearRecentFiles);
+
+  socket.on('savePdf', saveWindowPdf);
 }
 
 function onDocReady(result) {
-  result.gcode = getCurrentGcode();
-  result.filename = path.basename(status.misc.lastFilePath);
-  result.recentFiles = persistentConfig.recentFiles;
+  if (!result.isWidget) {
+    result.gcode = getCurrentGcode();
+    result.filename = path.basename(status.misc.lastFilePath);
+    result.recentFiles = persistentConfig.recentFiles;
+  }
 }
 
 function initFiles() {
-  app.get('/upload', (req, res) => {
-    res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
-    res.sendFile(rootDir + '/app/upload.html');
-  })
-
-  app.get('/gcode', (req, res) => {
-    const gcode = getCurrentGcode();
-    if (gcode.indexOf('$') != 0) { // Ignore grblSettings jobs
-      res.header("Access-Control-Allow-Origin", "*");
-      res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
-      res.send(gcode);
-    }
-  })
-
-  app.get('/workspace', (req, res) => {
-    res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
-    res.send(uploadedWorkspace);
-  })
-
   app.post('/saveFile', saveFileRequest);
 
   addConnectionHandler(onConnection);

@@ -51,6 +51,10 @@ function updateSettingsState() {
   enableViaClass('#keyboardAssignmentPrompt', enableKeyboardShortcuts);
   enableViaClass('#keyboardAssignmentForm', enableKeyboardShortcuts);
 
+  const enableGamepad = $('#enableGamepad').prop('checked');
+  enableViaClass('#gamepadAssignmentPrompt', enableGamepad);
+  enableViaClass('#gamepadAssignmentForm', enableGamepad);
+  enableViaClass('#gamepadSettingsPanel', enableGamepad);
 }
 
 const appSettingsDlg = `
@@ -58,7 +62,7 @@ const appSettingsDlg = `
 <ul class="tabs-holder">
   <li><a id="mainSettingsTab" href="#mainSettings" style="font-size:14px;"><i class="fas fa-sliders-h"></i> Main</a></li>
   <li><a id="keyboardSettingsTab" href="#keyboardSettings" style="font-size:14px;"><i class="fas fa-keyboard"></i> Keyboard</a></li>
-<!--  <li><a id="gamepadSettingsTab" href="#gamepadSettings" style="font-size:14px;"><i class="fas fa-gamepad"></i> Gamepad</a></li> -->
+  <li><a id="gamepadSettingsTab" href="#gamepadSettings" style="font-size:14px;"><i class="fas fa-gamepad"></i> Gamepad</a></li>
   <li><a id="rotarySettingsTab" href="#rotarySettings" style="font-size:14px;"><i class="fab fa-ubuntu"></i> Rotary</a></li>
 <!--  <li><a id="toolchangeSettingsTab" href="#toolchangeSettings" style="font-size:14px;"><i class="fas fa-tools"></i> Toolchange</a></li> -->
 </ul>
@@ -78,7 +82,7 @@ const appSettingsDlg = `
   </div>
 
   <div class="row ml-3 pt-2">
-    <button class="button" title="Resets &quot;Don't show this again&quot; for all warning dialogs" onclick="resetWarnings()">Reset Warnings</button>
+    <button class="button" data-tippy-content="Resets &quot;Don't show this again&quot; for all warning dialogs" onclick="resetWarnings()">Reset Warnings</button>
   </div>
 
   <div id="startupSettings">
@@ -114,9 +118,9 @@ const appSettingsDlg = `
 
   <div class="row ml-3">
     <label class="cell-sm-3" style="padding-left:0px; padding-top:5px;">Spindle Delay <span class="far fa-question-circle ml-1"
-      title="Insert a pause after the spindle starts. Useful primarily for Grbl.
-For GrblHAL use parameter $394 instead and for FluidNC use the spinup_ms setting.
-Ignored in Laser mode."></span>
+      data-tippy-content="Insert a pause after the spindle starts. Useful primarily for Grbl.<br>
+        For GrblHAL use parameter <b>$394</b> instead and for FluidNC use the spinup_ms setting.<br>
+        Ignored in Laser mode."></span>
     </label>
     <div class="cell-sm-5">
       <select data-role="select" id="spindleDelay" data-filter="false" class="compact-options">
@@ -130,9 +134,8 @@ Ignored in Laser mode."></span>
 
   <div class="row ml-3 mt-1">
     <label class="cell-sm-3" style="padding-left:0px; padding-top:5px;">Disable Z Jog <span class="far fa-question-circle ml-1"
-      title="You can disable the Z jog buttons for large step sizes or in continuous jogging mode.
-This is a safety feature to prevent accidental plunge down into the table."></span>
-      :
+      data-tippy-content="You can disable the Z jog buttons for large step sizes or in continuous jogging mode.<br>
+        This is a safety feature to prevent accidental plunge down into the table."></span>:
     </label>
     <div class="cell-sm-4">
       <input type="checkbox" data-role="checkbox" data-style="2" data-caption="For large step sizes" id="disableZDist100Check"/>
@@ -144,7 +147,7 @@ This is a safety feature to prevent accidental plunge down into the table."></sp
 
   <div class="row border-top mt-3 bd-dialog" style="margin-left:-4px; font-weight:700;">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable 3D Viewer" id="enable3DviewerCheck" onclick="updateSettingsState()"/>
-    <span class="far fa-question-circle ml-1 mt-2" title="You may try disabling the 3D Viewer for slower computers"></span>
+    <span class="far fa-question-circle ml-1 mt-2" data-tippy-content="You may try disabling the 3D Viewer for slower computers"></span>
   </div>
 
   <div class="row">
@@ -155,8 +158,8 @@ This is a safety feature to prevent accidental plunge down into the table."></sp
 
       <div class="row" style="padding-left:20px;">
         <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Position Interpolation" id="enableConeInterpolation" />
-        <span class="far fa-question-circle ml-1 mt-2" id="enableConeInterpolationTip" title="Doubles the update frequency of the position marker in the 3D viewer by creating in-between frames.
-The animation is smoother at the expense of some accuracy and a small lag of around 100ms"></span>
+        <span class="far fa-question-circle ml-1 mt-2" id="enableConeInterpolationTip" data-tippy-content="Doubles the update frequency of the position marker in the 3D viewer by creating in-between frames.<br>
+          The animation is smoother at the expense of some accuracy and a small lag of around 100ms"></span>
       </div>
 
       <div class="row" style="padding-left:20px;">
@@ -189,13 +192,65 @@ The animation is smoother at the expense of some accuracy and a small lag of aro
   <span class="fg-red" id="alreadyAssignedWarnKbd" style="display: none; position:absolute; bottom:-18px;"></span>
 </div>
 
-<!--<div class="section" id="gamepadSettings" style="height:500px; flex-direction:column; border-bottom: 0px;">
-</div> -->
+<div class="section" id="gamepadSettings" style="height:500px; flex-direction:column; border-bottom: 0px;">
+  <span class="border-bottom bd-dialog">
+    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Gamepad" id="enableGamepad" onclick="showGamepadWarning(); updateSettingsState()"/>
+  </span>
+  <div style="width:120px; height:100px; position:absolute; top:48px; right:40px;">
+    <canvas id="gamepadViewCanvas" width="130" height="110" />
+  </div>
+
+  <div class="row mt-1 ml-3 mr-1" id="gamepadSettingsPanel">
+    <div>
+      <div class="row" style="align-items:center;">
+        <label style="margin-top:4px; padding-left:4px; width:160px;">Invert Axis</label>
+        <span class="text-small" style="margin-left:12px">X</span>
+        <label class="toggle contrast" style="padding-left:4px;">
+          <input type="checkbox" id="gamepadInvertX"/><div></div>
+        </label>
+        <span class="text-small" style="padding-left:28px">Y</span>
+        <label class="toggle contrast" style="padding-left:4px;">
+          <input type="checkbox" id="gamepadInvertY"/><div></div>
+        </label>
+        <span class="text-small" style="padding-left:28px">Z</span>
+        <label class="toggle contrast" style="padding-left:4px;">
+          <input type="checkbox" id="gamepadInvertZ"/><div></div>
+        </label>
+      </div>
+      <div class="row mb-1">
+        <label style="margin-top:4px; padding-left:4px; width:160px;">Joystick Deadzone</label>
+        <div style="margin-left:10px; width:200px;">
+          <input type="number" style="text-align:right;" data-role="input" data-editable="true" data-clear-button="false" data-append="%" id="analogDeadzone" />
+        </div>
+      </div>
+      <div class="row mb-1">
+        <label style="margin-top:4px; padding-left:4px; width:160px;">Button Name Set
+          <span class="far fa-question-circle ml-1" data-tippy-content="Select the button name set that best fits your controller.<br>
+            The choice doesn't change how the gamepad will function, only how the button names are shown in the UI.<br>
+            More button sets can be added in future versions as needed."></span>
+        </label>
+        <div style="margin-left:10px; width:200px;">
+          <select data-role="select" id="selectButtonPreset" data-filter="false" data-on-change="onGamepadPresetChange" class="compact-options">
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-1 border-top bd-dialog"></div>
+  <span id="gamepadAssignmentPrompt" style="font-size:14px;">Click below to assign a gamepad button to each action.</span>
+  <div class="p-0 mt-2" style="overflow-y:auto; overflow-x:clip; height:430px;">
+    <form id="gamepadAssignmentForm" style="padding:2px 0px;">
+    </form>
+  </div>
+  <div class="mt-1 border-top bd-dialog"></div>
+  <span class="fg-red" id="alreadyAssignedWarnButton" style="display: none; position:absolute; bottom:-18px;"></span>
+</div>
 
 <div class="section" id="rotarySettings" style="height:500px; flex-direction:column; border-bottom: 0px;">
   <div style="display:flex;">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Hide 4th Axis Controls" id="disable4thAxisCheck" />
-    <span class="far fa-question-circle ml-1 mt-2" title="Hide the 4th axis controls if the controller supports a 4th axis but it is not currently in use"></span>
+    <span class="far fa-question-circle ml-1 mt-2" data-tippy-content="Hide the 4th axis controls if the controller supports a 4th axis but it is not currently in use"></span>
   </div>
 </div>
 
@@ -221,11 +276,11 @@ function applyAppSettings() {
   viewerOrbitButton = $('#viewerOrbitButton').val();
   setViewControls(viewerOrbitButton);
 
-  localStorage.setItem('disable3Dviewer', disable3Dviewer);
-  localStorage.setItem('disable3Dskybox', disable3Dskybox);
-  localStorage.setItem('disable3Dgcodepreview', disable3Dgcodepreview);
-  localStorage.setItem('disableConeInterpolation', disableConeInterpolation);
-  localStorage.setItem('viewerOrbitButton', viewerOrbitButton);
+  setSettingBool('disable3Dviewer', disable3Dviewer);
+  setSettingBool('disable3Dskybox', disable3Dskybox);
+  setSettingBool('disable3Dgcodepreview', disable3Dgcodepreview);
+  setSettingBool('disableConeInterpolation', disableConeInterpolation);
+  setSettingString('viewerOrbitButton', viewerOrbitButton);
 
   if (laststatus.driver.platform == "win32" || laststatus.driver.platform == "linux") {
     socket.emit('trayIcon', {enabled: $('#enableTrayIconCheck').prop('checked'), style: $('#selectTrayIconStyle').val()});
@@ -236,14 +291,14 @@ function applyAppSettings() {
   socket.emit('enableUpdates', $('#enableUpdatesCheck').prop('checked'));
 
   disable4thAxis = $('#disable4thAxisCheck').prop('checked');
-  localStorage.setItem('disable4thAxis', disable4thAxis);
+  setSettingBool('disable4thAxis', disable4thAxis);
   updateWcsHistory();
 
   spindleDelay(parseInt($('#spindleDelay').val()));
 
   disableZDist100 = $('#disableZDist100Check').prop('checked');
   disableZCont = $('#disableZContCheck').prop('checked');
-  localStorage.setItem('disableZjog', JSON.stringify({dist100: disableZDist100, cont: disableZCont}));
+  setSettingObject('disableZjog', {dist100: disableZDist100, cont: disableZCont});
   evaluateZJogDisable();
 
   const themeId = $('#selectTheme').val();
@@ -252,6 +307,7 @@ function applyAppSettings() {
   }
 
   applyKeyboardSettings();
+  applyGamepadSettings();
   updateButtonTooltips();
 
   if (reload) {
@@ -260,6 +316,7 @@ function applyAppSettings() {
 }
 
 function cancelAppSettings() {
+  cancelGamepadSettings();
 }
 
 function showAppSettings(category) {
@@ -330,6 +387,7 @@ function showAppSettings(category) {
   $('#disable4thAxisCheck').prop('checked', disable4thAxis);
 
   initKeyboardEditor();
+  initGamepadEditor();
 
   if (category) {
     const tab = $('#' + category + "SettingsTab");
@@ -341,27 +399,102 @@ function showAppSettings(category) {
   updateSettingsState();
 }
 
+function getSettingBool(name, def) {
+  const val = localStorage.getItem(name);
+  if (val == "true") return true;
+  if (val == "false") return false;
+  return def;
+}
+
+function setSettingBool(name, val) {
+  localStorage.setItem(name, val ? "true" : "false");
+}
+
+function getSettingString(name, def) {
+  const val = localStorage.getItem(name);
+  if (typeof val == "string") return val;
+  return def;
+}
+
+function setSettingString(name, val) {
+  localStorage.setItem(name, String(val));
+}
+
+function getSettingEnum(name, list) {
+  const val = localStorage.getItem(name);
+  if (list.includes(val)) return val;
+  return list[0];
+}
+
+function setSettingEnum(name, val) {
+  localStorage.setItem(name, val);
+}
+
+function getSettingNumber(name, def, min, max) {
+  const val = localStorage.getItem(name);
+  if (val != null && val != undefined) {
+    const num = parseFloat(val);
+    if (!isNaN(num)) {
+      if (min != undefined && num < min) return min;
+      if (max != undefined && num > max) return max;
+      return num;
+    }
+  }
+  return def;
+}
+
+function setSettingNumber(name, val) {
+  localStorage.setItem(name, String(val));
+}
+
+function getSettingObject(name, def) {
+  let val = localStorage.getItem(name);
+  if (!val) return def;
+  try {
+    val = JSON.parse(val);
+  } catch {
+    return def;
+  }
+  if (typeof val == "object") {
+    let result = {};
+    for (let prop in def) {
+      if (typeof(val[prop]) == typeof(def[prop])) {
+        result[prop] = val[prop];
+      } else {
+        result[prop] = def[prop];
+      }
+    }
+    return result;
+  }
+  return def;
+}
+
+function setSettingObject(name, val) {
+  localStorage.setItem(name, JSON.stringify(val));
+}
+
 function initSettings() {
-  disable3Dviewer = localStorage.getItem('disable3Dviewer') != null && (JSON.parse(localStorage.getItem('disable3Dviewer')) == true);
-  disable3Dskybox = localStorage.getItem('disable3Dskybox') != null && (JSON.parse(localStorage.getItem('disable3Dskybox')) == true);
-  disable3Dgcodepreview = localStorage.getItem('disable3Dgcodepreview') != null && (JSON.parse(localStorage.getItem('disable3Dgcodepreview')) == true);
-  disableConeInterpolation = localStorage.getItem('disableConeInterpolation') != null && (JSON.parse(localStorage.getItem('disableConeInterpolation')) == true);
-  viewerOrbitButton = localStorage.getItem('viewerOrbitButton') || "left";
-  disable4thAxis = localStorage.getItem('disable4thAxis') != null  && (JSON.parse(localStorage.getItem('disable4thAxis')) == true);
+  disable3Dviewer = getSettingBool('disable3Dviewer', false);
+  disable3Dskybox = getSettingBool('disable3Dskybox', false);
+  disable3Dgcodepreview = getSettingBool('disable3Dgcodepreview', false);
+  disableConeInterpolation = getSettingBool('disableConeInterpolation', false);
+  viewerOrbitButton = getSettingEnum('viewerOrbitButton', ["left", "middle"]);
+  disable4thAxis = getSettingBool('disable4thAxis', false);
 
   $('#runSimBtn').parent().toggle(!disable3Dgcodepreview);
 
-  if (localStorage.getItem('disableZjog')) {
-    const disableZjog = JSON.parse(localStorage.getItem('disableZjog'));
-    disableZDist100 = disableZjog.dist100 == true;
-    disableZCont = disableZjog.cont == true;
-  }
+  const disableZjog = getSettingObject('disableZjog', {dist100: false, cont: false});
+  disableZDist100 = disableZjog.dist100;
+  disableZCont = disableZjog.cont;
 
   if (localStorage.getItem('disabledWarnings')) {
-    const warnings = JSON.parse(localStorage.getItem('disabledWarnings'));
-    if (typeof warnings == "object") {
-      disabledWarnings = warnings;
-    }
+    try {
+      const warnings = JSON.parse(localStorage.getItem('disabledWarnings'));
+      if (typeof warnings == "object") {
+        disabledWarnings = warnings;
+      }
+    // eslint-disable-next-line no-empty
+    } catch {}
   }
 }
 

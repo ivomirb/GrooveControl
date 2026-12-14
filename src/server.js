@@ -7,6 +7,7 @@ import {
 import express from 'express';
 import path from 'path';
 import ip from 'ip';
+import net from 'net';
 import http from 'http';
 // import https from 'https';
 
@@ -21,11 +22,14 @@ import {
 
 
 // Global variables
-const io = new ioServer();
+const io = new ioServer({allowRequest: allowServerRequest});
 const app = express();
+app.use(checkRequestOrigin); // do this first to catch all requests
+
 var httpServer;
 var connectionHandlers = [];
 var docReadyHandlers = [];
+
 
 function addConnectionHandler(handler) {
   removeConnectionHandler(handler);
@@ -51,9 +55,10 @@ function removeDocReadyHandler(handler) {
   }
 }
 
-function onDocReady(callback) {
+function onDocReady(isWidget, callback) {
   serverEmit('status', status);
   const result = {
+    isWidget: isWidget,
     platform: process.platform,
   };
   docReadyHandlers.forEach((x) => x(result));
@@ -63,9 +68,52 @@ function onDocReady(callback) {
 function onConnection(socket) {
   debug_log("New IO Connection ");
 
+  if (socket.handshake.auth.room) {
+    socket.join(socket.handshake.auth.room);
+  }
+
   connectionHandlers.forEach((x) => x(socket));
 
   socket.on('docReady', onDocReady);
+}
+
+// Security improvements: allow requests only from local origin
+
+function isAllowedOrigin(origin) {
+  return origin == undefined;
+}
+
+function isAllowedHost(host) {
+  if (!host) return false;
+  let hostname;
+  try {
+    hostname = new URL('http://' + host).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  hostname = hostname.replace(/^\[/, '').replace(/\]$/, ''); // [::1] -> ::1
+  if (hostname == 'localhost' || hostname.endsWith('.local')) return true; // mDNS name, e.g. mypc.local
+  if (net.isIP(hostname)) return true; // 127.0.0.1, 192.168.x.x from the phone
+  return !hostname.includes('.'); // bare computer name
+}
+
+function isAllowedRequest(req) {
+  return isAllowedHost(req.headers.host) && isAllowedOrigin(req.headers.origin);
+}
+
+function allowServerRequest(req, callback) {
+  return callback(null, isAllowedRequest(req));
+}
+
+function checkRequestOrigin(req, res, next) {
+  if (isAllowedRequest(req)) {
+    res.header("Access-Control-Allow-Origin", req.headers.origin);
+    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
+    res.header("Access-Control-Allow-Private-Network", "true");
+  } else {
+    return res.status(403).send('Forbidden');
+  }
+  next();
 }
 
 function httpServerSuccess() {
@@ -77,24 +125,12 @@ function httpServerError(error) {
   console.error(error.message);
   const nextWebPort = config.nextWebPort();
   if (typeof nextWebPort == "number") {
-    httpServer.listen(nextWebPort);
+    httpServer.listen(nextWebPort, '0.0.0.0');
   }
 }
 
 function initServer() {
   app.use(express.static(path.join(rootDir, "app")));
-
-  app.use(function setCommonHeaders(req, res, next) {
-    res.set("Access-Control-Allow-Private-Network", "true");
-    next();
-  });
-
-  app.all('/*', function(req, res, next) {
-    res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Headers", "X-Requested-With");
-    res.header("Access-Control-Allow-Private-Network", "true");
-    next();
-  });
 
   httpServer = http.Server(app).listen(config.webPort, '0.0.0.0', httpServerSuccess).on('error', httpServerError);
   io.attach(httpServer);
@@ -126,6 +162,14 @@ function serverEmit(event, data) {
   io.sockets.emit(event, data);
 }
 
+function serverEmitApp(event, data) {
+  io.to('app').emit(event, data);
+}
+
+function serverEmitWidgets(event, data) {
+  io.to('widget').emit(event, data);
+}
+
 function serverEmitOutput(data) {
   io.sockets.emit('data', data);
 }
@@ -133,6 +177,8 @@ function serverEmitOutput(data) {
 export {
   app,
   serverEmit,
+  serverEmitApp,
+  serverEmitWidgets,
   serverEmitOutput,
   addConnectionHandler,
   removeConnectionHandler,

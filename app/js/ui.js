@@ -2,6 +2,7 @@
 
 var MAX_WCS_HISTORY = 5;
 var WCS_HISTORY_TIMEOUT = 3000; // WCS changes within that timeout of the last one are ignored
+var MIN_SIDEPANEL_WIDTH = 1400; // the window width at which the side panel becomes available
 
 var wcsHistory = {
   G54: [],
@@ -15,6 +16,8 @@ var wcsHistory = {
 var wcsHistoryEmpty = true;
 var lastWcsCapture = {};
 var rippleTimeout = undefined;
+var pinnedTabName1 = "";
+var pinnedTabName2 = "";
 
 function addRemoveClass(element, className, add) {
   if (typeof element == "string") {
@@ -149,33 +152,55 @@ function setControlBar(val, status) {
     const doorOpen = status.machine.inputs.includes('D');
 
     $('#toolBtn').show().attr('disabled', activeJob);
-    $('#toolBtn2').toggle(!activeJob);
-    $('#toolBtn3').toggle(activeJob).attr('disabled', val != 4 || status.machine.overrides.realSpindle == 0);
+    $('#toolBtn2Div').toggle(!activeJob);
+    $('#toolBtn3Div').toggle(activeJob);
+    $('#toolBtn3').attr('disabled', val != 4 || status.machine.overrides.realSpindle == 0);
 
     // Hide the Run button if running or paused. Enable if the door is closed and there is a job to run
-    $('#runBtn').toggle(val != 3 && val != 4).attr('disabled', doorOpen || !hasJob || val == 5);
+    $('#runBtnDiv').toggle(val != 3 && val != 4);
+    $('#runBtn').attr('disabled', doorOpen || !hasJob || jobStarting || val == 5);
 
     // Show the Resume button only if paused. Enable if the door is closed
-    $('#resumeBtn').toggle(val == 4).attr('disabled', doorOpen);
+    $('#resumeBtnDiv').toggle(val == 4);
+    $('#resumeBtn').attr('disabled', doorOpen);
 
     // Show the Pause button only if running. Disable if the job uses $J commands, as they can't be paused
-    $('#pauseBtn').toggle(val == 3).attr('disabled', status.misc.jobStatus == 2);
+    $('#pauseBtnDiv').toggle(val == 3);
+    $('#pauseBtn').attr('disabled', status.misc.jobStatus == 2);
 
     $('#unlockBtn, #unlockBtn2, #unlockBtn3').attr('disabled', val != 5);
 
     // Enable the Stop button if running or paused
     $('#stopBtn').show().attr('disabled', !activeJob);
 
-    $('#chkSize').show().attr('disabled', val != 2 || isJogWidget || !object);
+    $('#chkSize').show().attr('disabled', val != 2 || isJogWidget || !gcodeObject);
 
     // Disable the Home button during a job or if the homing feature is disabled
-    $('#homeBtn').show().attr('disabled', activeJob || grblParams.$22 == 0);
+    $('#homeBtn').attr('disabled', activeJob || grblParams.$22 == 0);
 
     $('#controlBtnGrp').show();
     $('.estop').show();
   }
 }
 
+// Wrapper for Metro.dialog.create that adds a secondary overlay to cover the dialogs below
+function metroTopDialog(options) {
+  const oldOnOpen = options.onOpen;
+  const oldOnClose = options.onClose;
+  options.clsDialog = options.clsDialog ? options.clsDialog + " dialog-secondary" : "dialog-secondary";
+  options.leaveOverlayOnClose = true;
+  options.overlay = false;
+  options.onOpen = function(dlg) {
+    dlg.before("<div class='overlay-secondary'></div>");
+    if (oldOnOpen) oldOnOpen(dlg);
+  },
+  options.onClose = function(dlg) {
+    dlg.prev('.overlay-secondary').remove();
+    if (oldOnClose) oldOnClose(dlg);
+  };
+
+  return Metro.dialog.create(options);
+}
 
 function updateWcsHistory(wcs) {
   if (isJogWidget || !laststatus) return;
@@ -204,7 +229,7 @@ function updateWcsHistory(wcs) {
       if (history[i].tooltip)
         tooltip += "\n" + history[i].tooltip;
 
-      elements += `<li title="` + tooltip +`"><a href="#" onclick="gotoHistory(` + i + 
+      elements += `<li data-tippy-placement="right" data-tippy-content="` + tooltip +`"><a href="#" onclick="gotoHistory(` + i + 
         `)"><span class="far fa-bookmark fg-darkGray icon"></span> ` + history[i].name + `</a></li>\n`;
     }
   }
@@ -344,29 +369,251 @@ function clearWcsHistory() {
 function deleteContentTab(tabName) {
   // only called on startup
   const tab = $('#' + tabName);
-  tab.remove();
+  tab.parent().remove();
 }
 
 function activateContentTab(tabName) {
-  const tab = $('#' + tabName);
-  tab.click();
+  if (tabName != pinnedTabName1 && tabName != pinnedTabName2) {
+    const tab = $('#' + tabName);
+    tab.click();
+  }
 }
 
-// Wrapper for Metro.dialog.create that adds a secondary overlay to cover the dialogs below
-function metroTopDialog(options) {
-  const oldOnOpen = options.onOpen;
-  const oldOnClose = options.onClose;
-  options.clsDialog = options.clsDialog ? options.clsDialog + " dialog-secondary" : "dialog-secondary";
-  options.leaveOverlayOnClose = true;
-  options.overlay = false;
-  options.onOpen = function(dlg) {
-    dlg.before("<div class='overlay-secondary'></div>");
-    if (oldOnOpen) oldOnOpen(dlg);
-  },
-  options.onClose = function(dlg) {
-    dlg.prev('.overlay-secondary').remove();
-    if (oldOnClose) oldOnClose(dlg);
-  };
+function pinTabInternal(tabName) {
+  if (tabName == pinnedTabName1 || tabName == pinnedTabName2) {
+    return;
+  }
 
-  return Metro.dialog.create(options);
+  const tab = $('#' + tabName);
+  const contentId = tab.attr('href');
+  const content = $(contentId);
+  tab.hide();
+  tab.parent().addClass('pinned');
+
+  if (pinnedTabName1 != "" && pinnedTabName2 != "") {
+    unpinTabInternal(pinnedTabName2);
+  } else if (tab.parent().hasClass("active")) {
+    // find another unpinned tab to activate on the left side
+    tab.parent().parent().children(':not(.pinned)').first().children('a').click();
+  }
+
+  if (pinnedTabName1 == "") {
+    // pin to top slot
+    $('#sidePanelTab1').parent().show();
+    $('#sidePanelTab1').children('span').hide();
+    $('#sidePanelTab1').children('#' + tabName + '1').show();
+    $('#sidePanel1').append(content);
+    $('#sidePanel1').show();
+    $('#sidePanel').show();
+    pinnedTabName1 = tabName;
+    $('#manualControlPanel > .gutter').show();
+  } else {
+    // pin to bottom slot
+    $('#sidePanelTab2').parent().show();
+    $('#sidePanelTab2').children('span').hide();
+    $('#sidePanelTab2').children('#' + tabName + '2').show();
+    $('#sidePanel2').append(content);
+    $('#sidePanel2').show();
+    $('#sidePanel > .gutter').show();
+    pinnedTabName2 = tabName;
+  }
+}
+
+function unpinTabInternal(tabName) {
+  if (tabName != pinnedTabName1 && tabName != pinnedTabName2) {
+    return;
+  }
+  // return to the left side and activate
+  const tab = $('#' + tabName);
+  const contentId = tab.attr('href');
+  const content = $(contentId);
+  $('#mainTabHolder').append(content);
+  tab.show().click();
+  tab.parent().removeClass('pinned');
+
+  if (tabName == pinnedTabName2) {
+    // unpin bottom slot
+    $('#sidePanelTab2').parent().hide();
+    $('#sidePanelTab2').children('span').hide();
+    pinnedTabName2 = "";
+  } else if (pinnedTabName2 != "") {
+    // unpin top slot, replace with bottom slot
+    const tab2 = $('#' + pinnedTabName2);
+    const contentId2 = tab2.attr('href');
+    const content2 = $(contentId2);
+    $('#sidePanel1').append(content2);
+    $('#sidePanelTab1').children('span').hide();
+    $('#sidePanelTab1').children('#' + pinnedTabName2 + '1').show();
+    $('#sidePanelTab2').parent().hide();
+    $('#sidePanelTab2').children('span').hide();
+    pinnedTabName1 = pinnedTabName2;
+    pinnedTabName2 = "";
+  } else {
+    // unpin top slot, there is no bottom slot
+    $('#sidePanelTab1').parent().hide();
+    $('#sidePanelTab1').children('span').hide();
+    $('#sidePanel').hide();
+    $('#manualControlPanel > .gutter').hide();
+    pinnedTabName1 = "";
+  }
+
+  $('#sidePanel2').hide();
+  $('#sidePanel > .gutter').hide();
+}
+
+function pinTab(event, tabName) {
+  event.stopPropagation();
+  pinTabInternal(tabName);
+  setSettingString('pinnedTab1', pinnedTabName1);
+  setSettingString('pinnedTab2', pinnedTabName2);
+}
+
+function unpinTab(event, tabName) {
+  event.stopPropagation();
+  unpinTabInternal(tabName);
+  setSettingString('pinnedTab1', pinnedTabName1);
+  setSettingString('pinnedTab2', pinnedTabName2);
+}
+
+function onWindowResize() {
+  const width = window.innerWidth;
+  if (width >= MIN_SIDEPANEL_WIDTH) {
+    $('.pinbutton').show();
+    const tabName1 = getSettingString('pinnedTab1', "");
+    const tabName2 = getSettingString('pinnedTab2', "");
+    if (tabName1 != "") {
+      pinTabInternal(tabName1);
+      if (tabName2 != "") {
+        pinTabInternal(tabName2);
+      }
+    }
+  }
+  else {
+    if (pinnedTabName2 != "") {
+      unpinTabInternal(pinnedTabName2);
+    }
+    if (pinnedTabName1 != "") {
+      unpinTabInternal(pinnedTabName1);
+    }
+    $('.pinbutton').hide();
+    $('#sidePanel').hide();
+    $('#manualControlPanel > .gutter').hide();
+  }
+}
+
+function initTippy() {
+  const tippyArrow = '<svg width="16" height="6" viewBox="0 0 16 6"><path d="M3 6L8 0L13 6H3Z"/></svg>';
+  tippy.setDefaultProps({
+    allowHTML: true,
+    placement: 'bottom-start',
+    maxWidth: 800,
+    trigger: 'mouseenter',
+    delay: [600, 0],
+    arrow: tippyArrow + tippyArrow,
+    onShow(tip) {
+      clearTimeout(tip.autoHide);
+      const delay = tip.reference.getAttribute('data-auto-hide') || 5000;
+      tip.autoHide = setTimeout(() => {tip.hide();}, delay);
+    },
+    onHide(tip) {
+      clearTimeout(tip.autoHide);
+      tip.autoHide = undefined;
+    },
+  });
+  tippy('[data-tippy-content]');
+  tippy.delegate(document.body, {
+    target: '[data-tippy-content]',
+  });
+}
+
+function clearTooltip(selector) {
+  for (const element of document.querySelectorAll(selector)) {
+    if (element._tippy) {
+      element._tippy.destroy();
+    }
+  }
+}
+
+function setTooltip(selector, tip) {
+  if (!tip) {
+    clearTooltip(selector);
+    return;
+  }
+  for (const element of document.querySelectorAll(selector)) {
+    if (element._tippy) {
+      element._tippy.setContent(tip);
+    } else {
+      tippy(element, {content: tip});
+    }
+  }
+}
+
+function enableTooltip(selector, enable) {
+  for (const element of document.querySelectorAll(selector)) {
+    if (element._tippy) {
+      if (enable) {
+        element._tippy.enable();
+      } else {
+        element._tippy.disable();
+      }
+    }
+  }
+}
+
+function uiDocReady() {
+  $(window).on('resize', onWindowResize);
+  if (getSettingString('pinnedTab1', null) == null) { // on first run show the viewer
+    setSettingString('pinnedTab1', "gcodeviewertab");
+    setSettingString('pinnedTab2', "");
+  }
+
+  // ignore the tabs that don't exist
+  let tabName1 = getSettingString('pinnedTab1', "");
+  let tabName2 = getSettingString('pinnedTab2', "");
+  if (tabName1 && $('#' + tabName1).length == 0) {
+    tabName1 = "";
+  }
+  if (tabName2 && $('#' + tabName2).length == 0) {
+    tabName2 = "";
+  }
+  if (tabName1 == "") {
+    tabName1 = tabName2;
+    tabName2 = "";
+  }
+  setSettingString('pinnedTab1', tabName1);
+  setSettingString('pinnedTab2', tabName2);
+
+  if (tabName1 == "" && tabName2 == "") {
+    $('#sidePanel').hide();
+    $('#manualControlPanel > .gutter').hide();
+  }
+  if (tabName2 == "") {
+    $('#sidePanel2').hide();
+    $('#sidePanel > .gutter').hide();
+  }
+
+  if (localStorage.getItem('sidePanelSize')) {
+    try {
+      let panelSize = JSON.parse(localStorage.getItem('sidePanelSize'));
+      if (Array.isArray(panelSize) && typeof panelSize[0] == 'string' && typeof panelSize[1] == 'string' && typeof panelSize[2] == 'string' && typeof panelSize[3] == 'string') {
+        $('#jogcontrols').parent().css('flex-basis', panelSize[0]);
+        $('#sidePanel').css('flex-basis', panelSize[1]);
+        $('#sidePanel1').css('flex-basis', panelSize[2]);
+        $('#sidePanel2').css('flex-basis', panelSize[3]);
+      }
+    // eslint-disable-next-line no-empty
+    } catch {}
+  }
+
+  const observer = new ResizeObserver(() => {
+    const panelSize = [
+      $('#jogcontrols').parent().css('flex-basis'),
+      $('#sidePanel').css('flex-basis'),
+      $('#sidePanel1').css('flex-basis'),
+      $('#sidePanel2').css('flex-basis')];
+    localStorage.setItem('sidePanelSize', JSON.stringify(panelSize));
+  });
+  observer.observe(document.getElementById('sidePanel'));
+  observer.observe(document.getElementById('sidePanel1'));
+  onWindowResize();
 }

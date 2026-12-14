@@ -73,6 +73,10 @@ echo // NOTE: keyboard.js >> all.js
 copy /b all.js + js\keyboard.js
 
 echo // >> all.js
+echo // NOTE: gamepad.js >> all.js
+copy /b all.js + js\gamepad.js
+
+echo // >> all.js
 echo // NOTE: 3dview\3dview.js >> all.js
 copy /b all.js + js\3dview\3dview.js
 
@@ -100,11 +104,8 @@ echo // >> all.js
 echo // NOTE: calibration\calibrate-servo.js >> all.js
 copy /b all.js + js\calibration\calibrate-servo.js
 
-echo // NOTE: probe\probev2.js >> all.js
-copy /b all.js + js\probe\probev2.js
-
-echo // NOTE: probe\holefinder.js >> all.js
-copy /b all.js + js\probe\holefinder.js
+echo // NOTE: probe\probe.js >> all.js
+copy /b all.js + js\probe\probe.js
 
 echo // NOTE: surfacing\surfacing.js >> all.js
 copy /b all.js + js\surfacing\surfacing.js

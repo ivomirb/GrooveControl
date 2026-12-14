@@ -1,6 +1,6 @@
 {
   "name": "GrooveControl",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "license": "GPL-3.0",
   "description": "GrooveControl G-code Sender",
   "author": "github.com/ivomirb <cnc@ibeltchev.com>",
@@ -35,6 +35,7 @@
     "serialport": "^12.0.0",
     "socket.io": "^4.6.1",
     "systeminformation": "^5.27.11",
+    "tippy.js": "^6.3.7",
     "xmodem.js": "^0.1.0"
   },
   "type": "module",
@@ -102,12 +103,6 @@
       },
       "fileAssociations": [
         {
-          "ext": "obc",
-          "name": "OpenBuilds CAM Project",
-          "description": "OpenBuilds CAM Project",
-          "role": "Viewer"
-        },
-        {
           "ext": "gcode",
           "name": "G-code File",
           "description": "G-code File",
@@ -158,12 +153,6 @@
         "AppImage"
       ],
       "fileAssociations": [
-        {
-          "ext": "obc",
-          "name": "OpenBuilds CAM Project",
-          "description": "OpenBuilds CAM Project",
-          "role": "Viewer"
-        },
         {
           "ext": "gcode",
           "name": "G-code File",

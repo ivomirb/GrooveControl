@@ -41,7 +41,7 @@ function jogOverride(newVal, temp) {
   }
 
   if (!temp) {
-    localStorage.setItem('jogOverride', newVal);
+    setSettingNumber('jogOverride', newVal);
     if ($('#jro').data('slider').val() != newVal) {
       $('#jro').data('slider').val(newVal);
     }
@@ -79,7 +79,7 @@ function setADist(newADist) {
 
 function jogToggleMode(forceMode) {
   continuousJogMode = forceMode != undefined ? forceMode : !continuousJogMode;
-  localStorage.setItem('continuousJog', continuousJogMode);
+  setSettingBool('continuousJog', continuousJogMode);
   $('#jogTypeContinuous').prop('checked', continuousJogMode);
   $('.distbtn').toggle(!continuousJogMode);
   evaluateZJogDisable();
@@ -87,7 +87,7 @@ function jogToggleMode(forceMode) {
 
 function mmMode() {
   unit = "mm";
-  localStorage.setItem('unitsMode', unit);
+  setSettingEnum('unitsMode', unit);
   for (let i = 0; i < 4; i++) {
     const jogDist = jogDistArray[i];
     $(jogDist.label).html(jogDist.mmStr);
@@ -104,7 +104,7 @@ function mmMode() {
 
 function inMode() {
   unit = "in";
-  localStorage.setItem('unitsMode', unit);
+  setSettingEnum('unitsMode', unit);
   for (let i = 0; i < 4; i++) {
     const jogDist = jogDistArray[i];
     $(jogDist.label).html(jogDist.inStr);
@@ -152,8 +152,9 @@ function onDroClick(axis) {
     value /= 25.4;
   }
   input.show().focus().val(value.toFixed(3));
-  input.attr('title', showMCS ? "Enter to Go" : "Enter to Go, Shift+Enter to Set");
+  setTooltip('#' + axis + 'PosInput', showMCS ? "<b>Enter</b> to Go" : "<b>Enter</b> to Go, <b>Shift+Enter</b> to Set");
   input[0].select();
+  enableTooltip('#xPosDro, #yPosDro, #zPosDro, #aPosDro', false);
 }
 
 // Round small negative values to 0 so they don't show up as -0
@@ -171,7 +172,7 @@ function prettyCoord(val, dec) {
 function updateDro(status) {
   if (!status || status.comms.connectionStatus < 2) {
     $('#xPos, #yPos, #zPos, #aPos').html('0.00');
-    $('#xPosDro, #yPosDro, #zPosDro, #aPosDro').attr('title', '');
+    clearTooltip('#xPosDro, #yPosDro, #zPosDro, #aPosDro');
     return;
   }
 
@@ -187,31 +188,31 @@ function updateDro(status) {
   }
 
   if (unit == "in") {
-    $('#xPosDro').attr('title', 'X Machine: ' + ((status.machine.position.work.x + status.machine.position.offset.x) / 25.4).toFixed(3) + unit +
-      "\nX Work: " + (status.machine.position.work.x / 25.4).toFixed(3) + unit);
-    $('#yPosDro').attr('title', 'Y Machine: ' + ((status.machine.position.work.y + status.machine.position.offset.y) / 25.4).toFixed(3) + unit +
-      "\nY Work: " + (status.machine.position.work.y / 25.4).toFixed(3) + unit);
-    $('#zPosDro').attr('title', 'Z Machine: ' + ((status.machine.position.work.z + status.machine.position.offset.z) / 25.4).toFixed(3) + unit +
-      "\nZ Work: " + (status.machine.position.work.z / 25.4).toFixed(3) + unit);
+    setTooltip('#xPosDro', 'X Machine: ' + ((status.machine.position.work.x + status.machine.position.offset.x) / 25.4).toFixed(3) + unit +
+      "<br>X Work: " + (status.machine.position.work.x / 25.4).toFixed(3) + unit);
+    setTooltip('#yPosDro', 'Y Machine: ' + ((status.machine.position.work.y + status.machine.position.offset.y) / 25.4).toFixed(3) + unit +
+      "<br>Y Work: " + (status.machine.position.work.y / 25.4).toFixed(3) + unit);
+    setTooltip('#zPosDro', 'Z Machine: ' + ((status.machine.position.work.z + status.machine.position.offset.z) / 25.4).toFixed(3) + unit +
+      "<br>Z Work: " + (status.machine.position.work.z / 25.4).toFixed(3) + unit);
 
     xpos = prettyCoord(xpos / 25.4, 3).toFixed(3) + unit;
     ypos = prettyCoord(ypos / 25.4, 3).toFixed(3) + unit;
     zpos = prettyCoord(zpos / 25.4, 3).toFixed(3) + unit;
   } else {
-    $('#xPosDro').attr('title', 'X Machine: ' + (status.machine.position.work.x + status.machine.position.offset.x).toFixed(3) + unit +
-      "\nX Work: " + status.machine.position.work.x.toFixed(3) + unit);
-    $('#yPosDro').attr('title', 'Y Machine: ' + (status.machine.position.work.y + status.machine.position.offset.y).toFixed(3) + unit +
-      "\nY Work: " + status.machine.position.work.y.toFixed(3) + unit);
-    $('#zPosDro').attr('title', 'Z Machine: ' + (status.machine.position.work.z + status.machine.position.offset.z).toFixed(3) + unit +
-      "\nZ Work: " + status.machine.position.work.z.toFixed(3) + unit);
+    setTooltip('#xPosDro', 'X Machine: ' + (status.machine.position.work.x + status.machine.position.offset.x).toFixed(3) + unit +
+      "<br>X Work: " + status.machine.position.work.x.toFixed(3) + unit);
+    setTooltip('#yPosDro', 'Y Machine: ' + (status.machine.position.work.y + status.machine.position.offset.y).toFixed(3) + unit +
+      "<br>Y Work: " + status.machine.position.work.y.toFixed(3) + unit);
+    setTooltip('#zPosDro', 'Z Machine: ' + (status.machine.position.work.z + status.machine.position.offset.z).toFixed(3) + unit +
+      "<br>Z Work: " + status.machine.position.work.z.toFixed(3) + unit);
 
     xpos = prettyCoord(xpos, 2).toFixed(2) + unit;
     ypos = prettyCoord(ypos, 2).toFixed(2) + unit;
     zpos = prettyCoord(zpos, 2).toFixed(2) + unit;
   }
 
-  $('#aPosDro').attr('title', 'A Machine: ' + (status.machine.position.work.a + status.machine.position.offset.a).toFixed(3) + "\u{00B0}" +
-    "\nA Work: " + status.machine.position.work.a.toFixed(3) + "\u{00B0}");
+  setTooltip('#aPosDro', 'A Machine: ' + (status.machine.position.work.a + status.machine.position.offset.a).toFixed(3) + "\u{00B0}" +
+    "<br>A Work: " + status.machine.position.work.a.toFixed(3) + "\u{00B0}");
   apos = prettyCoord(apos, 2).toFixed(2) + "&deg;";
 
   if ($('#xPos').html() != xpos) {
@@ -274,6 +275,7 @@ function onDroLoseFocus(axis) {
   main.removeClass('drop-shadow');
   view.show();
   input.hide();
+  enableTooltip('#xPosDro, #yPosDro, #zPosDro, #aPosDro', true);
 }
 
 function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuousJog) {
@@ -399,6 +401,17 @@ function smartHome() {
   }
 }
 
+function checkSize() {
+  const bbox = gcodeObject.userData.bbox;
+  const moves =
+    "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
+    "$J=G90G21X" + (bbox.max.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
+    "$J=G90G21X" + (bbox.max.x).toFixed(3) + " Y" + (bbox.max.y).toFixed(3) + " F" + jogRate.y + "\n" +
+    "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.max.y).toFixed(3) + " F" + jogRate.x + "\n" +
+    "$J=G90G21X" + (bbox.min.x).toFixed(3) + " Y" + (bbox.min.y).toFixed(3) + " F" + jogRate.y + "\n";
+  sendGcode(moves);
+}
+
 function toastJogWillHit(axis) {
   printLog("<span class='fg-red'>[ jog ] </span><span class='fg-red'>Unable to jog toward " + axis + ", will hit soft-limit</span>")
   Metro.toast.create("Unable to jog toward " + axis + ", will hit soft-limit", null, 1000, "bg-darkRed fg-white")
@@ -410,18 +423,14 @@ function toastJogNotIdle() {
 }
 
 function jogDocReady() {
-  if (localStorage.getItem('jogOverride')) {
-    jogOverride(localStorage.getItem('jogOverride'));
-  }
+  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
 
-  if (localStorage.getItem('continuousJog')) {
-    continuousJogMode = JSON.parse(localStorage.getItem('continuousJog')) == true;
-    $('#jogTypeContinuous').prop('checked', continuousJogMode);
-    $('.distbtn').toggle(!continuousJogMode);
-  }
+  continuousJogMode = getSettingBool('continuousJog', false);
+  $('#jogTypeContinuous').prop('checked', continuousJogMode);
+  $('.distbtn').toggle(!continuousJogMode);
 
   setJogDist(jogDistIndex);
-  if (localStorage.getItem('unitsMode') == "in") {
+  if (getSettingEnum('unitsMode', ["mm", "in"]) == "in") {
     inMode();
     $('#inMode').click();
   } else {
@@ -591,15 +600,5 @@ function jogDocReady() {
 
   $('#homeBtn').on('click', smartHome);
 
-  $('#chkSize').on('click', function() {
-    const bbox2 = new THREE.Box3().setFromObject(object);
-    console.log('bbox for Draw Bounding Box: ' + object + ' Min X: ', (bbox2.min.x), '  Max X:', (bbox2.max.x), 'Min Y: ', (bbox2.min.y), '  Max Y:', (bbox2.max.y));
-    const moves =
-      "$J=G90G21X" + (bbox2.min.x).toFixed(3) + " Y" + (bbox2.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
-      "$J=G90G21X" + (bbox2.max.x).toFixed(3) + " Y" + (bbox2.min.y).toFixed(3) + " F" + jogRate.x + "\n" +
-      "$J=G90G21X" + (bbox2.max.x).toFixed(3) + " Y" + (bbox2.max.y).toFixed(3) + " F" + jogRate.y + "\n" +
-      "$J=G90G21X" + (bbox2.min.x).toFixed(3) + " Y" + (bbox2.max.y).toFixed(3) + " F" + jogRate.x + "\n" +
-      "$J=G90G21X" + (bbox2.min.x).toFixed(3) + " Y" + (bbox2.min.y).toFixed(3) + " F" + jogRate.y + "\n";
-    sendGcode(moves);
-  });
+  $('#chkSize').on('click', checkSize);
 }

@@ -42,7 +42,14 @@ function setChangelog(changelogText) {
         closeUl = true;
       }
       firstLine = false;
-      template += '<li>' + line.substr(1) + '</li>\n';
+      line = line.substr(1);
+      let colon = line.indexOf(':');
+      if (colon >= 0 && colon < 20) {
+        line = "<b>" + escapeHTML(line.slice(0, colon + 1)) + "</b>" + escapeHTML(line.slice(colon + 1));
+      } else {
+        line = escapeHTML(line);
+      }
+      template += '<li>' + line + '</li>\n';
       continue;
     }
 
@@ -95,7 +102,7 @@ function downloadAndInstall() {
 }
 
 function onUpdateAvailable(info) {
-  if (localStorage.getItem('skipVersion') == info.version) {
+  if (getSettingString('skipVersion', "") == info.version) {
     const icon = '';
     const source = "autoupdate";
     const string = "Ignoring update to version " + info.version + " because of a request to skip it.";
@@ -152,7 +159,7 @@ function onUpdateAvailable(info) {
         caption: "Skip this version",
         cls: "js-dialog-close",
         onclick: function() {
-          localStorage.setItem('skipVersion', info.version);
+          setSettingString('skipVersion', info.version);
         }
       },
       {

@@ -13,11 +13,10 @@ const grblcalctemplateXYZ = `<div>
             </td>
           </tr>
           <tr id="leadscrewrow">
-            <td>Screw Pitch<span class="far fa-question-circle ml-1" title="You can easily measure the pitch by counting 10 threads and measuring them together with a caliper.
-Divide the value by 10. Round to the nearest mm, as the pitches are standard.
-
-Note: some larger ballscrews have multiple helixes running in parallel.
-You will have to further divide by that count"></span></td>
+            <td>Screw Pitch<span class="far fa-question-circle ml-1" data-tippy-content="You can easily measure the pitch by counting 10 threads and measuring them together with a caliper.<br>
+              Divide the value by 10. Round to the nearest mm, as the pitches are standard.<br><br>
+              <b>Note:</b> Some larger ballscrews have multiple helixes running in parallel.<br>
+              You will have to further divide by that count"></span></td>
             <td>
               <select class="compact-options" data-role="select" data-filter="false" id="leadscrewselect" data-on-change="updateCalcXYZcontrols();">
                 <option value="1">1 mm pitch (e.g. size 1001, 1201)</option>
@@ -50,7 +49,7 @@ You will have to further divide by that count"></span></td>
             </td>
           </tr>
           <tr>
-            <td><i>Calculated Travel</i><span class="far fa-question-circle ml-1" title="The distance traveled by one rotation of the motor"></span></td>
+            <td><i>Calculated Travel</i><span class="far fa-question-circle ml-1" data-tippy-content="The distance traveled by one rotation of the motor"></span></td>
             <td><input data-role="input" data-clear-button="false" data-append="mm/rotation" type="text" id="calculatedmm" readonly></td>
           </tr>
           <tr>
@@ -76,17 +75,17 @@ You will have to further divide by that count"></span></td>
             </td>
           </tr>
           <tr id="microsteprow2">
-            <td><i>Calculated Microsteps</i><span class="far fa-question-circle ml-1" title="The number of microsteps required for one rotation of the motor.
-Select Custom motor type to set this manually"></span></td>
+            <td><i>Calculated Microsteps</i><span class="far fa-question-circle ml-1" data-tippy-content="The number of microsteps required for one rotation of the motor.<br>
+              Select Custom motor type to set this manually"></span></td>
             <td><input data-role="input" data-clear-button="false" data-append="steps/rotation" type="text" id="calculatedsteps" readonly></td>
           </tr>
           <tr id="microsteprow3">
-            <td>Custom Microsteps<span class="far fa-question-circle ml-1" title="Enter the number of microsteps required for one rotation of the motor.
-This can be adjusted via switches on the stepper driver or the motor itself"></span></td>
+            <td>Custom Microsteps<span class="far fa-question-circle ml-1" data-tippy-content="Enter the number of microsteps required for one rotation of the motor.<br>
+              This can be adjusted via switches on the stepper driver or the motor itself"></span></td>
             <td><input data-role="input" data-clear-button="false" data-append="steps/rotation" type="text" id="customsteps" onchange="updateCalcXYZcontrols()"></td>
           </tr>
           <tr>
-            <td><b>Calculated Value</b><span class="far fa-question-circle ml-1" title="Microsteps divided by the travel distance"></span></td>
+            <td><b>Calculated Value</b><span class="far fa-question-circle ml-1" data-tippy-content="Microsteps divided by the travel distance"></span></td>
             <td><input data-role="input" data-clear-button="false" data-append="steps/mm" type="text" id="calculatedstepspermm" readonly></td>
           </tr>
         </tbody>
@@ -95,16 +94,23 @@ This can be adjusted via switches on the stepper driver or the motor itself"></s
 </div>`
 
 function readCalcXYZdefaults(settingsName) {
-  const settings = JSON.parse(localStorage.getItem(settingsName));
-  if (settings) {
-    $('#actuatorselect').val(settings.actuatorselect);
-    $('#motorselect').val(settings.motorselect);
-    $('#microstepselect').val(settings.microstepselect);
-    $('#beltselect').val(settings.beltselect);
-    $('#pulleyselect').val(settings.pulleyselect);
-    $('#leadscrewselect').val(settings.leadscrewselect);
-    $('#customsteps').val(settings.customsteps);
-  }
+  const settings = getSettingObject(settingsName, {
+    actuatorselect: "screw",
+    beltselect: 2,
+    pulleyselect: 20,
+    leadscrewselect: 8,
+    motorselect: 200,
+    microstepselect: 8,
+    customsteps: "",
+  });
+
+  $('#actuatorselect').val(settings.actuatorselect);
+  $('#beltselect').val(settings.beltselect);
+  $('#pulleyselect').val(settings.pulleyselect);
+  $('#leadscrewselect').val(settings.leadscrewselect);
+  $('#motorselect').val(settings.motorselect);
+  $('#microstepselect').val(settings.microstepselect);
+  $('#customsteps').val(settings.customsteps);
 }
 
 function writeCalcXYZdefaults(settingsName) {
@@ -116,7 +122,7 @@ function writeCalcXYZdefaults(settingsName) {
   settings.motorselect = parseInt($('#motorselect').data('select').val());
   settings.microstepselect = parseInt($('#microstepselect').data('select').val());
   settings.customsteps = $('#customsteps').val();
-  localStorage.setItem(settingsName, JSON.stringify(settings));
+  setSettingObject(settingsName, settings);
 }
 
 function xstepspermm() {

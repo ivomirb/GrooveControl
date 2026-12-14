@@ -918,7 +918,7 @@ function ParseGCode()
 		{
 			if (units == undefined)
 			{
-				ShowHeightmapError("The heightmapper can't determine the units for line " + (lineIdx+1) + ". No G20 or G21 were found in the preceeding lines.");
+				ShowHeightmapError("The heightmapper can't determine the units for line " + (lineIdx+1) + ". No G20 or G21 were found in the preceding lines.");
 				return;
 			}
 			if (unitChangeLine != undefined)
@@ -928,12 +928,12 @@ function ParseGCode()
 			}
 			if (absolute == undefined || (absolute == 91 && ((Xindex >= 0 && lastX == undefined) || (Yindex >= 0 && lastY == undefined) || (Zindex >= 0 && lastZ == undefined))))
 			{
-				ShowHeightmapError("The heightmapper can't determine the absolute coordinates for line " + (lineIdx+1) + ". No absolute move was found in the preceeding lines.");
+				ShowHeightmapError("The heightmapper can't determine the absolute coordinates for line " + (lineIdx+1) + ". No absolute move was found in the preceding lines.");
 				return;
 			}
 			if ((moveType == 2 || moveType == 3) && arcPlane == undefined)
 			{
-				ShowHeightmapError("The heightmapper can't determine the arc orientation for line " + (lineIdx+1) + ". No G17, G18 or G19 were found in the preceeding lines.");
+				ShowHeightmapError("The heightmapper can't determine the arc orientation for line " + (lineIdx+1) + ". No G17, G18 or G19 were found in the preceding lines.");
 				return;
 			}
 

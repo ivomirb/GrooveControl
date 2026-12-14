@@ -1,3 +1,15 @@
+v1.1.0
+* New feature: Support for a gamepad. You can jog with the analog sticks and assign actions to buttons
+* New feature: On a wide monitor you can pin up to two panels to the right side. This lets you view 3 things at once (e.g. the 3d view, the G-code and the console)
+* Improvement: More accurate job duration estimate
+* Improvement: Added checks if the job is going to exceed the machine limits
+* Improvement: Updated alarm and error messages for FluidNC
+* Improvement: Option to save a list of all shortcuts to a printable PDF for reference
+* Safety fix: Stop the CNC machine when the app is closed or when the port is disconnected
+* Security fix: Prevent external websites from accessing the app
+* Security fix: OpenBuilds CAM integration is removed, as the website doesn't exist anymore and is a security risk
+* Note: The autostart and tray icon are disabled by default as they were mostly needed for OpenBuilds CAM. They can be turned on from the settings
+
 v1.0.3
 * Add optional second pass to the probing sequence to improve accuracy
 * Goto and Check Size actions use $J jog commands so the speed can be controlled and they can be safely stopped

@@ -39,17 +39,22 @@ config.maxRecentFiles = 10;
 // Individual settings are stored and restores wholesale.
 // If you add a new sub-field to the initial settings, it will be destroyed on load
 const persistentConfig = {
-  trayIcon: true,
+  trayIcon: false,
   trayIconStyle: "light",
-  autoStart: true,
+  autoStart: false,
   defaultPaths: {},
   recentFiles: [],
   persistDisplayMode: false,
   grblWaitResponse: 1, // timeout for a response from Ctrl+X
   grblWaitReboot: 2, // timeout for bootloader to reboot after DTR toggle. this may have to be a large number for FluidNC, which takes a long time to start up
+  grblInchScaleA: true, // if $13=1 on Grbl, scale the A axis the same as XYZ
   spindleDelay: 0,
   enableUpdates: true,
   forceDevMode: false,
+  // xyDeadzone1 and 2 increase the initial deadzone to start moving with the analog stick.
+  // It makes it easier to jog along a single axis. Set xyDeadzone2 to a larger number (like 20%) to lock the initial axis even further.
+  xyDeadzone1: 10, // minimum initial X or Y value to begin moving
+  xyDeadzone2: 10, // once in motion on X or Y, the other axis is ignored until it exceeds this value
 };
 
 const configFilePath = path.join(electronApp.getPath('userData'), "config.json");
@@ -181,9 +186,9 @@ const status = {
   },
   misc: { // information to pass to the frontend
     jobStatus: 0, // 0 - no job, 1 - running, 2 - jog job running (can't be paused)
-    trayIcon: true,
+    trayIcon: false,
     trayIconStyle: "light",
-    autoStart: true,
+    autoStart: false,
     enableUpdates: true,
     lastFilePath: "",
     spindleDelay: 0,
@@ -227,17 +232,30 @@ function savePersistentConfig() {
 }
 
 function loadPersistentConfig() {
+  let saveConfig = false;
   try {
     const text = fs.readFileSync(configFilePath, 'utf8');
     const stored = JSON.parse(text);
+    for (let prop in persistentConfig) {
+      if (!Object.hasOwn(stored, prop)) {
+        saveConfig = true;
+        break;
+      }
+    }
     for (let prop in stored) {
       if (prop in persistentConfig && typeof(stored[prop]) == typeof(persistentConfig[prop])) {
         persistentConfig[prop] = stored[prop];
       }
     }
   } catch (err) {
+    console.log("CONFIG FILE ERROR", err.message, err.code);
     debug_log(err);
+    saveConfig = (err.code == "ENOENT");
   }
+
+  status.misc.trayIcon = persistentConfig.trayIcon;
+  status.misc.trayIconStyle = persistentConfig.trayIconStyle;
+  status.misc.autoStart = persistentConfig.autoStart;
 
   persistentConfig.grblWaitResponse = Math.max(persistentConfig.grblWaitResponse, 0.1);
   persistentConfig.grblWaitReboot = Math.max(persistentConfig.grblWaitReboot, 0.1);
@@ -246,10 +264,16 @@ function loadPersistentConfig() {
     persistentConfig.spindleDelay = 0;
   }
   status.misc.spindleDelay = persistentConfig.spindleDelay;
+
+  persistentConfig.xyDeadzone2 = Math.max(persistentConfig.xyDeadzone2, persistentConfig.xyDeadzone1);
+
+  return saveConfig;
 }
 
 function initCore() {
-  loadPersistentConfig();
+  if (loadPersistentConfig()) {
+    savePersistentConfig();
+  }
 }
 
 export {

@@ -95,9 +95,9 @@ function onDocKeyUp(event) {
     const shortcut = keyboardShortcuts[keyboardUpAction.name];
     const keyLower = event.key.toLowerCase();
     if (shortcut == keyNameFromDownEvent(event) || // relese the main key while all modifiers are active
-        (keyLower == 'alt' && shortcut.indexOf('alt+') >= 0) || // or release any of the modifiers
-        (keyLower == 'control' && shortcut.indexOf('ctrl+') >= 0) ||
-        (keyLower == 'shift' && shortcut.indexOf('shift+') >= 0)) {
+        (keyLower == 'alt' && shortcut.includes('alt+')) || // or release any of the modifiers
+        (keyLower == 'control' && shortcut.includes('ctrl+')) ||
+        (keyLower == 'shift' && shortcut.includes('shift+'))) {
       event.preventDefault();
       keyboardUpAction.keyup();
       keyboardUpAction = undefined;
@@ -244,7 +244,7 @@ function keyInUse(newVal, forMacro) {
   } else {
     // Check currently edited in keys, not saved yet
     for (const action of inputActions) {
-      if (action != focusedKbdAction) {
+      if (!action.gamepad && action != focusedKbdAction) {
         const input = $('#' + action.name + 'newKey');
         if (input.val().toLowerCase() == newVal) {
           inUse = true;
@@ -265,6 +265,7 @@ function initKeyboardEditor() {
   focusedKbdAction = undefined;
 
   for (const action of inputActions) {
+    if (action.gamepad) continue;
     $('#keyboardAssignmentForm').append(`
       <div class="row mt-1 ml-1 mr-1">
         <label class="cell-sm-6" style="margin-top:4px">` + action.label + `</label>
@@ -283,12 +284,12 @@ function initKeyboardEditor() {
 function applyKeyboardSettings() {
   keyboardShortcuts = {};
   for (const action of inputActions) {
-    keyboardShortcuts[action.name] = $('#' + action.name + 'newKey').val().toLowerCase();
+    keyboardShortcuts[action.name] = action.gamepad ? "" : $('#' + action.name + 'newKey').val().toLowerCase();
   }
 
   localStorage.setItem('keyboardShortcuts', JSON.stringify(keyboardShortcuts));
   disableKeyboardShortcuts = !$('#enableKeyboardShortcuts').prop('checked');
-  localStorage.setItem('disableKeyboardShortcuts', disableKeyboardShortcuts);
+  setSettingBool('disableKeyboardShortcuts', disableKeyboardShortcuts);
 }
 
 function showKbdWarning() {
@@ -321,15 +322,18 @@ function initKeyboardActions() {
   }
 
   if (localStorage.getItem('keyboardShortcuts')) {
-    let settings = JSON.parse(localStorage.getItem('keyboardShortcuts'));
-    for (const action of inputActions) {
-      if (settings[action.name] != undefined) {
-        keyboardShortcuts[action.name] = settings[action.name];
+    try {
+      let settings = JSON.parse(localStorage.getItem('keyboardShortcuts'));
+      for (const action of inputActions) {
+        if (settings[action.name] != undefined) {
+          keyboardShortcuts[action.name] = settings[action.name];
+        }
       }
-    }
+    // eslint-disable-next-line no-empty
+    } catch {}
   }
 
-  disableKeyboardShortcuts = localStorage.getItem('disableKeyboardShortcuts') == null || (JSON.parse(localStorage.getItem('disableKeyboardShortcuts')) == true);
+  disableKeyboardShortcuts = getSettingBool('disableKeyboardShortcuts', true);
 
   // Remove Keyboard Bindings from Override Sliders
   $('#jrocell').find('.marker').unbind(Metro.events.keydown);
