@@ -2,6 +2,10 @@
 
 var isJogWidget = true;
 
+const JOG_XY_RADIUS = 90; // should match the r="90" property
+const JOG_XY_OFFSET = 100; // should match the cx="100" cy="100" properties
+var jogXyEnabled = false;
+
 var widgetState = {
   hasJob: false,
   jobStarting: false,
@@ -81,6 +85,74 @@ function widgetDocReady() {
   initHoldButton($('#resumeBtn'), widgetResumeJob);
   initHoldButton($('#toolStopBtn'), widgetPauseSpindle);
   initHoldButton($('#homeBtn'), smartHome);
+
+  $('#jogXyArea').on('touchstart mousedown', onJogXyStart);
+}
+
+function getEventCoords(event) {
+  let x, y;
+  if (event.changedTouches && event.changedTouches.length > 0) {
+    x = event.touches[0].pageX;
+    y = event.touches[0].pageY;
+  } else {
+    x = event.pageX;
+    y = event.pageY;
+  }
+  const offset = $('#jogXyArea').offset();
+  x -= offset.left + JOG_XY_OFFSET;
+  y -= offset.top + JOG_XY_OFFSET;
+  if (laststatus.comms.connectionStatus >= 2) {
+    if (laststatus.misc.rotaryAxis == 'x') x = 0;
+    if (laststatus.misc.rotaryAxis == 'y') y = 0;
+  }
+
+  let dist = Math.sqrt(x*x + y*y);
+  if (dist > 90) {
+    x *= JOG_XY_RADIUS / dist;
+    y *= JOG_XY_RADIUS / dist;
+  }
+
+  $('#jogXyPos').attr('cx', x + JOG_XY_OFFSET).attr('cy', y + JOG_XY_OFFSET);
+
+  return {x: x / JOG_XY_RADIUS, y: -y / JOG_XY_RADIUS};
+}
+
+function onJogXyStart(event) {
+  if (laststatus.comms.connectionStatus != 2) return;
+  event.preventDefault();
+
+  $(document).on('touchmove mousemove', onJogXyMove);
+  $(document).on('touchend mouseup', onJogXyEnd);
+
+  const {x, y} = getEventCoords(event);
+  const limits = computeMachineLimits(1);
+  const jogSettings = {
+    minX: limits.minX, minY: limits.minY, minZ: 0,
+    maxX: limits.maxX, maxY: limits.maxY, maxZ: 0,
+    enableLimits: true,
+    speedXY: Math.min(parseFloat(grblParams.$110), parseFloat(grblParams.$111)),
+    speedZ: 0,
+    scale: 1,
+  };
+
+  socket.emit('analogJog', {dx: x, dy: y, dz: 0, settings: jogSettings});
+}
+
+function onJogXyMove(event) {
+  if (event.originalEvent.type === "mousemove" && event.originalEvent.buttons === 0) {
+    onJogXyEnd();
+    return;
+  }
+  const {x, y} = getEventCoords(event);
+  socket.emit('analogJog', {dx: x, dy: y, dz: 0});
+}
+
+function onJogXyEnd() {
+  $(document).off('touchmove mousemove', onJogXyMove);
+  $(document).off('touchend mouseup', onJogXyEnd);
+
+  socket.emit('analogJog', {stop: true});
+  $('#jogXyPos').attr('cx', JOG_XY_OFFSET).attr('cy', JOG_XY_OFFSET);
 }
 
 function widgetSocketReady() {
@@ -194,11 +266,13 @@ function setJogWidget(val, status) {
     $('#resumeBtn').hide();
     $('#pauseBtn').hide();
     $('#stopBtn').show().attr('disabled', true);
-    $('#toolStopBtn').show().attr('disabled', true);
-    $('#grblProbeMenu').show().attr('disabled', true);
-    $('#homeBtn').show().attr('disabled', true);
+    $('#toolStopBtn').attr('disabled', true);
+    $('#jogXyBtn').attr('disabled', false);
+    $('#grblProbeMenu').attr('disabled', true);
+    $('#homeBtn').attr('disabled', true);
     $('#runview').hide();
-    $('#jogview').show();
+    $('#jogview').toggle(!jogXyEnabled);
+    $('#jogXyView').toggle(jogXyEnabled);
   }
   else if (val >= 1 && val <= 5) { // Normal operation
     $('#connectStatus').html("Port: Connected");
@@ -220,11 +294,14 @@ function setJogWidget(val, status) {
     $('#resumeBtn').toggle(val == 4).attr('disabled', doorOpen);
     $('#pauseBtn').toggle(val == 3).attr('disabled', status.misc.jobStatus == 2);
     $('#stopBtn').show().attr('disabled', !activeJob);
-    $('#toolStopBtn').show().attr('disabled', val != 4 || status.machine.overrides.realSpindle == 0);
-    $('#grblProbeMenu').show().attr('disabled', val != 2 || status.comms.runStatus != "Idle");
-    $('#homeBtn').show().attr('disabled', activeJob || grblParams.$22 == 0 || status.comms.runStatus != "Idle");
+    $('#toolStopBtn').attr('disabled', val != 4 || status.machine.overrides.realSpindle == 0);
+    $('#grblProbeMenu').attr('disabled', val != 2 || status.comms.runStatus != "Idle");
+    $('#homeBtn').attr('disabled', activeJob || grblParams.$22 == 0 || status.comms.runStatus != "Idle");
+    $('#jogXyBtn').attr('disabled', activeJob);
+    addRemoveClass('#jogXyBtn', 'fg-blue', jogXyEnabled);
     $('#runview').toggle(activeJob);
-    $('#jogview').toggle(!activeJob);
+    $('#jogview').toggle(!jogXyEnabled && !activeJob);
+    $('#jogXyView').toggle(jogXyEnabled && !activeJob);
   }
 }
 

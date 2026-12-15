@@ -167,8 +167,8 @@
                     </span>
                     <span class="caption">Tool<br>On</span>
                   </button>
-                  <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li class="spindleMode" onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0)+'\nG1F1000')"><a class="grblmode" href="#">Spindle On (M3 S<span class="ToolOnS100">1000</span>)</a></li>
+                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
+                    <li class="spindleMode" onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0)+'\nG1F1000')"><a href="#">Spindle On (M3 S<span class="ToolOnS100">1000</span>)</a></li>
                     <li class="spindleMode">
                       <a href="#" class="dropdown-toggle">VFD Spindle On (M3 Sxxx)</a>
                       <ul class="ribbon-dropdown" data-role="dropdown">
@@ -181,7 +181,7 @@
                       </ul>
                     </li>
 
-                    <li class="laserMode" onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0)+'\nG1F1000')"><a class="grblmode" href="#">Laser On (M3 S<span class="ToolOnS100">1000</span>)</a></li>
+                    <li class="laserMode" onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0)+'\nG1F1000')"><a href="#">Laser On (M3 S<span class="ToolOnS100">1000</span>)</a></li>
                     <li class="laserMode">
                       <a href="#" class="dropdown-toggle">Laser On (M3 Sxxx)</a>
                       <ul class="ribbon-dropdown" data-role="dropdown">
@@ -196,8 +196,8 @@
                     </li>
 
                     <li class="divider fg-gray"></li>
-                    <li id="menuMisting" style="display: none;" onclick="sendGcode('M7')"><a class="grblmode" href="#">Misting On (M7)</a></li>
-                    <li onclick="sendGcode('M8')"><a class="grblmode" href="#">Coolant On (M8)</a></li>
+                    <li id="menuMisting" style="display: none;" onclick="sendGcode('M7')"><a href="#">Misting On (M7)</a></li>
+                    <li onclick="sendGcode('M8')"><a href="#">Coolant On (M8)</a></li>
                   </ul>
                 </div>
 
@@ -212,11 +212,11 @@
                     </span>
                     <span class="caption">Tool<br>Off</span>
                   </button>
-                  <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li class="spindleMode" onclick="sendGcode('M5')"><a class="grblmode" href="#">Spindle Off (M5)</a></li>
-                    <li class="laserMode" onclick="sendGcode('M5')"><a class="grblmode" href="#">Laser Off (M5)</a></li>
+                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
+                    <li class="spindleMode" onclick="sendGcode('M5')"><a href="#">Spindle Off (M5)</a></li>
+                    <li class="laserMode" onclick="sendGcode('M5')"><a href="#">Laser Off (M5)</a></li>
                     <li class="divider fg-gray"></li>
-                    <li onclick="sendGcode('M9')"><a class="grblmode" href="#">Coolant Off (M9)</a></li>
+                    <li onclick="sendGcode('M9')"><a href="#">Coolant Off (M9)</a></li>
 
                   </ul>
                 </div>
@@ -241,7 +241,7 @@
                         <i class="fas fa-podcast fa-rotate-180"></i>
                       </span>
                     </span>
-                    <span class="caption grblmode">Probe<br>&nbsp;</span>
+                    <span class="caption">Probe<br>&nbsp;</span>
                   </button>
                 </div>
 
@@ -259,14 +259,14 @@
                     <span class="icon">
                       <i class="fas fa-home"></i>
                     </span>
-                    <span class="caption grblmode">Home<br>All</span>
+                    <span class="caption">Home<br>All</span>
                   </button>
                 </div>
 
                 <div style="display:none">
                   <button id="homeSingleMenu" class="ribbon-button dropdown-toggle" style="padding-left:10px; height:78px; margin-left:-4px;" data-tippy-content="Home single axis">
                   </button>
-                  <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
+                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
                     <li id="homeAxisX" onclick="sendGcode('$HX');"><a href="#"><span class="fg-red" style="font-weight:900;padding-right:5px;">X</span> Home X axis</a></li>
                     <li id="homeAxisY" onclick="sendGcode('$HY');"><a href="#"><span class="fg-green" style="font-weight: 900; padding-right: 5px; ">Y</span> Home Y axis</a></li>
                     <li id="homeAxisZ" onclick="sendGcode('$HZ');"><a href="#"><span class="fg-blue" style="font-weight: 900; padding-right: 5px; ">Z</span> Home Z axis</a></li>
@@ -288,7 +288,7 @@
                     </span>
                     <span class="caption">Wizards<br>& Tools</span>
                   </button>
-                  <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
+                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
                     <li class="xyDisable" onclick="populateSurfaceToolForm();"><a href="#"><i class="fas fa-exchange-alt"></i> Surfacing / Flattening Wizard</a></li>
                     <li onclick="toggleHeightmapTools()" id="toggleHeightmapTools"><a href="#"><i class="mif-chart-bars"></i> Heightmap Tools</a></li>
                     <li onclick="recoverCrashedJob();"><a href="#"><i class="fas fa-fw fa-route"></i> Recover stopped/crashed job </a></li>
@@ -526,7 +526,7 @@
                     </span>
                     <span class="caption">CNC<br>Resources</span>
                   </button>
-                  <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
+                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
                     <li onclick="socket.emit('openExternalLink', 'obarchive')"><a href="#"><img width="16" src="img/webicons/openbuilds.svg" style="vertical-align:text-top;" /> OpenBuilds Archive</a></li>
                     <li onclick="socket.emit('openExternalLink', 'ivocnc')"><a href="#"><img width="16" src="img/webicons/ivo-logo.svg" class="light_theme_only" style="vertical-align:text-top;" /><img width="16" src="img/webicons/ivo-logo_w.svg" class="dark_theme_only" style="vertical-align:text-top;" /> Ivo's CNC Corner</a></li>
                     <li onclick="socket.emit('openExternalLink', 'grblref')"><a href="#"><span class="fas fa-atlas" style="width:16px; height:16px; vertical-align:text-top;" ></span> SainSmart Grbl Quick Reference</a></li>

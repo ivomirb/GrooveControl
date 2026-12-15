@@ -52,8 +52,8 @@
           <button class="button mr-1" onclick="socket.emit('stop', 'abort')">
             <span class="icon">
               <span class="fa-layers fa-fw">
-                <i class="fas fa-circle fg-red" data-fa-transform="grow-8"></i>
-                <i class="fa-inverse far fa-hand-paper" data-fa-transform="grow-1 left-0.5"></i>
+                <i class="fas fa-circle fg-red" data-fa-transform="grow-16"></i>
+                <i class="fa-inverse far fa-hand-paper" data-fa-transform="grow-6 left-0.5"></i>
               </span>
             </span>
           </button>
@@ -277,7 +277,7 @@
               </div>
               <button class="button light mb-1" onclick="feedOverride(100);" style="font-weight:900; font-family:Arial; font-size:12px; color:#444; width: 65px; height:30px; line-height: 28px;">reset</button>
             </div>
-          <hr class="border-bottom bd-lightGray ml-4 mr-4" />
+            <hr class="border-bottom bd-lightGray ml-4 mr-4" />
             <span class="tally text-small bg-openbuilds fg-white" id="realSpeed" style="width:fit-content; height:20px; padding-bottom:3px; margin:0 auto; display:flex;"></span>
             <div style="width:300px; height:60px; margin:0 auto; display:flex;">
               <div style="margin-left:8px; margin-right:16px;">
@@ -286,6 +286,18 @@
               </div>
               <button class="button light mb-1" onclick="spindleOverride(100);" style="font-weight:900; font-family:Arial; font-size:12px; color:#444; width: 65px; height:30px; line-height: 28px;">reset</button>
             </div>
+              <center>
+                <button id="toolStopBtn" class="ribbon-button" style="display:flex;min-height:48px;">
+                  <span class="icon">
+                    <span class="fa-layers fa-fw">
+                      <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
+                      <i class="fas fa-screwdriver" data-fa-transform="rotate-135 down-3"></i>
+                      <i class="fas fa-times fg-red" data-fa-transform="down-3"></i>
+                    </span>
+                  </span>
+                  <span class="caption">Tool<br>Off</span>
+                </button>
+              </center>
           </div>
 
           <div id="jogview">
@@ -446,6 +458,29 @@
               </table>
             </center>
           </div>
+
+          <div id="jogXyView" style="display:none;">
+          <div class="jogbtn" style="display:flex; flex-direction:column; align-items:center;">
+            <span class="text fg-green yjogbtn" style="font-weight:600">Y+</span>
+            <div style="display:flex; flex-direction:row; align-items:center;">
+              <span class="text fg-red xjogbtn" style="font-weight:600">X-</span>
+                <svg id="jogXyArea" width="200" height="200">
+                  <defs>
+                    <radialGradient id="gradient" cx="50%" cy="50%" r="45%">
+                      <stop offset="0%" stop-color="white" />
+                      <stop offset="30%" stop-color="white" />
+                      <stop offset="100%" stop-color="#ccc" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx="100" cy="100" r="90" fill="url(#gradient)" stroke="black" stroke-width="1" />
+                  <circle id="jogXyPos" cx="100" cy="100" r="10" fill="grey" />
+                </svg>
+                <span class="fg-red xjogbtn" style="font-weight:600">X+</span>
+              </div>
+              <span class="text fg-green yjogbtn" style="font-weight:600">Y-</span>
+            </div>
+          </div>
+
         </div>
 
         <hr class="border-bottom bd-lightGray ml-4 mr-4" />
@@ -482,29 +517,28 @@
                     </span>
                     <span class="caption">Stop</span>
                   </button>
-                  <button id="toolStopBtn" class="ribbon-button" style="width:60px;">
+
+                  <button id="jogXyBtn" class="ribbon-button fg-blue" style="width:60px;" onclick="jogXyEnabled=!jogXyEnabled;">
                     <span class="icon">
-                      <span class="fa-layers fa-fw">
-                        <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
-                        <i class="fas fa-screwdriver" data-fa-transform="rotate-135 down-3"></i>
-                        <i class="fas fa-times fg-red" data-fa-transform="down-3"></i>
-                      </span>
+                      <i class="fas fa-arrows-alt"></i>
                     </span>
-                    <span class="caption">Tool Off</span>
+                    <span class="caption">Joystick</span>
                   </button>
+
                   <button id="grblProbeMenu" class="ribbon-button" onclick="probeDlgOpen();" style="width:60px;">
                     <span class="icon">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-podcast fa-rotate-180"></i>
                       </span>
                     </span>
-                    <span class="caption grblmode">Probe</span>
+                    <span class="caption">Probe</span>
                   </button>
+
                   <button id="homeBtn" class="ribbon-button" style="width:60px;">
                     <span class="icon">
                       <i class="fas fa-home"></i>
                     </span>
-                    <span class="caption grblmode">Home</span>
+                    <span class="caption">Home</span>
                   </button>
                 </div>
               </div>
