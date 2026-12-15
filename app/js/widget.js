@@ -52,6 +52,7 @@ function updateWidgetState(data) {
   commonWidgetState.disableZDist100 = disableZDist100;
   commonWidgetState.disableZCont = disableZCont;
   commonWidgetState.jogDownModifier = jogDownModifier;
+  commonWidgetState.forceSoftLimits = forceSoftLimits;
 
   // apply overrides
   if (data) {

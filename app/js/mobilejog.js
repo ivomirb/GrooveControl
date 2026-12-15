@@ -129,7 +129,7 @@ function onJogXyStart(event) {
   const jogSettings = {
     minX: limits.minX, minY: limits.minY, minZ: 0,
     maxX: limits.maxX, maxY: limits.maxY, maxZ: 0,
-    enableLimits: true,
+    enableLimits: parseInt(grblParams.$20) == 1 || forceSoftLimits,
     speedXY: Math.min(parseFloat(grblParams.$110), parseFloat(grblParams.$111)),
     speedZ: 0,
     scale: 1,
