@@ -70,7 +70,7 @@ function findLocalIpAddress() {
       const adapters = interfaces[adapter];
       for (let i = 0; i < adapters.length; i++) {
         const adapter = adapters[i];
-        if (adapter.family == "IPv4" && !adapter.internal) {
+        if (adapter.family == "IPv4" && adapter.mac != "00:00:00:00:00:00" && !adapter.internal) {
           return adapter.address;
         }
       }
