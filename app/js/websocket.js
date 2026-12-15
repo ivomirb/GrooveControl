@@ -388,46 +388,40 @@ function onJobComplete(data) {
     const printLogCls = "fg-darkGreen";
     printLogModern(icon, source, string, printLogCls);
   }
-
-  // Cleanup
-  lastJobStartTime = false;
 }
 
-function onQueueCount(data) {
-  const left = data[0];
-  const total = data[1];
-  const line = data[2];
+function onJobStatus(data) {
+  const linesLeft = data.total - data.done;
+  let donepercent = data.total > 0 ? (data.done * 100) / data.total : 0;
 
-  if (line != undefined) {
-    const done = total - left;
-    let donepercent = total > 0 ? (done * 100) / total : 0;
-
+  if (data.isJob) {
     if (laststatus.comms.connectionStatus == 3) {
-      syncEditorLine(line + 1);
-      setSettingNumber('gcodeLineNumber', line + 1); //recovery line number
+      syncEditorLine(data.line + 1);
+      setSettingNumber('gcodeLineNumber', data.line + 1); //recovery line number
     }
 
     if (gcodeObject) {
       const totalTime = gcodeObject.userData.totalTime;
       if (!isNaN(totalTime)) {
-        const time = getGcodeLineTime(line);
+        const time = getGcodeLineTime(data.line);
         if (time != undefined) {
           donepercent = (time * 100) / totalTime;
           setGcodeSliceMinute(time);
         }
-        const timeRemaining = msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(totalTime);
+        const timeRemaining = msToTime(data.currentTime - data.startTime) + " / " + minToTime(totalTime);
         $('#timeRemaining').html(timeRemaining);
         updateWidgetState({timeRemaining: timeRemaining});
       }
     }
-    if (left > 0 && donepercent > 99) {
+    if (linesLeft > 0 && donepercent > 99) {
       donepercent = 99;
     }
-    $('#progressbar').data('progress').val(donepercent);
-    updateWidgetState({progress: donepercent});
   }
 
-  $('#gcodesent').html("Job Queue: " + left);
+  $('#progressbar').data('progress').val(donepercent);
+  updateWidgetState({progress: donepercent});
+
+  $('#gcodesent').html("Job Queue: " + linesLeft + " (" + Math.round(donepercent) + "%)");
 }
 
 function toastErrorAlarm(data) {
@@ -872,7 +866,7 @@ function initSocket() {
 
     socket.on('recentFiles', onRecentFiles);
 
-    socket.on('queueCount', onQueueCount);
+    socket.on('jobStatus', onJobStatus);
 
     socket.on('jobComplete', onJobComplete);
 

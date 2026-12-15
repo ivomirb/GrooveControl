@@ -8,7 +8,6 @@ var loadedFileName = ""; // name for the contents of the editor, usually the las
 var editor;
 var useEditor = true; // if false, currentGcode is used instead of the contents of the editor
 var isJogWidget = false;
-var lastJobStartTime = false;
 var syncEditorLineFlag = true;
 var jobStarting = false;
 
@@ -497,8 +496,6 @@ function runJobFileInternal(gcode) {
   } else {
     printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from memory) sent to backend </span>`);
   }
-
-  lastJobStartTime = new Date().getTime();
 
   setTimeout(() => {
     jobStarting = false;

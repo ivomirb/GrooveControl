@@ -58,11 +58,8 @@ var queueCounterLoop;
 const sentBuffer = [];
 
 // Job info
-var jobStartTime = false;
-var jobIsJob = false;
 var jobStatusInternal = 0; // 0 - no job, 1 - running, 2 - jog job running, 3 - wait for idle, 4 - jog job waiting for idle
-var queueLengthInternal;
-var queueLastLine;
+var jobStatusData = undefined;
 var jobCompletedMsg = ""; // message sent when job is done
 var pendingJobCallbacks = [];
 var currentGcode = ""; // the gcode for the current job
@@ -97,7 +94,7 @@ function parseStatusReport(data) {
   const state = data.substring(1, data.search(/,|\||>/));
   status.comms.runStatus = state;
   if (state == "Idle") {
-    if (jobStatusInternal >= 3 && (new Date().getTime()) > jobStartTime + 100) {
+    if (jobStatusInternal >= 3 && (new Date().getTime()) > jobStatusData.startTime + 100) {
       finalizeJob(true); // Idle after at least 100ms after the "ok" for the last line, declare the job as done
     }
     if (status.comms.connectionStatus == 5) {
@@ -585,13 +582,16 @@ function handleOK(data, command) {
 
   serverEmit('ok', command);
   sentBuffer.shift();
+  status.comms.queue = gcodeQueue.length - queuePointer + sentBuffer.length;
   if (command == "$CD") {
     serverEmitApp('fluidncConfig', fluidncConfig);
   }
   status.comms.blocked = false;
-  const idx = queuePointer - sentBuffer.length;
-  const isJob = jobStatusInternal > 0 && jobIsJob;
-  serverEmitApp('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, isJob ? gcodeQueueLines[idx] : undefined]);
+  if (jobStatusInternal > 0) {
+    jobStatusData.done = queuePointer - sentBuffer.length;
+    jobStatusData.line = gcodeQueueLines[jobStatusData.done];
+    emitJobStatus();
+  }
   if (queuePointer < gcodeQueue.length) {
     send1Q();
   }
@@ -601,6 +601,12 @@ function handleOK(data, command) {
       jobStatusInternal += 2; // last command was accepted, just wait for idle
     }
   }
+}
+
+function emitJobStatus() {
+  jobStatusData.currentTime = new Date().getTime();
+  serverEmitApp('jobStatus', jobStatusData);
+  jogWindowProgress(jobStatusData.done / jobStatusData.total);
 }
 
 function handleAlarm(data, command) {
@@ -790,6 +796,7 @@ function onGrblDetected() {
   }, 100)
   // Start interval for status queries
   clearInterval(grblStatusLoop);
+  grblStatusLoop = undefined;
   if (status.machine.firmware.platform != "FluidNC") { // FluidNC uses a different method to get status
     grblStatusLoop = setInterval(function() {
       if (status.comms.connectionStatus > 0) {
@@ -968,11 +975,8 @@ function runJob(object, callback) {
     return;
   }
 
-  jobStartTime = false;
   const data = object.data;
 
-  jobIsJob = object.isJob;
-  jobStartTime = new Date().getTime();
   if (object.isJob) {
     setCurrentGcode(data);
   }
@@ -982,25 +986,25 @@ function runJob(object, callback) {
   }
 
   if (data && addLinesToQueue(data, true)) {
-    // Start interval for qCount messages to socket clients
-    queueCounterLoop = setInterval(function() {
-      const idx = queuePointer - sentBuffer.length;
-      const isJob = jobStatusInternal > 0 && jobIsJob;
-      status.comms.queue = gcodeQueue.length - idx;
-      if (gcodeQueue.length > 0) {
-        serverEmitApp('queueCount', [status.comms.queue, gcodeQueue.length, isJob ? gcodeQueueLines[idx] : undefined]);
-        jogWindowProgress(idx / gcodeQueue.length);
-      } else if (jobStatusInternal > 0) {
-        serverEmitApp('queueCount', [0, queueLengthInternal, isJob ? queueLastLine + 1 : undefined]);
-        jogWindowProgress(1);
-      } else {
-        serverEmitApp('queueCount', [0, 0, undefined]);
-        jogWindowProgress(0);
-      }
-    }, 1000);
+
     jobStatusInternal = 1;
-    queueLengthInternal = gcodeQueue.length;
-    queueLastLine = gcodeQueueLines.at(-1) || 0;
+    gcodeQueueLines.push(gcodeQueueLines.at(-1) + 1);
+    const currentTime = new Date().getTime();
+    const done = queuePointer - sentBuffer.length;
+    jobStatusData = {
+      isJob: object.isJob,
+      done: done,
+      total: gcodeQueue.length,
+      line: gcodeQueueLines[done],
+      startTime: currentTime,
+      currentTime: currentTime,
+    };
+
+    emitJobStatus();
+    if (queueCounterLoop == undefined) {
+      queueCounterLoop = setInterval(emitJobStatus, 1000); // send status every second in case of a multi-second command
+    }
+
     status.misc.jobStatus = 1;
     send1Q(); // send first line
     status.comms.connectionStatus = 3;
@@ -1009,7 +1013,7 @@ function runJob(object, callback) {
       pendingJobCallbacks.push({
         callback: callback,
         report: {
-          startTime: jobStartTime,
+          startTime: currentTime,
         }
       });
     }
@@ -1046,10 +1050,6 @@ function calcBufferSpace() {
 function send1Q() {
   if (analogJogState != 0 || mpgJogState != 0) return; // can't send during jogging
   if (status.comms.connectionStatus > 0) {
-    if (queuePointer == 0) {
-      const isJob = jobStatusInternal > 0 && jobIsJob;
-      serverEmitApp('queueCount', [gcodeQueue.length, gcodeQueue.length, isJob ? gcodeQueueLines[0] : undefined]);
-    }
     while (queuePointer < gcodeQueue.length && !status.comms.blocked && !status.comms.paused) {
       const spaceLeft = calcBufferSpace();
 
@@ -1084,12 +1084,8 @@ function clearGcodeQueue(success) {
       failed: !success,
     }
     serverEmit('queueComplete', data);
-    const idx = queuePointer - sentBuffer.length;
-    if (jobStatusInternal > 0 && jobIsJob) {
-      const line = idx < gcodeQueue.length ? gcodeQueueLines[idx] : queueLastLine + 1;
-      serverEmitApp('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, line]);
-    } else {
-      serverEmitApp('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, undefined]);
+    if (jobStatusInternal > 0) {
+      emitJobStatus();
     }
   }
 
@@ -1100,11 +1096,9 @@ function clearGcodeQueue(success) {
 
   if (!success) {
     finalizeJob(false); // on failure, also finalize the job right now
-    clearInterval(queueCounterLoop);
     jogWindowProgress(0);
   } else if (jobStatusInternal == 0 && status.comms.connectionStatus > 2 && status.comms.connectionStatus < 5) {
     status.comms.connectionStatus = 2; // finished non-job queue
-    clearInterval(queueCounterLoop);
     jogWindowProgress(0);
   }
 }
@@ -1112,6 +1106,7 @@ function clearGcodeQueue(success) {
 // If a job is currently in progress, sends the jobComplete message
 function finalizeJob(success) {
   if (jobStatusInternal > 0) {
+    emitJobStatus();
     for (let job of pendingJobCallbacks) {
       job.report.endTime = new Date().getTime();
       job.report.success = success;
@@ -1120,23 +1115,22 @@ function finalizeJob(success) {
     }
     pendingJobCallbacks.length = 0;
     const data = {
-      completed: true, // always true, kept for backwards compatibility
       failed: !success,
+      isJob: jobStatusData.isJob,
       jobCompletedMsg: jobCompletedMsg,
-      jobStartTime: jobIsJob ? jobStartTime : false,
+      jobStartTime: jobStatusData.startTime,
       jobEndTime: new Date().getTime()
     }
     serverEmitApp('jobComplete', data);
     jobCompletedMsg = "";
-    jobStartTime = false;
     jobStatusInternal = 0;
-    queueLengthInternal = 0;
-    queueLastLine = 0;
+    jobStatusData = undefined;
     status.misc.jobStatus = 0;
     if (status.comms.connectionStatus != 5) {
       status.comms.connectionStatus = 2;
     }
     clearInterval(queueCounterLoop);
+    queueCounterLoop = undefined;
     jogWindowProgress(0);
   }
 }
@@ -1572,6 +1566,7 @@ function clearAlarm(data) {
         debug_log('Clearing Lockout');
         addQRealtime('$X\n');
         sentBuffer.push("$X"); // hack: $X is not an immediate command and will generate "ok" response. add to sentBuffer to avoid desync of the queue
+        status.comms.queue = gcodeQueue.length - queuePointer + sentBuffer.length;
         debug_log('Resuming Queue Lockout');
         serverEmitOutput({
           command: 'clear alarm',
@@ -1581,7 +1576,7 @@ function clearAlarm(data) {
         break;
       case 2:
         debug_log('Emptying Queue');
-        status.comms.queue = 0
+        status.comms.queue = 0;
         queuePointer = 0;
         gcodeQueue.length = 0; // Dump the queue
         gcodeQueueLines.length = 0;
@@ -1589,6 +1584,7 @@ function clearAlarm(data) {
         debug_log('Clearing Lockout');
 
         clearInterval(queueCounterLoop);
+        queueCounterLoop = undefined;
         jogWindowProgress(0);
         addQRealtime(String.fromCharCode(0x18)); // ctrl-x
         setTimeout(function() {
@@ -1681,7 +1677,9 @@ function onPortOpen(_port, data) {
 
 function onPortClose() {
   clearInterval(queueCounterLoop);
+  queueCounterLoop = undefined;
   clearInterval(grblStatusLoop);
+  grblStatusLoop = undefined;
   jogWindowProgress(0);
 
   status.comms.interfaces.activePort = false;
@@ -1702,6 +1700,7 @@ function onPortClose() {
   sentBuffer.length = 0; // dump bufferSizes
   queuePointer = 0;
   jobStatusInternal = 0;
+  jobStatusData = undefined;
   status.machine.position.offset.x = 0;
   status.machine.position.offset.y = 0;
   status.machine.position.offset.z = 0;
