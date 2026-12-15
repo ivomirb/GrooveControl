@@ -76,15 +76,14 @@
     },
     "files": [
       "**/*",
-      "ssl/**/*",
-      "firmware/**/*",
       "CHANGELOG.txt",
-      "!icons_b/*",
-      "!icons_w/*",
-      ""
-    ],
-    "extraFiles": [
-      "ssl"
+      "!.vscode/**/*",
+      "!*.md",
+      "!eslint*.*",
+      "!app/all.js",
+      "!app/eslint.log",
+      "!docs/**/*",
+      "!UsefulMacros/**/*"
     ],
     "asarUnpack": [],
     "mac": {
