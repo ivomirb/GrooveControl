@@ -280,7 +280,7 @@
               <div class="group">
 
                 <div>
-                  <button id="" class="ribbon-button dropdown-toggle">
+                  <button class="ribbon-button dropdown-toggle">
                     <span class="icon">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-hat-wizard"></i>
@@ -288,18 +288,18 @@
                     </span>
                     <span class="caption">Wizards<br>& Tools</span>
                   </button>
-                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
+                  <ul id="wizardsMenu" class="ribbon-dropdown" data-role="dropdown" data-duration="100">
                     <li class="xyDisable" onclick="populateSurfaceToolForm();"><a href="#"><i class="fas fa-exchange-alt"></i> Surfacing / Flattening Wizard</a></li>
                     <li onclick="toggleHeightmapTools()" id="toggleHeightmapTools"><a href="#"><i class="mif-chart-bars"></i> Heightmap Tools</a></li>
                     <li onclick="recoverCrashedJob();"><a href="#"><i class="fas fa-fw fa-route"></i> Recover stopped/crashed job </a></li>
-                    <li class="divider fg-gray"></li>
+                    <li id="wizardsMenu1" class="divider fg-gray"></li>
                     <li class="disabled grblCalibrationMenu" onclick="xstepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-h fa-fw"></i> Calibrate X-Axes Steps/mm</a></li>
                     <li class="disabled grblCalibrationMenu" onclick="ystepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-v fa-fw"></i> Calibrate Y-Axes Steps/mm</a></li>
                     <li class="disabled grblCalibrationMenu" onclick="zstepscalibrate();"><a href="#"><i class="fas fas fa-sort-amount-down-alt fa-fw"></i> Calibrate Z-Axes Steps/mm</a></li>
                     <li class="disabled grblCalibrationMenu servo-active" onclick="servocalibrate();" style="display:none;"><a href="#"><i class="fas fa-pen fa-fw"></i> Calibrate Servo Pen Up/Down</a></li>
-                    <li class="divider fg-gray"></li>
+                    <li id="wizardsMenu2" class="divider fg-gray"></li>
                     <li onclick="showJobLog();"><a href="#"><i class="fas fa-history fa-fw"></i> Job Log</a></li>
-                    <li class="divider fg-gray"></li>
+                    <li id="wizardsMenu3" class="divider fg-gray"></li>
                     <li onclick="jogWidget();"><a href="#"><i class="fas fa-mobile-alt"></i> Mobile Jog Widget</a></li>
                   </ul>
                 </div>
