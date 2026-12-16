@@ -1003,7 +1003,7 @@ function runJob(object, callback) {
     const currentTime = new Date().getTime();
     const done = queuePointer - sentBuffer.length;
     jobStatusData = {
-      isJob: object.isJob,
+      isJob: object.isJob == true,
       done: done,
       total: gcodeQueue.length,
       line: gcodeQueueLines[done],
@@ -1017,6 +1017,7 @@ function runJob(object, callback) {
     }
 
     status.misc.jobStatus = 1;
+    status.misc.jobIsJob = object.isJob;
     send1Q(); // send first line
     status.comms.connectionStatus = 3;
 
@@ -1148,6 +1149,7 @@ function finalizeJob(success) {
     jobStatusInternal = 0;
     jobStatusData = undefined;
     status.misc.jobStatus = 0;
+    status.misc.jobIsJob = false;
     if (status.comms.connectionStatus != 5) {
       status.comms.connectionStatus = 2;
     }

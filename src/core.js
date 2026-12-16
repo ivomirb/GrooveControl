@@ -178,6 +178,7 @@ const status = {
   },
   misc: { // information to pass to the frontend
     jobStatus: 0, // 0 - no job, 1 - running, 2 - jog job running (can't be paused)
+    jobIsJob: false, // true for a real job from the uploaded gcode, false for tool jobs like probing
     trayIcon: false,
     trayIconStyle: "light",
     autoStart: false,

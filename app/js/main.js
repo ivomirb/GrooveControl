@@ -506,7 +506,6 @@ function runJobFileInternal(gcode) {
     xhr.open('POST', serverURL + "/runjob", true);
     xhr.responseType = 'json';
     xhr.onload = function() {
-console.log("XHR", xhr.response);
       if (xhr.response && xhr.response.crc != undefined) {
         serverGcode = gcode;
         serverGcodeCrc = xhr.response.crc;
