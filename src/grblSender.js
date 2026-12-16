@@ -3,6 +3,7 @@
 // System dependencies
 import _ from 'lodash';
 import multer from 'multer';
+import zlib from 'node:zlib';
 
 import {
   ReadlineParser
@@ -63,6 +64,7 @@ var jobStatusData = undefined;
 var jobCompletedMsg = ""; // message sent when job is done
 var pendingJobCallbacks = [];
 var currentGcode = ""; // the gcode for the current job
+var currentGcodeCrc = undefined;
 var pendingStop = 0; // 0 - no stop, 1 - just issued (ignore next status), 2 - waiting for idle or hold:0
 var pendingStopTimeout = undefined;
 var finalizeStopCallback = undefined;
@@ -967,26 +969,35 @@ function addLinesToQueue(data, isJob) {
   return !empty;
 }
 
+function runSimpleJob(object, callback) {
+  if (typeof object == 'string') {
+    runJob({gcode: object}, callback);
+  } else {
+    runJob({gcode: object.data, completedMsg: object.completedMsg}, callback);
+  }
+}
+
+function runJobCrc(data, crcCallback) {
+  if (data.crc != currentGcodeCrc) {
+    console.error("JOB CRC DOESN'T MATCH", "REQUESTED", data.crc, "CURRENT", currentGcodeCrc);
+    crcCallback(false);
+  } else {
+    crcCallback(true);
+    runJob({gcode: currentGcode, isJob: true});
+  }
+}
+
 function runJob(object, callback) {
   if (status.comms.connectionStatus < 2 || pendingStop > 0) {
     if (callback) {
       callback(false);
     }
-    return;
+    return false;
   }
 
-  const data = object.data;
+  const gcode = object.gcode;
 
-  if (object.isJob) {
-    setCurrentGcode(data);
-  }
-
-  if (object.completedMsg) {
-    jobCompletedMsg = object.completedMsg
-  }
-
-  if (data && addLinesToQueue(data, true)) {
-
+  if (gcode && addLinesToQueue(gcode, true)) {
     jobStatusInternal = 1;
     gcodeQueueLines.push(gcodeQueueLines.at(-1) + 1);
     const currentTime = new Date().getTime();
@@ -1017,9 +1028,20 @@ function runJob(object, callback) {
         }
       });
     }
-  } else if (callback) {
+
+    if (object.isJob) {
+      setCurrentGcode(gcode);
+    }
+
+    if (object.completedMsg) {
+      jobCompletedMsg = object.completedMsg;
+    }
+    return true;
+  }
+  else if (callback) {
     callback(false);
   }
+  return false;
 }
 
 function runCommand(data) {
@@ -1610,7 +1632,8 @@ function clearAlarm(data) {
 }
 
 function onConnection(socket) {
-  socket.on('runJob', runJob);
+  socket.on('runJob', runSimpleJob);
+  socket.on('runJobCrc', runJobCrc);
   socket.on('runCommand', runCommand);
 
   socket.on('forceQueue', send1Q);
@@ -1720,8 +1743,14 @@ function runJobRequest(req, res) {
     if (err) {
       return res.send(err);
     }
-    runJob({data: req.file.buffer.toString(), isJob: true});
-    res.send(`Running ` + req.file.path);
+    if (runJob({gcode: req.file.buffer.toString(), isJob: true})) {
+      const result = {
+        crc: currentGcodeCrc,
+      };
+      res.send(result);
+    } else {
+      res.send({});
+    }
   });
 }
 
@@ -1729,8 +1758,15 @@ function getCurrentGcode() {
   return currentGcode;
 }
 
+function getCurrentGcodeCrc() {
+  return currentGcodeCrc;
+}
+
 function setCurrentGcode(gcode) {
-  currentGcode = gcode;
+  if (currentGcode != gcode) {
+    currentGcode = gcode;
+    currentGcodeCrc = '#' + zlib.crc32(Buffer.from(gcode)).toString(16).padStart(8, '0');
+  }
 }
 
 function statusTick() {
@@ -1758,6 +1794,7 @@ export {
   addQToEndAndKick,
   addQRealtime,
   getCurrentGcode,
+  getCurrentGcodeCrc,
   setCurrentGcode,
   stopAndClosePort,
   initGrblSender

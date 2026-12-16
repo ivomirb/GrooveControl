@@ -498,7 +498,7 @@ function runHeightmapProbe() {
   heightmapProbeExpected = 1;
   socket.off('prbResult');
   socket.on('prbResult', onHeightmapProbeResult);
-  socket.emit('runJob', {data: gcode, isJob: false, fileName: ""});
+  socket.emit('runJob', gcode);
 }
 
 function showHeightmapError(error, unlock) {

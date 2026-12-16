@@ -4,6 +4,8 @@ const APP_NAME = "Groove Control";
 const APP_VERSION = 1002.000; // 1.2.0 (convenient way to represent the version as a number)
 
 var currentGcode = ""; // this should always match what is in the 3d view, but the editor contents may be different
+var serverGcode = undefined;
+var serverGcodeCrc = undefined;
 var loadedFileName = ""; // name for the contents of the editor, usually the last loaded file
 var editor;
 var useEditor = true; // if false, currentGcode is used instead of the contents of the editor
@@ -193,7 +195,7 @@ function reloadPage() {
 function onAppDocReady(data) {
   onGrbl(data.firmware);
   if (data.gcode) {
-    onGcodeUpload(data.gcode, data.filename);
+    onGcodeUpload(data.gcode, data.gcodeCrc, data.filename);
   }
   onRecentFiles(data.recentFiles);
   onSysInfo(data.sysInfo);
@@ -479,24 +481,53 @@ function jobExceedsLimits(gcode) {
 }
 
 function runJobFileInternal(gcode) {
-  const formData = new FormData();
-  const blob = new Blob([gcode], {
-    type: 'text/plain'
-  });
+  if (gcode == serverGcode && serverGcodeCrc != undefined) {
+    // skip the POST request if the crc matches what the server already has
+    socket.emit('runJobCrc', {crc: serverGcodeCrc}, function(crcMatch) {
+      if (crcMatch) {
+        runJobFileFinalize();
+      } else {
+        // this shouldn't happen if we track the server gcode correctly, but just in case if the crc goes out of sync, clear the state and try again
+        serverGcode = undefined;
+        serverGcodeCrc = undefined;
+        runJobFileInternal(gcode);
+      }
+    });
+  } else {
+    const formData = new FormData();
+    const blob = new Blob([gcode], {
+      type: 'text/plain'
+    });
 
-  const fileOfBlob = new File([blob], 'upload.gcode');
-  formData.append("file", fileOfBlob);
-  const xhr = new XMLHttpRequest();
+    const fileOfBlob = new File([blob], 'upload.gcode');
+    formData.append("file", fileOfBlob);
+    const xhr = new XMLHttpRequest();
 
-  captureWcsHistory("", "", true);
-  xhr.open('POST', serverURL + "/runjob", true);
-  xhr.send(formData);
+    xhr.open('POST', serverURL + "/runjob", true);
+    xhr.responseType = 'json';
+    xhr.onload = function() {
+console.log("XHR", xhr.response);
+      if (xhr.response && xhr.response.crc != undefined) {
+        serverGcode = gcode;
+        serverGcodeCrc = xhr.response.crc;
+      } else {
+        serverGcode = undefined;
+        serverGcodeCrc = undefined;
+      }
+    };
+    xhr.send(formData);
+    runJobFileFinalize();
+  }
+}
+
+function runJobFileFinalize() {
   if (useEditor) {
     printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from gcode editor) sent to backend </span>`);
   } else {
     printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from memory) sent to backend </span>`);
   }
 
+  captureWcsHistory("", "", true);
   setTimeout(() => {
     jobStarting = false;
     updateWidgetState({jobStarting: jobStarting});

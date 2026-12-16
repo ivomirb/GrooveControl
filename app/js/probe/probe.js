@@ -375,7 +375,7 @@ function runProbeNew() {
     G1 X-2 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: xmacro}, probeReportCallback);
+    socket.emit('runJob', xmacro, probeReportCallback);
   }
 
   if (probemode.mode == "yzero") {
@@ -402,7 +402,7 @@ function runProbeNew() {
     G1 Y-2 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: ymacro}, probeReportCallback);
+    socket.emit('runJob', ymacro, probeReportCallback);
   }
 
   if (probemode.mode == "zzero") {
@@ -430,7 +430,7 @@ function runProbeNew() {
     G1 Z5 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: zmacro}, probeReportCallback);
+    socket.emit('runJob', zmacro, probeReportCallback);
   }
 
   if (probemode.mode == "zplate") {
@@ -458,7 +458,7 @@ function runProbeNew() {
     G1 Z5 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: zmacro}, probeReportCallback);
+    socket.emit('runJob', zmacro, probeReportCallback);
   }
 
   if (probemode.mode == "xyz") {
@@ -510,7 +510,7 @@ function runProbeNew() {
     }
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: xyzmacro}, probeReportCallback);
+    socket.emit('runJob', xyzmacro, probeReportCallback);
   }
 }
 
@@ -572,7 +572,7 @@ function runProbeAuto() {
   G0 Z1
   G38.2 X10 F50 ; Probe X`
 
-  socket.emit('runJob', {data: holefindermacroStep1}, probeAutoReportCallback);
+  socket.emit('runJob', holefindermacroStep1, probeAutoReportCallback);
 
   socket.on('prbResult', function(prbdata) {
     if (prbdata.state > 0) {
@@ -590,7 +590,7 @@ function runProbeAuto() {
         G90
         G38.2 X-10 F50 ; Probe X`;
 
-        socket.emit('runJob', {data: holefindermacroStep4}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep4, probeAutoReportCallback);
       }
 
       if (step == 5) {
@@ -603,7 +603,7 @@ function runProbeAuto() {
         G90
         G38.2 Y10 F50 ; Probe Y`;
 
-        socket.emit('runJob', {data: holefindermacroStep5}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep5, probeAutoReportCallback);
       }
 
       if (step == 6) {
@@ -615,7 +615,7 @@ function runProbeAuto() {
         G90
         G38.2 Y-10 F50 ; Probe Y`;
 
-        socket.emit('runJob', {data: holefindermacroStep6}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep6, probeAutoReportCallback);
       }
 
       if (step == 7) {
@@ -628,7 +628,7 @@ function runProbeAuto() {
         G90
         G38.2 X-10 F50 ; Probe Y`;
 
-        socket.emit('runJob', {data: holefindermacroStep7}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep7, probeAutoReportCallback);
       }
 
       if (step == 8) {
@@ -640,7 +640,7 @@ function runProbeAuto() {
         G90
         G38.2 X10 F50 ; Probe Y`;
 
-        socket.emit('runJob', {data: holefindermacroStep8}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep8, probeAutoReportCallback);
       }
 
       if (step == 9) {
@@ -654,7 +654,7 @@ function runProbeAuto() {
         G10 P0 L20 X0 Y0
         G0 Z` + (zoffset + 5) + ` ; retract`;
 
-        socket.emit('runJob', {data: holefindermacroStep9}, function(success, report) {
+        socket.emit('runJob', holefindermacroStep9, function(success, report) {
           probeReport(success, report, "Remove the Probe Clip and Probe Plate before continuing.<hr> Approx Endmill Diameter: " + (12 - ((centerXdistance + centerYdistance) / 2)).toFixed(2) + "mm");
         });
       }

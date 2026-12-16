@@ -139,11 +139,12 @@ function printLog(string) {
   }
 }
 
-function onGcodeUpload(gcode, filename) {
-  if (isJogWidget) return;
+function onGcodeUpload(gcode, gcodeCrc, filename) {
   printLogModern('', "G-code parser", "Received new G-code", "fg-darkGreen");
 
   currentGcode = gcode;
+  serverGcode = gcode;
+  serverGcodeCrc = gcodeCrc;
   loadedFileName = filename;
   setWindowTitle();
 
@@ -860,7 +861,7 @@ function initSocket() {
 
     socket.on('data', onSocketData);
 
-    socket.on('gcodeupload', function(data) { onGcodeUpload(data.gcode, data.filename); });
+    socket.on('gcodeupload', function(data) { onGcodeUpload(data.gcode, data.gcodeCrc, data.filename); });
 
     socket.on('showSettings', showAppSettings);
 
