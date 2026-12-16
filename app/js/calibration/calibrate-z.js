@@ -38,7 +38,7 @@ const zcaltemplate = `
                <small>Click the button below to jog your Z-Axis in the Z+ direction. Note this will move the axis a theoretical <span class="zcalmovedistanceval">50</span>mm (What the machine thinks it should be). Then, place a physical mark on your machine to mark where the Y-Carriage stops</small>
               <hr>
                <center>
-                  <input id="zcalmovedistance" type="number" min="10" max="10000" value="50" data-role="input" data-prepend="Custom Move Distance:" data-append="mm" data-clear-button="false" style="text-align: right;"
+                  <input id="zcalmovedistance" type="number" step="any" min="10" max="10000" value="50" data-role="input" data-prepend="Custom Move Distance:" data-append="mm" data-clear-button="false" style="text-align: right;"
                     data-editable="true" />
                   <p>
                   <button id="zcal50mm" class="button alert" onclick="$('#zcal50mm').attr('disabled', true); $('#zcalcontinue2').attr('disabled', false); jog('Z', zcalmovedistance, 1000)"><i class="fas fa-arrow-up"></i> Move Z+<span class="zcalmovedistanceval">50</span>mm</button>
@@ -60,7 +60,7 @@ const zcaltemplate = `
                Step 3:  Measure Actual Movement<br>
                <small>Measure the actual distance between your two marks, as accurately as possible, and enter the value the machine moved below.  This will be used to calculate a new actual steps-per-mm value</small><br>
                <hr>
-               <input id="zcaltraveldist" type="number" value="50.0" data-role="input" data-append="mm" data-prepend="<i class='fas fa-arrows-alt-h'></i>" data-clear-button="false">
+               <input id="zcaltraveldist" type="number" step="any" value="50.0" data-role="input" data-append="mm" data-prepend="<i class='fas fa-arrows-alt-h'></i>" data-clear-button="false">
                <small>Enter the distance the machine moved</small>
                <hr>
                <small>current steps/mm * (requested dist / actual dist) = newsteps</small><br>

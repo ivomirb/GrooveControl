@@ -1,14 +1,10 @@
-// update.js initialzies handles the auto update feature
+// update.js initializes handles the auto update feature
 
 const MAX_CHANGELOG_LINES = 16;
 
 // System dependencies
 import fs from 'fs';
 import path from 'path';
-
-import {
-  shell,
-} from 'electron';
 
 import electronUpdater from 'electron-updater';
 const { autoUpdater, CancellationToken } = electronUpdater;
@@ -89,10 +85,6 @@ function createAutoUpdater(isPackaged) {
 }
 
 function onConnection(socket) {
-  socket.on('openUpdatePage', function() {
-    shell.openExternal("https://github.com/ivomirb/GrooveControl/releases/latest");
-  });
-
   socket.on('cancelUpdate', function() {
     if (downloadCancelToken) {
       downloadCancelToken.cancel();

@@ -28,6 +28,11 @@
   border: 1px solid lightgray;
 }
 
+.jogcursorbtn:disabled,
+.dro[disconnected="true"] {
+  opacity:50%;
+}
+
 .jogbtn:disabled {
   pointer-events: none;
 }

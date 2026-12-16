@@ -55,10 +55,9 @@ function removeDocReadyHandler(handler) {
   }
 }
 
-function onDocReady(isWidget, callback) {
+function onDocReady(callback) {
   serverEmit('status', status);
   const result = {
-    isWidget: isWidget,
     platform: process.platform,
   };
   docReadyHandlers.forEach((x) => x(result));
@@ -68,13 +67,26 @@ function onDocReady(isWidget, callback) {
 function onConnection(socket) {
   debug_log("New IO Connection ");
 
-  if (socket.handshake.auth.room) {
-    socket.join(socket.handshake.auth.room);
+  const room = socket.handshake.auth.room;
+  if (room) {
+    socket.join(room);
   }
 
   connectionHandlers.forEach((x) => x(socket));
 
-  socket.on('docReady', onDocReady);
+  if (room == "app") {
+    socket.on('docReady', onDocReady);
+
+    socket.on('widgetState', function(data) {
+      serverEmitWidgets('widgetState', data);
+    });
+  }
+
+  if (room == "widget") {
+    socket.on('widget', function(data) {
+      serverEmitApp('widget', data);
+    });
+  }
 }
 
 // Security improvements: allow requests only from local origin
@@ -129,6 +141,10 @@ function httpServerError(error) {
   }
 }
 
+function updateWidgetCount() {
+  status.misc.widgetCount = io.of("/").adapter.rooms.get("widget")?.size || 0;
+}
+
 function initServer() {
   app.use(express.static(path.join(rootDir, "app")));
 
@@ -148,14 +164,16 @@ that expire in 3 months. Besides, the private keys are included in the open sour
     cert: fs.readFileSync(path.join(rootDir, 'fullchain1.pem'))
   };
 
-  const httpsSrever = https.createServer(httpsOptions, app).listen(3001, function() {
+  const httpsServer = https.createServer(httpsOptions, app).listen(3001, function() {
     console.log("SUCCESS HTTPS");
     debug_log('https: listening on:' + ip.address() + ":3001");
   });
-  io.attach(httpsSrever);
+  io.attach(httpsServer);
 */
 
   io.on('connection', onConnection);
+  io.of("/").adapter.on('join-room', updateWidgetCount);
+  io.of("/").adapter.on('leave-room', updateWidgetCount);
 }
 
 function serverEmit(event, data) {

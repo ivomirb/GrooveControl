@@ -1,6 +1,6 @@
 {
   "name": "GrooveControl",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "GPL-3.0",
   "description": "GrooveControl G-code Sender",
   "author": "github.com/ivomirb <cnc@ibeltchev.com>",
@@ -8,6 +8,7 @@
     "@electron/notarize": "2.3.2"
   },
   "devDependencies": {
+    "@cspell/eslint-plugin": "^10.7.0",
     "@eslint/js": "^10.0.1",
     "electron": "^44.5.1",
     "electron-builder": "^26.15.3",
@@ -75,15 +76,14 @@
     },
     "files": [
       "**/*",
-      "ssl/**/*",
-      "firmware/**/*",
       "CHANGELOG.txt",
-      "!icons_b/*",
-      "!icons_w/*",
-      ""
-    ],
-    "extraFiles": [
-      "ssl"
+      "!.vscode/**/*",
+      "!*.md",
+      "!eslint*.*",
+      "!app/all.js",
+      "!app/eslint.log",
+      "!docs/**/*",
+      "!UsefulMacros/**/*"
     ],
     "asarUnpack": [],
     "mac": {

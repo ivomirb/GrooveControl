@@ -1,14 +1,15 @@
 "use strict";
 
 const APP_NAME = "Groove Control";
-const APP_VERSION = 1001.000; // 1.1.0 (convenient way to represent the version as a number)
+const APP_VERSION = 1002.000; // 1.2.0 (convenient way to represent the version as a number)
 
 var currentGcode = ""; // this should always match what is in the 3d view, but the editor contents may be different
+var serverGcode = undefined;
+var serverGcodeCrc = undefined;
 var loadedFileName = ""; // name for the contents of the editor, usually the last loaded file
 var editor;
 var useEditor = true; // if false, currentGcode is used instead of the contents of the editor
 var isJogWidget = false;
-var lastJobStartTime = false;
 var syncEditorLineFlag = true;
 var jobStarting = false;
 
@@ -63,6 +64,7 @@ async function initSplash() {
 $(document).ready(function() {
   if (isJogWidget) {
     jogDocReady();
+    widgetDocReady();
   }
   else {
     resetSplash();
@@ -136,7 +138,13 @@ $(document).ready(function() {
   }
 
   initSocket();
-  socket.emit('docReady', isJogWidget, onDocReady);
+
+  if (isJogWidget) {
+    widgetSocketReady();
+  } else {
+    settingsSocketReady();
+    socket.emit('docReady', onAppDocReady);
+  }
 });
 
 function toggleSyncLine() {
@@ -184,26 +192,24 @@ function reloadPage() {
   }
 }
 
-function onDocReady(data) {
+function onAppDocReady(data) {
   onGrbl(data.firmware);
-  if (!isJogWidget) {
-    if (data.gcode) {
-     onGcodeUpload(data.gcode, data.filename);
-    }
-    onRecentFiles(data.recentFiles);
-    onSysInfo(data.sysInfo);
-
-    $('#disableAutoStartTick').toggle(data.platform == 'win32' || data.platform == 'linux');
-    if (editor) {
-      editor.session.setNewLineMode(data.platform == 'win32' ? "windows" : "unix");
-    }
-
-    if (data.platform == 'linux') {
-      $('#disableAutoStartLabel').html("Disable Tray Icon"); // no autostart on linux
-    }
-
-    setChangelog(data.changelogText);
+  if (data.gcode) {
+    onGcodeUpload(data.gcode, data.gcodeCrc, data.filename);
   }
+  onRecentFiles(data.recentFiles);
+  onSysInfo(data.sysInfo);
+
+  $('#disableAutoStartTick').toggle(data.platform == 'win32' || data.platform == 'linux');
+  if (editor) {
+    editor.session.setNewLineMode(data.platform == 'win32' ? "windows" : "unix");
+  }
+
+  if (data.platform == 'linux') {
+    $('#disableAutoStartLabel').html("Disable Tray Icon"); // no autostart on linux
+  }
+
+  setChangelog(data.changelogText);
 
   if (localStorage.getItem('previousVersion')) {
     let version = getSettingNumber('previousVersion', 0);
@@ -225,6 +231,23 @@ function onFirstStatus(status) {
   }
 }
 
+function runJobFileNoWarnings() {
+  simstop();
+  const gcode = useEditor ? editor.getValue() : currentGcode;
+  if (!gcodeWorker && gcodeObject && gcodeObject.userData.gcode != gcode) {
+    parseGcodeInWebWorker(gcode);
+  }
+  jobStarting = true;
+  updateWidgetState({jobStarting: jobStarting});
+  $('#runBtn').attr('disabled', true);
+  finishProcessingGcode(gcode)
+    .then(runJobFileInternal)
+    .catch(() => {
+      jobStarting = false;
+      updateWidgetState({jobStarting: jobStarting});
+    });
+}
+
 function runJobFile() {
   simstop();
   const gcode = useEditor ? editor.getValue() : currentGcode;
@@ -232,12 +255,16 @@ function runJobFile() {
     parseGcodeInWebWorker(gcode);
   }
   jobStarting = true;
+  updateWidgetState({jobStarting: jobStarting});
   $('#runBtn').attr('disabled', true);
   finishProcessingGcode(gcode)
     .then(jobNeedsHoming)
     .then(jobExceedsLimits)
     .then(runJobFileInternal)
-    .catch(() => jobStarting = false);
+    .catch(() => {
+      jobStarting = false;
+      updateWidgetState({jobStarting: jobStarting});
+    });
 }
 
 function finishProcessingGcode(gcode) {
@@ -309,7 +336,7 @@ function finishProcessingGcode(gcode) {
 
 function jobNeedsHoming(gcode) {
   return new Promise(function(resolve, reject) {
-    if ((laststatus && laststatus.machine.modals.homedRecently) || disabledWarnings.jobNeedsHoming) {
+    if (laststatus.machine.modals.homedRecently || disabledWarnings.jobNeedsHoming) {
       resolve(gcode);
       return;
     }
@@ -400,7 +427,7 @@ function jobExceedsLimits(gcode) {
     }
 
     let content = `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run may exceed the machine limits.<br>`;
-    if (!laststatus || !laststatus.machine.modals.homedRecently) {
+    if (!laststatus.machine.modals.homedRecently) {
       content += "This is only relevant when the machine is homed. The homing state of the machine cannot be determined at the moment.<br><br>";
     } else {
       content += "<br>";
@@ -454,27 +481,57 @@ function jobExceedsLimits(gcode) {
 }
 
 function runJobFileInternal(gcode) {
-  const formData = new FormData();
-  const blob = new Blob([gcode], {
-    type: 'text/plain'
-  });
+  if (gcode == serverGcode && serverGcodeCrc != undefined) {
+    // skip the POST request if the crc matches what the server already has
+    socket.emit('runJobCrc', {crc: serverGcodeCrc}, function(crcMatch) {
+      if (crcMatch) {
+        runJobFileFinalize();
+      } else {
+        // this shouldn't happen if we track the server gcode correctly, but just in case if the crc goes out of sync, clear the state and try again
+        serverGcode = undefined;
+        serverGcodeCrc = undefined;
+        runJobFileInternal(gcode);
+      }
+    });
+  } else {
+    const formData = new FormData();
+    const blob = new Blob([gcode], {
+      type: 'text/plain'
+    });
 
-  const fileOfBlob = new File([blob], 'upload.gcode');
-  formData.append("file", fileOfBlob);
-  const xhr = new XMLHttpRequest();
+    const fileOfBlob = new File([blob], 'upload.gcode');
+    formData.append("file", fileOfBlob);
+    const xhr = new XMLHttpRequest();
 
-  captureWcsHistory("", "", true);
-  xhr.open('POST', serverURL + "/runjob", true);
-  xhr.send(formData);
+    xhr.open('POST', serverURL + "/runjob", true);
+    xhr.responseType = 'json';
+    xhr.onload = function() {
+console.log("XHR", xhr.response);
+      if (xhr.response && xhr.response.crc != undefined) {
+        serverGcode = gcode;
+        serverGcodeCrc = xhr.response.crc;
+      } else {
+        serverGcode = undefined;
+        serverGcodeCrc = undefined;
+      }
+    };
+    xhr.send(formData);
+    runJobFileFinalize();
+  }
+}
+
+function runJobFileFinalize() {
   if (useEditor) {
     printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from gcode editor) sent to backend </span>`);
   } else {
     printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from memory) sent to backend </span>`);
   }
 
-  lastJobStartTime = new Date().getTime();
-
-  setTimeout(() => jobStarting = false, 2000);
+  captureWcsHistory("", "", true);
+  setTimeout(() => {
+    jobStarting = false;
+    updateWidgetState({jobStarting: jobStarting});
+  }, 2000);
 }
 
 function loadJobFile() {

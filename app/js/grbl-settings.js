@@ -297,7 +297,7 @@ function grblSettings(data) {
 
   updateToolOnSValues();
 
-  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
+  resetJogOverride();
 }
 
 function grblPopulate() {
@@ -763,7 +763,7 @@ function onSettingsTableDraw() {
 }
 
 function onSettingsTableCreate() {
-  if (laststatus && laststatus.machine.firmware.platform == "FluidNC") {
+  if (laststatus.machine.firmware.platform == "FluidNC") {
     $('#grblSettingsTableView .table-container').append(`
       <h6 class="disabled" style="margin:5px; font-size:1rem;">FluidNC configuration</h6>
       <div id="fluidnceditor" class="bd-openbuilds"></div>`);
@@ -806,6 +806,9 @@ function onSettingsTableCreate() {
 //
 // This should be the definitive source of the machine limits info
 function computeMachineLimits(pulloffOverride) {
+  if (isJogWidget) {
+    return pulloffOverride == 1 ? widgetState.limits1 : widgetState.limits;
+  }
   let limits = {
     X0: 0,
     Y0: 0,
@@ -849,7 +852,7 @@ function computeMachineLimits(pulloffOverride) {
     limits.maxY = limits.minY + sizeY;
     limits.maxZ = limits.minZ + sizeZ;
     limits.maxA = limits.minA + sizeA;
-  } else if (laststatus && laststatus.machine.firmware.features.includes('Z')) {
+  } else if (laststatus.machine.firmware.features.includes('Z')) {
     limits.minX = homingMask.x ? 0 : -sizeX;
     limits.minY = homingMask.y ? 0 : -sizeY;
     limits.minZ = homingMask.z ? 0 : -sizeZ;
@@ -860,7 +863,7 @@ function computeMachineLimits(pulloffOverride) {
     limits.maxZ = limits.minZ + sizeZ;
     limits.maxA = limits.minA + sizeA;
   } else {
-    const pulloff = pulloffOverride != undefined ? pulloffOverride : parseFloat(grblParams.$27);
+    const pulloff = pulloffOverride != undefined ? pulloffOverride : ((grblParams.$27 != undefined) ? parseFloat(grblParams.$27) : 0);
     let pulloffMask = 15;
     if (grblParams.$22 & 32) {
       pulloffMask = 0; // find which axes can be manually homed using settings $44 through $49
@@ -895,11 +898,30 @@ function computeMachineLimits(pulloffOverride) {
   if (isNaN(limits.maxA)) limits.maxA = 0;
   limits.homingMask = homingMask;
 
+  if (rotarySettings.fake) {
+    if (rotarySettings.orientation == 'y') {
+      limits.minA = limits.minX;
+      limits.maxA = limits.maxX;
+      limits.minX = 0;
+      limits.maxX = 0;
+      limits.A0 = limits.X0;
+      limits.X0 = 0;
+    } else {
+      limits.minA = limits.minY;
+      limits.maxA = limits.maxY;
+      limits.minY = 0;
+      limits.maxY = 0;
+      limits.A0 = limits.Y0;
+      limits.Y0 = 0;
+    }
+  }
+
   return limits;
 }
 
 function updateGotoLimits() {
   const limits = computeMachineLimits();
+  if (!limits) return;
   $('#gotoXMinMpos > a > .coord').html(limits.minX.toFixed(0));
   $('#gotoXMaxMpos > a > .coord').html(limits.maxX.toFixed(0));
   $('#gotoYMinMpos > a > .coord').html(limits.minY.toFixed(0));
@@ -922,24 +944,23 @@ function updateGotoLimits() {
 }
 
 function updateHomeAxes() {
+  if (isJogWidget) return;
   let singleAxis = false;
-  if (laststatus) {
-    if (laststatus.machine.firmware.platform == "FluidNC") {
-      if (fluidncConfigYaml) {
-        const homeX = fluidncConfigYaml.axes.X?.homing?.allow_single_axis == true;
-        const homeY = fluidncConfigYaml.axes.Y?.homing?.allow_single_axis == true;
-        const homeZ = fluidncConfigYaml.axes.Z?.homing?.allow_single_axis == true;
-        const homeA = fluidncConfigYaml.axes.A?.homing?.allow_single_axis == true;
-        singleAxis = homeX || homeY || homeZ || homeA;
+  if (laststatus.machine.firmware.platform == "FluidNC") {
+    if (fluidncConfigYaml) {
+      const homeX = fluidncConfigYaml.axes.X?.homing?.allow_single_axis == true;
+      const homeY = fluidncConfigYaml.axes.Y?.homing?.allow_single_axis == true;
+      const homeZ = fluidncConfigYaml.axes.Z?.homing?.allow_single_axis == true;
+      const homeA = fluidncConfigYaml.axes.A?.homing?.allow_single_axis == true;
+      singleAxis = homeX || homeY || homeZ || homeA;
 
-        addRemoveClass('#homeAxisX', 'disabled', !homeX);
-        addRemoveClass('#homeAxisY', 'disabled', !homeY);
-        addRemoveClass('#homeAxisZ', 'disabled', !homeZ);
-        addRemoveClass('#homeAxisA', 'disabled', !homeA);
-      }
-    } else {
-      singleAxis = laststatus.machine.firmware.features.includes('H');
+      addRemoveClass('#homeAxisX', 'disabled', !homeX);
+      addRemoveClass('#homeAxisY', 'disabled', !homeY);
+      addRemoveClass('#homeAxisZ', 'disabled', !homeZ);
+      addRemoveClass('#homeAxisA', 'disabled', !homeA);
     }
+  } else {
+    singleAxis = laststatus.machine.firmware.features.includes('H');
   }
   $('#homeSingleMenu').parent().toggle(singleAxis);
 }

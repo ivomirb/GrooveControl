@@ -2,10 +2,16 @@
 
 export var jogWindowAPI = {};
 
+var windowProgress = 0;
+
 export function jogWindowProgress(progress) {
-  const jogWindow = jogWindowAPI.getJogWindow();
-  if (jogWindow) {
-    jogWindow.setProgressBar(progress);
+  progress = Math.round(progress * 100);
+  if (windowProgress != progress) {
+    const jogWindow = jogWindowAPI.getJogWindow();
+    if (jogWindow) {
+      jogWindow.setProgressBar(progress / 100);
+    }
+    windowProgress = progress;
   }
 }
 

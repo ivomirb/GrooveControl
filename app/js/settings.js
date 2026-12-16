@@ -7,12 +7,21 @@ var disable3Dgcodepreview = false;
 var disable4thAxis = false;
 var disableZDist100 = false;
 var disableZCont = false;
+var jogDownModifier = 100;
+var forceSoftLimits = false;
 var viewerOrbitButton = "left";
 
-const disable3Drealtimepos = false; // always false, keep for now, may delete later
-const disable3Dcontrols = false; // always false, keep for now, may delete later
-
 var disabledWarnings = {};
+
+var rotarySettings = {
+  enableLimitSwitch: false,
+  orientation: 'x',
+  fake: false,
+  offsetX: 0,
+  offsetY: 0,
+  offsetZ: 0,
+};
+var editorFakeRotary;
 
 function disableWarning(warning) {
   disabledWarnings[warning] = true;
@@ -22,6 +31,80 @@ function disableWarning(warning) {
 function resetWarnings() {
   disabledWarnings = {};
   localStorage.setItem('disabledWarnings', JSON.stringify(disabledWarnings));
+}
+
+function getSettingBool(name, def) {
+  const val = localStorage.getItem(name);
+  if (val == "true") return true;
+  if (val == "false") return false;
+  return def;
+}
+
+function setSettingBool(name, val) {
+  localStorage.setItem(name, val ? "true" : "false");
+}
+
+function getSettingString(name, def) {
+  const val = localStorage.getItem(name);
+  if (typeof val == "string") return val;
+  return def;
+}
+
+function setSettingString(name, val) {
+  localStorage.setItem(name, String(val));
+}
+
+function getSettingEnum(name, list) {
+  const val = localStorage.getItem(name);
+  if (list.includes(val)) return val;
+  return list[0];
+}
+
+function setSettingEnum(name, val) {
+  localStorage.setItem(name, val);
+}
+
+function getSettingNumber(name, def, min, max) {
+  const val = localStorage.getItem(name);
+  if (val != null && val != undefined) {
+    const num = parseFloat(val);
+    if (!isNaN(num)) {
+      if (min != undefined && num < min) return min;
+      if (max != undefined && num > max) return max;
+      return num;
+    }
+  }
+  return def;
+}
+
+function setSettingNumber(name, val) {
+  localStorage.setItem(name, String(val));
+}
+
+function getSettingObject(name, def) {
+  let val = localStorage.getItem(name);
+  if (!val) return def;
+  try {
+    val = JSON.parse(val);
+  } catch {
+    return def;
+  }
+  if (typeof val == "object") {
+    let result = {};
+    for (let prop in def) {
+      if (typeof(val[prop]) == typeof(def[prop])) {
+        result[prop] = val[prop];
+      } else {
+        result[prop] = def[prop];
+      }
+    }
+    return result;
+  }
+  return def;
+}
+
+function setSettingObject(name, val) {
+  localStorage.setItem(name, JSON.stringify(val));
 }
 
 function updatePinStatus(pin, status, onText, offText) {
@@ -34,27 +117,10 @@ function updatePinStatus(pin, status, onText, offText) {
   }
 }
 
-function updateSettingsState() {
-  const disable3DviewerNew = !$('#enable3DviewerCheck').prop('checked');
-  $('#enable3DskyboxCheck,#enableConeInterpolation,#enable3DgcodepreviewCheck').prop('disabled', disable3DviewerNew);
-  enableViaClass('#viewerOrbitButtonCell', !disable3DviewerNew);
-
-  enableViaClass('#enableConeInterpolationTip', !disable3DviewerNew);
-
-  const trayIcon = $('#enableTrayIconCheck').prop('checked');
-  $('#selectTrayIconStyleCell').toggle(trayIcon);
-  if (laststatus.driver.platform == "linux") {
-    $('#trayIconNote').toggle(laststatus.misc.trayIcon && !trayIcon);
-  }
-
-  const enableKeyboardShortcuts = $('#enableKeyboardShortcuts').prop('checked');
-  enableViaClass('#keyboardAssignmentPrompt', enableKeyboardShortcuts);
-  enableViaClass('#keyboardAssignmentForm', enableKeyboardShortcuts);
-
-  const enableGamepad = $('#enableGamepad').prop('checked');
-  enableViaClass('#gamepadAssignmentPrompt', enableGamepad);
-  enableViaClass('#gamepadAssignmentForm', enableGamepad);
-  enableViaClass('#gamepadSettingsPanel', enableGamepad);
+function update4thAxisState() {
+  const disable = !$('#enable4thAxisCheck').prop('checked');
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('checked', editorFakeRotary && !disable);
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('disabled', disable);
 }
 
 const appSettingsDlg = `
@@ -91,7 +157,7 @@ const appSettingsDlg = `
     </div>
 
     <div class="row" style="padding-left:8px;">
-      <div class="cell-sm-6">
+      <div class="cell-sm-5">
         <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Check for updates on startup" id="enableUpdatesCheck" />
       </div>
       <div class="cell-sm-5" id="enableAutoStartCell">
@@ -102,13 +168,42 @@ const appSettingsDlg = `
       <div style="margin:0px 12px;">
         <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Tray Icon" id="enableTrayIconCheck" onclick="updateSettingsState()" />
       </div>
-      <div id="selectTrayIconStyleCell">
+      <div id="selectTrayIconStyleCell" class="ml-2">
         <select data-role="select" id="selectTrayIconStyle" data-filter="false" class="compact-options" style="width:120px;">
           <option value="light" data-template="<div style='display:flex; align-items:baseline; gap:8px;'><img style='position:relative; left:auto; top:4px; width:20px; padding:2px; background-color:#888;' src='./icon_w.png' /> $1</div>"> Light</option>
           <option value="dark"  data-template="<div style='display:flex; align-items:baseline; gap:8px;'><img style='position:relative; left:auto; top:4px; width:20px; padding:2px; background-color:#888;' src='./icon_b.png' /> $1</div>"> Dark</option>
         </select>
       </div>
       <small style="display:none;" id="trayIconNote"><i>The tray icon will be fully removed once the app closes</i></small>
+    </div>
+  </div>
+
+  <div class="row border-top mt-2 bd-dialog">
+    <label class="cell-sm-8 mt-1"><b>Jog Safety</b></label>
+  </div>
+
+  <div class="row ml-3">
+    <label class="cell-sm-3" style="padding-left:0px; padding-top:5px;">Z down speed
+    <span class="far fa-question-circle ml-1 mt-1" data-tippy-content="You can reduce the speed when moving down as a percentage of the current jog speed"></span></label>
+    <div class="cell-sm-3">
+      <input type="number" style="text-align:right;" data-role="input" data-editable="true" data-clear-button="false" data-append="%" id="jogDownModifier" />
+    </div>
+  </div>
+  <div class="row" style="padding-left:8px;">
+    <div class="cell-sm-5">
+      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Disable Z for large steps" id="disableZDist100Check"/>
+      <span class="far fa-question-circle mb-1" data-tippy-content="Disable the Z jog buttons when the largest step size is selected"></span>
+    </div>
+    <div class="cell-sm-5">
+      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Disable continuous Z jog" id="disableZContCheck"/>
+      <span class="far fa-question-circle mb-1" data-tippy-content="Disable the Z jog buttons when continuous is selected"></span>
+    </div>
+  </div>
+  <div class="row" style="padding-left:8px;">
+    <div class="cell-sm-6">
+      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Emulate XYZ soft limits" id="forceSoftLimitsCheck"/>
+      <span class="far fa-question-circle mb-1" data-tippy-content="Continuous jogging on the XYZ axes will be restricted by the machine limits even when the soft limits are disabled.<br>
+        Just like the real soft limits, this works correctly only if the machine is homed"></span>
     </div>
   </div>
 
@@ -132,19 +227,6 @@ const appSettingsDlg = `
     </div>
   </div>
 
-  <div class="row ml-3 mt-1">
-    <label class="cell-sm-3" style="padding-left:0px; padding-top:5px;">Disable Z Jog <span class="far fa-question-circle ml-1"
-      data-tippy-content="You can disable the Z jog buttons for large step sizes or in continuous jogging mode.<br>
-        This is a safety feature to prevent accidental plunge down into the table."></span>:
-    </label>
-    <div class="cell-sm-4">
-      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="For large step sizes" id="disableZDist100Check"/>
-    </div>
-    <div class="cell-sm-4">
-      <input type="checkbox" data-role="checkbox" data-style="2" data-caption="In continuous mode" id="disableZContCheck"/>
-    </div>
-  </div>
-
   <div class="row border-top mt-3 bd-dialog" style="margin-left:-4px; font-weight:700;">
     <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable 3D Viewer" id="enable3DviewerCheck" onclick="updateSettingsState()"/>
     <span class="far fa-question-circle ml-1 mt-2" data-tippy-content="You may try disabling the 3D Viewer for slower computers"></span>
@@ -153,7 +235,7 @@ const appSettingsDlg = `
   <div class="row">
     <div class="cell-sm-6">
       <div class="row" style="padding-left:20px;">
-        <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Skybox/Fog"id="enable3DskyboxCheck" />
+        <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Skybox/Fog" id="enable3DskyboxCheck" />
       </div>
 
       <div class="row" style="padding-left:20px;">
@@ -249,9 +331,111 @@ const appSettingsDlg = `
 
 <div class="section" id="rotarySettings" style="height:500px; flex-direction:column; border-bottom: 0px;">
   <div style="display:flex;">
-    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Hide 4th Axis Controls" id="disable4thAxisCheck" />
-    <span class="far fa-question-circle ml-1 mt-2" data-tippy-content="Hide the 4th axis controls if the controller supports a 4th axis but it is not currently in use"></span>
+    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable Rotary Controls" id="enable4thAxisCheck" onclick="update4thAxisState()" />
+    <div data-tippy-content="Enable the A axis display and jog buttons.<br>
+      This will allow you to control the 4th axis if it exists, or to use the X or Y motor as a rotary axis">
+      <span class="far fa-question-circle ml-1 mt-2"></span>
+    </div>
   </div>
+
+  <div style="display:flex;">
+    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Enable 4th Axis Limit Switch" id="settingRotaryLimitSwitch" />
+    <div data-tippy-content="Enable this if your rotary module is equipped with a limit switch for homing (this is not common, especially on cheaper units).<br>
+      This setting will add a new display in the Help &amp; Troubleshooting screen for monitoring the A axis limit switch status.">
+      <span id="settingRotaryLimitIcon" class="far fa-question-circle ml-1 mt-2"></span>
+    </div>
+  </div>
+
+  <div style="display:flex;">
+    <label class="cell-sm-4" style="padding:5px 0px 5px 4px !important; max-width:28%;">Rotary Orientation <span class="far fa-question-circle ml-1"
+      data-tippy-content="This setting will not alter the G-code. To change the orientation of the G-code, you will have to generate it again in the CAM software with different settings."></span>
+    </label>
+    <div class="cell-sm-4">
+      <select data-role="select" id="settingRotaryAxis" data-filter="false" class="compact-options" data-on-change="updateSettingsState">
+        <option value="x">Along the X Axis</option>
+        <option value="y">Along the Y Axis</option>
+      </select>
+    </div>
+  </div>
+
+  <div style="display:flex;" class="rotary-y">
+    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Connect Rotary to X Motor" id="settingRotaryFakeX" onclick="onFakeRotaryClick('settingRotaryFakeX')" />
+    <span class="far fa-question-circle ml-1 mt-2" data-auto-hide="20000"
+      data-tippy-content="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the X port instead.<br>
+        This setting will instruct the software to replace the A coordinates in the G-code with X. For example <b>G0 X10 Y20 A180</b> will become <b>G0 Y20 X180</b>
+        (the substitution will only work correctly for programs that use millimeter units).<br>
+        The X axis interface will be disabled. The A axis interface will control the machine's X axis.<br><br>
+        Important precautions before you switch:<br>
+      <ul>
+        <li>Before changing the wires, align the X axis to the center of the rotary</li>
+        <li>It is a good idea to turn off power when changing the wires</li>
+        <li>Make sure you change the Grbl settings for the X axis to work with the rotary motor ($101, $111, $121 and $131)</li>
+      </ul>">
+    </span>
+    <a href="#" class="ml-5 mt-1" onclick="socket.emit('openExternalLink', 'fakerotary')"><small><u>Read more about using rotary on a 3-axis machine</u></small></a>
+  </div>
+
+  <div style="display:flex;" class="rotary-x">
+    <input type="checkbox" data-role="checkbox" data-style="2" data-caption="Connect Rotary to Y Motor" id="settingRotaryFakeY" onclick="onFakeRotaryClick('settingRotaryFakeY')" />
+    <span class="far fa-question-circle ml-1 mt-2" data-auto-hide="20000"
+      data-tippy-content="If your controller doesn't have a true 4th axis, you may connect the rotary motor to the Y port instead.<br>
+        This setting will instruct the software to replace the A coordinates in the G-code with Y. For example <b>G0 X10 Y20 A180</b> will become <b>G0 X10 Y180</b>
+        (the substitution will only work correctly for programs that use millimeter units).<br>
+        The Y axis interface will be disabled. The A axis interface will control the machine's Y axis.<br><br>
+        Important precautions before you switch:<br>
+      <ul>
+        <li>Before changing the wires, align the Y axis to the center of the rotary</li>
+        <li>If you have two Y motors, you should disconnect both</li>
+        <li>It is a good idea to turn off power when changing the wires</li>
+        <li>Make sure you change the Grbl settings for the Y axis to work with the rotary motor ($102, $112, $122 and $132)</li>
+      </ul>">
+    </span>
+    <a href="#" class="ml-5 mt-1" onclick="socket.emit('openExternalLink', 'fakerotary')"><small><u>Read more about using rotary on a 3-axis machine</u></small></a>
+  </div>
+
+  <div class="mt-3 border-top bd-dialog"></div>
+  <small class="pt-2">Typically G-code programs that use the rotary assume that the work origin lies on the axis of rotation. If your program requires an offset, enter it here.<br><br>
+    The offset will have no effect on the CNC operation. It is only used to draw the correct toolpath in the 3D View.
+  </small>
+
+  <div class="row mt-2 rotary-y">
+    <div class="cell-sm-3" style="display:flex">
+      <label class="rotary-fake" style="padding-top:5px; padding-left:8px;">X Offset</label>
+      <div class="ml-2 mt-1" data-tippy-content="Enter the X offset from the rotary center. Use a positive number if X0 is to the right of the center, negative otherwise.<br>
+        This is unavailable when the X axis is used to drive the rotary motor">
+        <span class="rotary-fake far fa-question-circle"></span>
+      </div>
+    </div>
+    <div class="cell-sm-5 rotary-fake">
+      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" step="any" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetX" data-on-clear-click="clearRotaryOffset('X')" />
+    </div>
+  </div>
+
+  <div class="row mt-2 rotary-x">
+    <div class="cell-sm-3" style="display:flex">
+      <label class="rotary-fake" style="padding-top:5px; padding-left:8px;">Y Offset</label>
+      <div class="ml-2 mt-1" data-tippy-content="Enter the Y offset from the rotary center. Use a positive number if Y0 is behind the center, negative otherwise.<br>
+        This is unavailable when the Y axis is used to drive the rotary motor">
+        <span class="rotary-fake far fa-question-circle"></span>
+      </div>
+    </div>
+    <div class="cell-sm-5 rotary-fake">
+      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" step="any" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetY" data-on-clear-click="clearRotaryOffset('Y')" />
+    </div>
+  </div>
+
+  <div class="row mt-2">
+    <div class="cell-sm-3" style="display:flex">
+      <label style="padding-top:5px; padding-left:8px;">Z Offset</label>
+      <div class="ml-2 mt-1" data-tippy-content="Enter the Z offset from the rotary center. Use a positive number if Z0 is above the center, negative otherwise">
+        <span class="far fa-question-circle"></span>
+      </div>
+    </div>
+    <div class="cell-sm-5">
+      <input type="number" style="text-align:right; padding-right:0px;" data-role="input" step="any" data-editable="true" data-clear-button="true" data-append="mm" id="settingRotaryOffsetZ" data-on-clear-click="clearRotaryOffset('Z')" />
+    </div>
+  </div>
+
 </div>
 
 <!--<div class="section" id="toolchangeSettings" style="height:500px; flex-direction:column; border-bottom:0px;">
@@ -259,6 +443,45 @@ const appSettingsDlg = `
 
 </div>
 </nav>`;
+
+function clearRotaryOffset(Axis) {
+  $('#settingRotaryOffset' + Axis).val(unit == "in" ? "0.000" : "0.00");
+}
+
+function onFakeRotaryClick(checkbox) {
+  editorFakeRotary = $('#' + checkbox).prop('checked');
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('checked', editorFakeRotary);
+  updateSettingsState();
+}
+
+function updateSettingsState() {
+  const disable3DviewerNew = !$('#enable3DviewerCheck').prop('checked');
+  $('#enable3DskyboxCheck,#enableConeInterpolation,#enable3DgcodepreviewCheck').prop('disabled', disable3DviewerNew);
+  enableViaClass('#viewerOrbitButtonCell', !disable3DviewerNew);
+
+  enableViaClass('#enableConeInterpolationTip', !disable3DviewerNew);
+
+  const trayIcon = $('#enableTrayIconCheck').prop('checked');
+  $('#selectTrayIconStyleCell').toggle(trayIcon);
+  if (laststatus.driver.platform == "linux") {
+    $('#trayIconNote').toggle(laststatus.misc.trayIcon && !trayIcon);
+  }
+
+  const enableKeyboardShortcuts = $('#enableKeyboardShortcuts').prop('checked');
+  enableViaClass('#keyboardAssignmentPrompt', enableKeyboardShortcuts);
+  enableViaClass('#keyboardAssignmentForm', enableKeyboardShortcuts);
+
+  const enableGamepad = $('#enableGamepad').prop('checked');
+  enableViaClass('#gamepadAssignmentPrompt', enableGamepad);
+  enableViaClass('#gamepadAssignmentForm', enableGamepad);
+  enableViaClass('#gamepadSettingsPanel', enableGamepad);
+
+  let axis = $('#settingRotaryAxis').val();
+  $('.rotary-x').toggle(axis == 'x');
+  $('.rotary-y').toggle(axis == 'y');
+
+  enableViaClass('.rotary-fake', !editorFakeRotary);
+}
 
 function applyAppSettings() {
   const disable3DviewerNew = !$('#enable3DviewerCheck').prop('checked');
@@ -290,9 +513,35 @@ function applyAppSettings() {
   }
   socket.emit('enableUpdates', $('#enableUpdatesCheck').prop('checked'));
 
-  disable4thAxis = $('#disable4thAxisCheck').prop('checked');
+  disable4thAxis = !$('#enable4thAxisCheck').prop('checked');
   setSettingBool('disable4thAxis', disable4thAxis);
   updateWcsHistory();
+
+  if (laststatus.comms.connectionStatus < 2 || laststatus.machine.has4thAxis) {
+    rotarySettings.enableLimitSwitch = $('#settingRotaryLimitSwitch').prop('checked');
+    addRemoveClass($('#apinRow').toggle(rotarySettings.enableLimitSwitch), 'hidden', !rotarySettings.enableLimitSwitch);
+  }
+
+  let rotChanged = rotarySettings.orientation != $('#settingRotaryAxis').val();
+  rotarySettings.orientation = $('#settingRotaryAxis').val();
+  rotarySettings.fake = editorFakeRotary && !disable4thAxis;
+
+  let rotOffsetX = parseFloat($('#settingRotaryOffsetX').val());
+  let rotOffsetY = parseFloat($('#settingRotaryOffsetY').val());
+  let rotOffsetZ = parseFloat($('#settingRotaryOffsetZ').val());
+  if (unit == "in") {
+    rotOffsetX *= 25.4;
+    rotOffsetY *= 25.4;
+    rotOffsetZ *= 25.4;
+  }
+  if (rotarySettings.offsetX != rotOffsetX || rotarySettings.offsetY != rotOffsetY || rotarySettings.offsetZ != rotOffsetZ) {
+    rotChanged = true;
+  }
+  rotarySettings.offsetX = rotOffsetX;
+  rotarySettings.offsetY = rotOffsetY;
+  rotarySettings.offsetZ = rotOffsetZ;
+  setSettingObject('rotarySettings', rotarySettings);
+  updateRotaryAxis();
 
   spindleDelay(parseInt($('#spindleDelay').val()));
 
@@ -300,6 +549,12 @@ function applyAppSettings() {
   disableZCont = $('#disableZContCheck').prop('checked');
   setSettingObject('disableZjog', {dist100: disableZDist100, cont: disableZCont});
   evaluateZJogDisable();
+
+  jogDownModifier = Math.max(Math.min($('#jogDownModifier').val(), 100), 1);
+  setSettingNumber('jogDownModifier', jogDownModifier);
+
+  forceSoftLimits = $('#forceSoftLimitsCheck').prop('checked');
+  setSettingBool('forceSoftLimits', forceSoftLimits);
 
   const themeId = $('#selectTheme').val();
   if (themeId != ThemeData.currentThemeId) {
@@ -309,6 +564,11 @@ function applyAppSettings() {
   applyKeyboardSettings();
   applyGamepadSettings();
   updateButtonTooltips();
+  updateWidgetState();
+
+  if (rotChanged && gcodeObject && gcodeObject.userData.flags.a) {
+    regenerateGcodeObject();
+  }
 
   if (reload) {
     reloadPage();
@@ -320,7 +580,7 @@ function cancelAppSettings() {
 }
 
 function showAppSettings(category) {
-  if (!laststatus) return; // not ready
+  if (laststatus.dummy) return; // not ready
 
   if (category) {
     category = category.split(':')[0];
@@ -383,8 +643,32 @@ function showAppSettings(category) {
 
   $('#disableZDist100Check').prop('checked', disableZDist100);
   $('#disableZContCheck').prop('checked', disableZCont);
+  $('#jogDownModifier').val(jogDownModifier);
+  $('#forceSoftLimitsCheck').prop('checked', forceSoftLimits);
 
-  $('#disable4thAxisCheck').prop('checked', disable4thAxis);
+  $('#enable4thAxisCheck').prop('checked', !disable4thAxis);
+
+  const has4thAxis = laststatus.comms.connectionStatus < 2 || laststatus.machine.has4thAxis;
+  $('#settingRotaryLimitSwitch').prop('disabled', !has4thAxis)
+  enableViaClass('#settingRotaryLimitIcon', has4thAxis);
+
+  $('#settingRotaryLimitSwitch').prop('checked', rotarySettings.enableLimitSwitch);
+  $('#settingRotaryAxis').val(rotarySettings.orientation);
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('checked', rotarySettings.fake && !disable4thAxis);
+  $('#settingRotaryFakeX, #settingRotaryFakeY').prop('disabled', disable4thAxis);
+
+  if (unit == "in") {
+    $('#settingRotaryOffsetX, #settingRotaryOffsetY, #settingRotaryOffsetZ').attr('data-append', "inches");
+    $('#settingRotaryOffsetX').val((rotarySettings.offsetX / 25.4).toFixed(3));
+    $('#settingRotaryOffsetY').val((rotarySettings.offsetY / 25.4).toFixed(3));
+    $('#settingRotaryOffsetZ').val((rotarySettings.offsetZ / 25.4).toFixed(3));
+  } else {
+    $('#settingRotaryOffsetX').val(rotarySettings.offsetX.toFixed(2));
+    $('#settingRotaryOffsetY').val(rotarySettings.offsetY.toFixed(2));
+    $('#settingRotaryOffsetZ').val(rotarySettings.offsetZ.toFixed(2));
+  }
+
+  editorFakeRotary = rotarySettings.fake;
 
   initKeyboardEditor();
   initGamepadEditor();
@@ -399,78 +683,18 @@ function showAppSettings(category) {
   updateSettingsState();
 }
 
-function getSettingBool(name, def) {
-  const val = localStorage.getItem(name);
-  if (val == "true") return true;
-  if (val == "false") return false;
-  return def;
-}
-
-function setSettingBool(name, val) {
-  localStorage.setItem(name, val ? "true" : "false");
-}
-
-function getSettingString(name, def) {
-  const val = localStorage.getItem(name);
-  if (typeof val == "string") return val;
-  return def;
-}
-
-function setSettingString(name, val) {
-  localStorage.setItem(name, String(val));
-}
-
-function getSettingEnum(name, list) {
-  const val = localStorage.getItem(name);
-  if (list.includes(val)) return val;
-  return list[0];
-}
-
-function setSettingEnum(name, val) {
-  localStorage.setItem(name, val);
-}
-
-function getSettingNumber(name, def, min, max) {
-  const val = localStorage.getItem(name);
-  if (val != null && val != undefined) {
-    const num = parseFloat(val);
-    if (!isNaN(num)) {
-      if (min != undefined && num < min) return min;
-      if (max != undefined && num > max) return max;
-      return num;
-    }
+function updateRotaryAxis() {
+  if (rotarySettings.fake) {
+    socket.emit('rotaryAxis', rotarySettings.orientation == 'y' ? 'x' : 'y');
+  } else {
+    socket.emit('rotaryAxis', 'a');
   }
-  return def;
+  updateMachineCoordinates();
+  updateGotoLimits();
 }
 
-function setSettingNumber(name, val) {
-  localStorage.setItem(name, String(val));
-}
-
-function getSettingObject(name, def) {
-  let val = localStorage.getItem(name);
-  if (!val) return def;
-  try {
-    val = JSON.parse(val);
-  } catch {
-    return def;
-  }
-  if (typeof val == "object") {
-    let result = {};
-    for (let prop in def) {
-      if (typeof(val[prop]) == typeof(def[prop])) {
-        result[prop] = val[prop];
-      } else {
-        result[prop] = def[prop];
-      }
-    }
-    return result;
-  }
-  return def;
-}
-
-function setSettingObject(name, val) {
-  localStorage.setItem(name, JSON.stringify(val));
+function settingsSocketReady() {
+  updateRotaryAxis();
 }
 
 function initSettings() {
@@ -486,6 +710,23 @@ function initSettings() {
   const disableZjog = getSettingObject('disableZjog', {dist100: false, cont: false});
   disableZDist100 = disableZjog.dist100;
   disableZCont = disableZjog.cont;
+  jogDownModifier = getSettingNumber('jogDownModifier', 100, 1, 100);
+  forceSoftLimits = getSettingBool('forceSoftLimits', false);
+
+  rotarySettings = getSettingObject('rotarySettings', {
+    enableLimitSwitch: false,
+    orientation: 'x',
+    fake: false,
+    offsetX: 0,
+    offsetY: 0,
+    offsetZ: 0,
+  });
+  if (rotarySettings.orientation != 'x') {
+    rotarySettings.orientation = 'y';
+  }
+  if (disable4thAxis) {
+    rotarySettings.fake = false;
+  }
 
   if (localStorage.getItem('disabledWarnings')) {
     try {
@@ -496,6 +737,8 @@ function initSettings() {
     // eslint-disable-next-line no-empty
     } catch {}
   }
+
+  addRemoveClass($('#apinRow').toggle(rotarySettings.enableLimitSwitch), 'hidden', !rotarySettings.enableLimitSwitch);
 }
 
 initSettings();

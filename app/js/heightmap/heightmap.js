@@ -68,10 +68,10 @@ const heightmapSettingsDlg = `
 <div class="row mb-2">
   <label class="cell-sm-3 pt-1" style="padding-left:30px;">Start <span class="far fa-question-circle ml-1" data-tippy-content="Starting front left corner of the heightmap grid"></span></label>
   <div class="cell-sm-4">
-    <input id="heightmapX" type="number" style="text-align:right;" data-role="input" data-prepend="X" data-append="mm" data-clear-button="false" data-editable="true" onchange="heightmapSettingChange()"/>
+    <input id="heightmapX" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="X" data-append="mm" data-clear-button="false" data-editable="true" onchange="heightmapSettingChange()"/>
   </div>
   <div class="cell-sm-4">
-    <input id="heightmapY" type="number" style="text-align:right;" data-role="input" data-prepend="Y" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
+    <input id="heightmapY" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="Y" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
   </div>
 </div>
 
@@ -81,10 +81,10 @@ const heightmapSettingsDlg = `
     <button id="heightmapAutoSize" class="button" onclick="heightmapAutoSize();" style="margin-left:20px; margin-top:-5px; margin-bottom:-5px;">Auto Size</button>
   </label>
   <div class="cell-sm-4">
-    <input id="heightmapW" type="number" style="text-align:right;" data-role="input" data-prepend="X (Width)" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
+    <input id="heightmapW" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="X (Width)" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
   </div>
   <div class="cell-sm-4">
-    <input id="heightmapL" type="number" style="text-align:right;" data-role="input" data-prepend="Y (Length)" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
+    <input id="heightmapL" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="Y (Length)" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
   </div>
 </div>
 
@@ -102,10 +102,10 @@ const heightmapSettingsDlg = `
   <label class="cell-sm-3 pt-1" style="padding-left:30px;">Anchor Point <span class="far fa-question-circle ml-1" data-tippy-content="The anchor point is the location where the initial Z0 measurement will be taken.<br>
     It has to match the Z0 of the G-code."></span></label>
   <div class="cell-sm-4">
-    <input id="heightmapAX" type="number" style="text-align:right;" data-role="input" data-prepend="X" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
+    <input id="heightmapAX" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="X" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
   </div>
   <div class="cell-sm-4">
-    <input id="heightmapAY" type="number" style="text-align:right;" data-role="input" data-prepend="Y" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
+    <input id="heightmapAY" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="Y" data-append="mm" data-clear-button="false" data-editable="true"  onchange="heightmapSettingChange()"/>
   </div>
 </div>
 
@@ -116,10 +116,10 @@ const heightmapSettingsDlg = `
 <div class="row mb-2">
   <label class="cell-sm-3 pt-1" style="padding-left:30px;">Seek <span class="far fa-question-circle ml-1" data-tippy-content="Downward distance and feed rate to use during probing."></span></label>
   <div class="cell-sm-4">
-    <input id="heightmapSeek" type="number" style="text-align:right;" data-role="input" data-prepend="Travel" data-append="mm" data-clear-button="false" data-editable="true" />
+    <input id="heightmapSeek" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="Travel" data-append="mm" data-clear-button="false" data-editable="true" />
   </div>
   <div class="cell-sm-4">
-    <input id="heightmapFeed" type="number" style="text-align:right;" data-role="input" data-prepend="Feed" data-append="mm/min" data-clear-button="false" data-editable="true" />
+    <input id="heightmapFeed" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="Feed" data-append="mm/min" data-clear-button="false" data-editable="true" />
   </div>
 </div>
 
@@ -129,7 +129,7 @@ const heightmapSettingsDlg = `
     For flatter surfaces use smaller numbers to speed up the process.<br>
     This number should be smaller than the Seek distance."></span></label>
   <div class="cell-sm-4">
-    <input id="heightmapRetract" type="number" style="text-align:right;" data-role="input" data-prepend="Travel" data-append="mm" data-clear-button="false" data-editable="true" />
+    <input id="heightmapRetract" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="Travel" data-append="mm" data-clear-button="false" data-editable="true" />
   </div>
 </div>
 
@@ -137,7 +137,7 @@ const heightmapSettingsDlg = `
   <label class="cell-sm-3 pt-1" style="padding-left:30px;">Horizontal Move <span class="far fa-question-circle ml-1" data-tippy-content="Horizontal speed for getting from point to point.<br>
     Higher speed will make the probing faster, but will make potential collisions with the material more serious."></span></label>
   <div class="cell-sm-4">
-    <input id="heightmapFeedXY" type="number" style="text-align:right;" data-role="input" data-prepend="Feed" data-append="mm/min" data-clear-button="false" data-editable="true" />
+    <input id="heightmapFeedXY" type="number" step="any" style="text-align:right;" data-role="input" data-prepend="Feed" data-append="mm/min" data-clear-button="false" data-editable="true" />
   </div>
 </div>
 
@@ -150,18 +150,18 @@ const heightmapSettingsDlg = `
 <div class="row mb-2">
   <label class="cell-sm-3" style="padding-top:6px; padding-left:30px; padding-right:0px;">Min Segment Length <span class="far fa-question-circle ml-1" data-tippy-content="Minimum segment length for linear and arc segments"></span></label>
   <div class="cell-sm-3">
-    <input id="heightmapMinLength" type="number" style="text-align:right;" data-role="input" data-append="mm" data-clear-button="false" data-editable="true" />
+    <input id="heightmapMinLength" type="number" step="any" style="text-align:right;" data-role="input" data-append="mm" data-clear-button="false" data-editable="true" />
   </div>
 </div>
 
 <div class="row mb-2">
   <label class="cell-sm-3" style="margin-bottom:0; padding-top:6px; padding-left:30px;">Z Threshold <span class="far fa-question-circle ml-1" data-tippy-content="How closely the path will follow the surface"></span></label>
   <div class="cell-sm-3">
-    <input id="heightmapZThreshold" type="number" style="text-align:right;" data-role="input" data-append="mm" data-clear-button="false" data-editable="true" />
+    <input id="heightmapZThreshold" type="number" step="any" style="text-align:right;" data-role="input" data-append="mm" data-clear-button="false" data-editable="true" />
   </div>
   <label style="-webkit-box-flex:0; -ms-flex:0 0 18%; flex:0 0 18%; max-width:18%; text-align:right; margin-bottom:0; padding-top:6px;">Arc Threshold <span class="far fa-question-circle ml-1" data-tippy-content="How closely the path will follow the arcs"></span></label>
   <div class="cell-sm-3">
-    <input id="heightmapArcThreshold" type="number" style="text-align:right; max-width:170px;" data-role="input" data-append="mm" data-clear-button="false" data-editable="true" />
+    <input id="heightmapArcThreshold" type="number" step="any" style="text-align:right; max-width:170px;" data-role="input" data-append="mm" data-clear-button="false" data-editable="true" />
   </div>
 </div>
 
@@ -498,7 +498,7 @@ function runHeightmapProbe() {
   heightmapProbeExpected = 1;
   socket.off('prbResult');
   socket.on('prbResult', onHeightmapProbeResult);
-  socket.emit('runJob', {data: gcode, isJob: false, fileName: ""});
+  socket.emit('runJob', gcode);
 }
 
 function showHeightmapError(error, unlock) {
@@ -1225,7 +1225,7 @@ function toggleHeightmapTools() {
 
   if (heightmapSettings.enabled) {
     viewSettings.heightmap = true;
-    $('#viewHeighmtapSetting:checkbox').prop('checked', true);
+    $('#viewHeightmapSetting:checkbox').prop('checked', true);
     activateContentTab('gcodeviewertab');
   }
 }

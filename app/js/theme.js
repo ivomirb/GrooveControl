@@ -28,6 +28,7 @@ const ThemeData = {
         {R: 0, G: 0, B: 1},
         {R: 1, G: 0, B: 1}
       ],
+      GREY_LINE_COLOR: 0x808080,
       CONE_COLOR: 0x2845a7,
       CONE_SPECULAR: 0x081f70,
       SIM_CONE_COLOR: 0x28a745,
@@ -63,6 +64,7 @@ const ThemeData = {
         {R: 0, G: 0, B: 1},
         {R: 1, G: 0, B: 1}
        ],
+      GREY_LINE_COLOR: 0x808080,
       CONE_COLOR: 0x2845a7,
       CONE_SPECULAR: 0x081f70,
       SIM_CONE_COLOR: 0x28a745,
@@ -105,7 +107,6 @@ const ThemeData = {
       ThemeData.init();
 
       // Update the 3D view (mostly, gcode movements will keep old colours until gcode is reloaded)
-      pauseAnimation = true;
       resetSplash();
       $('#splash').show();
       if (webgl) {
@@ -118,8 +119,8 @@ const ThemeData = {
         drawWorkspace();
       }
 
-      clearSceneFlag = true;
-      pauseAnimation = false;
+      regenerateGcodeObject();
+      setViewMode(viewMode, true);
       animateSplash();
     }
   }

@@ -79,16 +79,16 @@ function writeCalcAdefaults() {
   setSettingObject('calcAsteps', settings);
 }
 
-function astepspermm() {
+function astepspermm(param) {
   Metro.dialog.create({
     width: 600,
-    title: "Calculate Steps per degree for A-Axis ($103)",
+    title: "Calculate Steps per degree for rotary axis ($" + param + ")",
     content: grblcalctemplateA,
     actions: [{
         caption: "Apply calculated value to Grbl Settings",
         cls: "js-dialog-close success applyASteps",
         onclick: function() {
-          $('#val-103-input').val($('#calculatedstepsperdeg').val());
+          $('#val-' + param + '-input').val($('#calculatedstepsperdeg').val());
           checkifchanged();
           writeCalcAdefaults();
         }

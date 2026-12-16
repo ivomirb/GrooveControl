@@ -417,6 +417,19 @@ select {
   background-color: #ddd !important;
 }
 
+.table.row-border .tr+.tr,
+.table.row-border tr+tr {
+  border-top: none;
+}
+
+.table.striped tbody tr {
+  background: inherit !important;
+}
+
+.table.striped tbody tr:nth-child(odd of :not(.hidden)) {
+  background: #f8f8f8 !important;
+}
+
 #shortcutsTable {
   border-collapse: collapse;
   width: 100%;

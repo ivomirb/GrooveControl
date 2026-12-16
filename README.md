@@ -17,26 +17,26 @@ More major features are in the works or planned for future releases.
 
 ## Download Groove Control
 
-**Latest version 1.1.0**
+**Latest version 1.0.3**
 
-> **Windows Installer:** [GrooveControl-Setup-1.1.0.exe](https://github.com/ivomirb/GrooveControl/releases/download/v1.1.0/GrooveControl-Setup-1.1.0.exe)
+> **Windows Installer:** [GrooveControl-Setup-1.0.3.exe](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-Setup-1.0.3.exe)
 >
-> **Linux amd64 Installer:** [GrooveControl_1.1.0_amd64.deb](https://github.com/ivomirb/GrooveControl/releases/download/v1.1.0/GrooveControl_1.1.0_amd64.deb)
+> **Linux amd64 Installer:** [GrooveControl_1.0.1_amd64.deb](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl_1.0.1_amd64.deb)
 >
-> **Linux amd64 AppImage:** [GrooveControl-1.1.0.AppImage](https://github.com/ivomirb/GrooveControl/releases/download/v1.1.0/GrooveControl-1.1.0.AppImage)
+> **Linux amd64 AppImage:** [GrooveControl-1.0.3.AppImage](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3.AppImage)
 >
-> **MacOS arm64 Zip:** [GrooveControl-1.1.0-arm64-mac.zip](https://github.com/ivomirb/GrooveControl/releases/download/v1.1.0/GrooveControl-1.1.0-arm64-mac.zip)
+> **MacOS arm64 Zip:** [GrooveControl-1.0.3-arm64-mac.zip](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3-arm64-mac.zip)
 >
-> **MacOS arm64 Installer:** [GrooveControl-1.1.0-arm64.dmg](https://github.com/ivomirb/GrooveControl/releases/download/v1.1.0/GrooveControl-1.1.0-arm64.dmg)
+> **MacOS arm64 Installer:** [GrooveControl-1.0.3-arm64.dmg](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3-arm64.dmg)
 >
-> **MacOS x64 Zip:** [GrooveControl-1.1.0-mac.zip](https://github.com/ivomirb/GrooveControl/releases/download/v1.1.0/GrooveControl-1.1.0-mac.zip)
+> **MacOS x64 Zip:** [GrooveControl-1.0.3-mac.zip](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3-mac.zip)
 >
-> **MacOS x64 Installer:** [GrooveControl-1.1.0.dmg](https://github.com/ivomirb/GrooveControl/releases/download/v1.1.0/GrooveControl-1.1.0.dmg)
+> **MacOS x64 Installer:** [GrooveControl-1.0.3.dmg](https://github.com/ivomirb/GrooveControl/releases/download/v1.0.3/GrooveControl-1.0.3.dmg)
 
-**Older versions**
+<!-- **Older versions**
 
 See all past versions here: [All Releases](https://github.com/ivomirb/GrooveControl/releases)
-
+-->
 **Few things to keep in mind**
 
 * The Windows binaries are signed only with a test certificate, intended to test the GitHub release process.
@@ -57,13 +57,11 @@ Here are the major changes from the original OpenBuilds CONTROL
 
 * **New Feature:** Ability to view and set machine coordinates
 * **New Feature:** Stores a history of work origins and allows for rolling back to a previous one
-* **New Feature:** Support for gamepad. Allows jogging X, Y and Z with the sticks and triggering actions with the buttons
 * **New Feature:** While the job is paused, the Tool Off button can stop the spindle. It will resume automatically
 * **New Feature:** A new setting to insert a delay for a few seconds after the spindle starts up
 * **Improvement:** Corrected the calculations and improved the safety of the "goto zero" buttons
 * **Improvement:** More accurate machine limits, compatible with a variety of homing settings for Grbl, GrblHAL and FluidNC
 * **Improvement:** The Pause and Stop buttons remain available until the very end of the job
-* **Improvement:** More accurate job duration estimate
 * **Improvement:** The Z jog buttons can be disabled for the largest jog step to prevent accidental plunge
 * **Improvement:** A new button to safely cancel a jog move
 * **Improvement:** A new setting to hide the controls for the 4th axis if it is supported, but not used
@@ -71,11 +69,9 @@ Here are the major changes from the original OpenBuilds CONTROL
 * **Improvement:** Doesn't reset the "recently homed" status for errors and alerts that don't invalidate the machine position
 * **Improvement:** The homing button prevents accidental homing, and has a menu for homing a single axis if the hardware supports it
 * **Improvement:** Improved the speed and reliability of the controller detection over USB cable
-* **Improvement:** Stops the CNC machine on exit
 
 ### User Interface
 
-* **New Feature:** On a large screen you can pin two of the main panels to the right side to see 3 of them at once
 * **New Feature:** New button to reload the current G-code file or load from a list of recent files
 * **Improvement:** Removed the dropdown menu from the Open G-code button to save unnecessary mouse click
 * **Improvement:** New dialog for editing all application settings in one place
@@ -140,7 +136,6 @@ The goal is to improve the readability and maintainability for long-term develop
 * Removal of dead, redundant or duplicated code
 * Simplification of convoluted logic with better handling of edge cases and race conditions
 * Use of safer language practices like strict mode, scoped variables, ECMAScript modules
-* A security fix blocks connections from external websites
 * Static code analysis using ESLint
 * Upgrade to the latest Electron framework
 
@@ -181,6 +176,17 @@ These steps work for Windows and Linux, and I suspect it is the same for Mac:
   `sudo chmod 4755 node_modules/electron/dist/chrome-sandbox`
 
 ## Roadmap
+
+### Version 1.1.0
+*Expected end of December '26*
+
+* Add support for a gamepad. Allows you to jog X, Y and Z with the analog sticks. You can assign actions to the gamepad buttons<br><br>
+* Add support for large screens. You can pin one or two panels to the right side of the main window. This way you can see 3 things at the same time, for example have the 3d view on the bottom left, the console on the top right, and the G-code editor on the bottom right<br><br>
+* A more accurate job duration estimate that is based on the machine's speed and acceleration settings<br><br>
+* A new safety feature stops the machine when you exit the app. It avoids leaving the machine moving or the spindle running without anything controlling it
+
+This version will remove the integration with OpenBuilds CAM, since the CAM website is gone. The API that lets the CAM website work with the sender also allows any website to control your machine, which is a gaping security vulnerability. That API is now removed.<br>
+Additionally, the CAM connection was the main reason OpenBuilds CONTROL auto-starts on Windows. Groove Control 1.1.0 turns off the autostart and the tray icon by default (on new installs). They can be turned back on from the settings.
 
 ### Version 1.2.0
 *Expected January-February '27*

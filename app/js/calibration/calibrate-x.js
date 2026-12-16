@@ -39,7 +39,7 @@ const xcaltemplate = `
               <hr>
                <center>
 
-                  <input id="xcalmovedistance" type="number" min="10" max="10000" value="100" data-role="input" data-prepend="Custom Move Distance:" data-append="mm" data-clear-button="false" style="text-align: right;"
+                  <input id="xcalmovedistance" type="number" step="any" min="10" max="10000" value="100" data-role="input" data-prepend="Custom Move Distance:" data-append="mm" data-clear-button="false" style="text-align: right;"
                     data-editable="true" />
                   <p>
                   <button id="xcal100mm" class="button alert" onclick="$('#xcal100mm').attr('disabled', true); $('#xcalcontinue2').attr('disabled', false); jog('X', xcalmovedistance, 1000);"><i class="fas fa-arrow-right"></i> Move X+<span class="xcalmovedistanceval">100</span>mm</button>
@@ -62,7 +62,7 @@ const xcaltemplate = `
                Step 3:  Measure Actual Movement<br>
                <small>Measure the actual distance between your two marks, as accurately as possible, and enter the value the machine moved below.  This will be used to calculate a new actual steps-per-mm value</small><br>
                <hr>
-               <input id="xcaltraveldist" type="number" value="100.0" data-role="input" data-append="mm" data-prepend="<i class='fas fa-arrows-alt-h'></i>" data-clear-button="false">
+               <input id="xcaltraveldist" type="number" step="any" value="100.0" data-role="input" data-append="mm" data-prepend="<i class='fas fa-arrows-alt-h'></i>" data-clear-button="false">
               <small>Enter the distance the machine moved</small>
                <hr>
                <small>current steps/mm * (requested dist / actual dist) = newsteps</small><br>

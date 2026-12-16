@@ -72,7 +72,7 @@ function feedOverride(data) {
       }
     }
     addQRealtime("?");
-    status.machine.overrides.feedOverride = parseInt(reqfro); // Set now, but will be overriden from feedback from Grbl itself in next queryloop
+    status.machine.overrides.feedOverride = parseInt(reqfro); // Set now, but will be overridden from feedback from Grbl itself in next queryloop
   } else {
     debug_log('ERROR: Machine connection not open!');
   }
@@ -134,7 +134,7 @@ function spindleOverride(data) {
       }
     }
     addQRealtime("?");
-    status.machine.overrides.spindleOverride = parseInt(reqsro); // Set now, but will be overriden from feedback from Grbl itself in next queryloop
+    status.machine.overrides.spindleOverride = parseInt(reqsro); // Set now, but will be overridden from feedback from Grbl itself in next queryloop
   } else {
     debug_log('ERROR: Machine connection not open!');
   }
@@ -186,7 +186,7 @@ function jogXY(data) {
 }
 
 // Unused, kept for backwards compatibility
-function jogTo(data) { // data = {x:xVal, y:yVal, z:zVal, mode:0(absulute)|1(relative), feed:fVal}
+function jogTo(data) { // data = {x:xVal, y:yVal, z:zVal, mode:0(absolute)|1(relative), feed:fVal}
   debug_log('JogTo ' + JSON.stringify(data));
   if (status.comms.connectionStatus > 0) {
     if (data.x !== undefined || data.y !== undefined || data.z !== undefined) {

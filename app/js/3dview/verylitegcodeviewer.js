@@ -25,6 +25,7 @@ self.onmessage = function(e) {
     const xArray = new Float32Array(new ArrayBuffer(object.linePoints.length * 4));
     const yArray = new Float32Array(new ArrayBuffer(object.linePoints.length * 4));
     const zArray = new Float32Array(new ArrayBuffer(object.linePoints.length * 4));
+    const aArray = new Float32Array(new ArrayBuffer(object.flags.a ? object.linePoints.length * 4 : 0));
 
     for (let i = 0; i < object.linePoints.length; i++) {
       const point = object.linePoints[i];
@@ -36,6 +37,9 @@ self.onmessage = function(e) {
       xArray[i] = point.x;
       yArray[i] = point.y;
       zArray[i] = point.z;
+      if (object.flags.a) {
+        aArray[i] = point.a;
+      }
     }
 
     const result = {
@@ -53,6 +57,7 @@ self.onmessage = function(e) {
       xArray: xArray,
       yArray: yArray,
       zArray: zArray,
+      aArray: aArray,
     };
 
     self.postMessage(result, [
@@ -63,7 +68,8 @@ self.onmessage = function(e) {
       durationArray.buffer,
       xArray.buffer,
       yArray.buffer,
-      zArray.buffer]);
+      zArray.buffer,
+      aArray.buffer]);
   } catch (ex) {
     self.postMessage({error: ex.toString()});
     throw ex;
@@ -136,6 +142,9 @@ const gcodeHandlers = {
     }
     if (args.z !== undefined && !isNaN(parser.lastPoint.z)) {
       parser.offsetG92.z = parser.lastPoint.z - args.z;
+    }
+    if (args.a !== undefined && !isNaN(parser.lastPoint.a)) {
+      parser.offsetG92.a = parser.lastPoint.a - args.a;
     }
     return false;
   },
@@ -223,16 +232,19 @@ const gcodeModalHandlers = {
 
   // G92.1: clear temporary offset G92
   'G92.1': function(parser) {
-    parser.offsetG92 = {x: 0, y: 0, z: 0};
+    parser.offsetG92 = {x: 0, y: 0, z: 0, a: 0};
+  },
+
+  // G93: feed rate is inverse
+  'G93': function(parser) {
+    parser.feedMode = 93;
+  },
+
+  // G94: feed rate is normal
+  'G94': function(parser) {
+    parser.feedMode = 94;
   },
 };
-
-function calcPointDistance(a, b) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const dz = b.z - a.z;
-  return Math.sqrt(dx*dx + dy*dy + dz*dz);
-}
 
 class GCodeParser {
 
@@ -241,10 +253,11 @@ constructor(handlers, modalHandlers, generateGeo, machineParams) {
   this.modalHandlers = modalHandlers;
   this.src = 0;
   this.offset = 0;
-  this.lastPoint = {x: NaN, y: NaN, z: NaN};
-  this.offsetG92 = {x: 0, y: 0, z: 0};
+  this.lastPoint = {x: NaN, y: NaN, z: NaN, a: NaN};
+  this.offsetG92 = {x: 0, y: 0, z: 0, a: 0};
   this.lastMove = "G1";
   this.feedrate = 0;
+  this.feedMode = 94;
   this.speed = 0;
   this.tool = 0;
   this.relative = false;
@@ -260,12 +273,15 @@ constructor(handlers, modalHandlers, generateGeo, machineParams) {
 
   this.firstX = undefined;
   this.firstY = undefined;
+  this.firstA = undefined;
   this.minX = undefined;
   this.maxX = undefined;
   this.minY = undefined;
   this.maxY = undefined;
   this.minZ = undefined;
   this.maxZ = undefined;
+  this.minA = undefined;
+  this.maxA = undefined;
   this.flags = {g28: false, g30: false, g53: false};
 
   if (machineParams) {
@@ -277,19 +293,26 @@ constructor(handlers, modalHandlers, generateGeo, machineParams) {
   this.machineParams = machineParams;
 }
 
-addLinePoint(point) {
-  if (this.generateGeo) {
-    point.startTime = this.totalTime,
-    this.linePoints.push(point);
+calcPointDistance(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dz = b.z - a.z;
+  if (this.flags.a) {
+    const da = b.a - a.a;
+    return Math.sqrt(dx*dx + dy*dy + dz*dz + da*da);
+  } else {
+    return Math.sqrt(dx*dx + dy*dy + dz*dz);
   }
-  this.linePointCount++;
-  this.totalTime += point.duration;
+}
 
+addLinePoint(point) {
   const x = point.x;
   const y = point.y;
   const z = point.z;
+  const a = point.a;
 
   if (!isNaN(x)) {
+    this.flags.x = true;
     if (this.firstX == undefined) {
       this.firstX = x;
     }
@@ -302,6 +325,7 @@ addLinePoint(point) {
   }
 
   if (!isNaN(y)) {
+    this.flags.y = true;
     if (this.firstY == undefined) {
       this.firstY = y;
     }
@@ -314,6 +338,7 @@ addLinePoint(point) {
   }
 
   if (!isNaN(z)) {
+    this.flags.z = true;
     if (this.minZ == undefined || this.minZ > z) {
       this.minZ = z;
     }
@@ -321,6 +346,29 @@ addLinePoint(point) {
       this.maxZ = z;
     }
   }
+
+  if (!isNaN(a)) {
+    this.flags.a = true;
+    if (this.firstA == undefined) {
+      this.firstA = a;
+    }
+    if (this.minA == undefined || this.minA > a) {
+      this.minA = a;
+    }
+    if (this.maxA == undefined || this.maxA < a) {
+      this.maxA = a;
+    }
+  }
+
+  if (this.generateGeo) {
+    if (!this.flags.a) {
+      delete point.a;
+    }
+    point.startTime = this.totalTime;
+    this.linePoints.push(point);
+  }
+  this.linePointCount++;
+  this.totalTime += point.duration;
 }
 
 createArcPoints(centerX, centerY, startZ, endZ, radius, startAngle, endAngle, plane) {
@@ -335,6 +383,25 @@ createArcPoints(centerX, centerY, startZ, endZ, radius, startAngle, endAngle, pl
       case "G17": points[i] = {x: x, y: y, z: z}; break;
       case "G18": points[i] = {x: y, y: z, z: x}; break;
       case "G19": points[i] = {x: z, y: x, z: y}; break;
+    }
+  }
+
+  return points;
+}
+
+createArcPointsA(centerX, centerY, startZ, endZ, startA, endA, radius, startAngle, endAngle, plane) {
+  const points = new Array(ARC_SEGMENT_COUNT + 1);
+  for (let i = 0; i <= ARC_SEGMENT_COUNT; i++) {
+    const angle = (startAngle * (ARC_SEGMENT_COUNT-i) + endAngle * i) / ARC_SEGMENT_COUNT;
+    const x = centerX + Math.cos(angle) * radius;
+    const y = centerY + Math.sin(angle) * radius;
+    const z = (startZ * (ARC_SEGMENT_COUNT-i) + endZ * i) / ARC_SEGMENT_COUNT;
+    const a = (startA * (ARC_SEGMENT_COUNT-i) + endA * i) / ARC_SEGMENT_COUNT;
+
+    switch (plane) {
+      case "G17": points[i] = {x: x, y: y, z: z, a: a}; break;
+      case "G18": points[i] = {x: y, y: z, z: x, a: a}; break;
+      case "G19": points[i] = {x: z, y: x, z: y, a: a}; break;
     }
   }
 
@@ -372,7 +439,11 @@ createArcFrom2PtsAndCenter(vp1, vp2, center, clockwise) {
           endAngle += 2*Math.PI;
         }
       }
-      return this.createArcPoints(center.x, center.y, vp1.z, vp2.z, radius, startAngle, endAngle, "G17");
+      if (this.flags.a) {
+        return this.createArcPointsA(center.x, center.y, vp1.z, vp2.z, vp1.a, vp2.a, radius, startAngle, endAngle, "G17");
+      } else {
+        return this.createArcPoints(center.x, center.y, vp1.z, vp2.z, radius, startAngle, endAngle, "G17");
+      }
     }
 
     case "G18": { // ZX
@@ -394,7 +465,11 @@ createArcFrom2PtsAndCenter(vp1, vp2, center, clockwise) {
           endAngle += 2*Math.PI;
         }
       }
-      return this.createArcPoints(center.z, center.x, vp1.y, vp2.y, radius, startAngle, endAngle, "G18");
+      if (this.flags.a) {
+        return this.createArcPointsA(center.z, center.x, vp1.y, vp2.y, vp1.a, vp2.a, radius, startAngle, endAngle, "G18");
+      } else {
+        return this.createArcPoints(center.z, center.x, vp1.y, vp2.y, radius, startAngle, endAngle, "G18");
+      }
     }
 
     case "G19": { // YZ
@@ -416,7 +491,11 @@ createArcFrom2PtsAndCenter(vp1, vp2, center, clockwise) {
           endAngle += 2*Math.PI;
         }
       }
-      return this.createArcPoints(center.y, center.z, vp1.x, vp2.x, radius, startAngle, endAngle, "G19");
+      if (this.flags.a) {
+        return this.createArcPointsA(center.y, center.z, vp1.x, vp2.x, vp1.a, vp2.a, radius, startAngle, endAngle, "G19");
+      } else {
+        return this.createArcPoints(center.y, center.z, vp1.x, vp2.x, radius, startAngle, endAngle, "G19");
+      }
     }
   }
 }
@@ -426,11 +505,13 @@ addArcSegment(args, p1, p2, arcInfo) {
   const vp2 = {
     x: isNaN(p2.x) ? 0 : p2.x,
     y: isNaN(p2.y) ? 0 : p2.y,
-    z: isNaN(p2.z) ? 0 : p2.z};
+    z: isNaN(p2.z) ? 0 : p2.z,
+    a: isNaN(p2.a) ? 0 : p2.a};
   const vp1 = {
     x: isNaN(p1.x) ? vp2.x : p1.x,
     y: isNaN(p1.y) ? vp2.y : p1.y,
-    z: isNaN(p1.z) ? vp2.z : p1.z};
+    z: isNaN(p1.z) ? vp2.z : p1.z,
+    a: isNaN(p1.a) ? vp2.a : p1.a};
 
   // if this is an R arc gcode command, we're given the radius, so we
   // don't have to calculate it. however we need to determine center
@@ -504,14 +585,19 @@ addArcSegment(args, p1, p2, arcInfo) {
 
   const arcPoints = this.createArcFrom2PtsAndCenter(vp1, vp2, center, arcInfo.clockwise);
 
+  const segLength = this.calcPointDistance(arcPoints[0], arcPoints[1]);
   let duration = 0;
-  const feed = this.feedrate > 0 ? this.feedrate : 1000;
-  // calc length of one segment of the arc, they should all be the same
-  const segLength = calcPointDistance(arcPoints[0], arcPoints[1]);
-  if (segLength > 0) {
-    duration = segLength / feed;
-    duration = duration * TIME_FUDGE_FACTOR;
+  let feed = this.feedrate > 0 ? this.feedrate : 1000;
+  if (this.feedMode == 93) {
+    duration = 1 / (this.feedrate * (arcPoints.length - 1));
+    feed = Math.max(segLength / duration, 1);
+  } else {
+    // calc length of one segment of the arc, they should all be the same
+    if (segLength > 0) {
+      duration = segLength / feed;
+    }
   }
+  duration = duration * TIME_FUDGE_FACTOR;
 
   // The first point of the arc matches the starting position and should normally be skipped.
   // However if this is an edge case where the arc is the first command, add the first point with time 0
@@ -522,6 +608,7 @@ addArcSegment(args, p1, p2, arcInfo) {
       x: arcPoints[0].x,
       y: arcPoints[0].y,
       z: arcPoints[0].z,
+      a: arcPoints[0].a,
       g: 2,
       duration: 0,
       feed: feed,
@@ -534,6 +621,7 @@ addArcSegment(args, p1, p2, arcInfo) {
       x: arcPoints[i].x,
       y: arcPoints[i].y,
       z: arcPoints[i].z,
+      a: arcPoints[i].a,
       g: 2,
       duration: duration,
       feed: feed,
@@ -546,27 +634,32 @@ addLineSegment(args, p1, p2) {
   const vp2 = {
     x: isNaN(p2.x) ? 0 : p2.x,
     y: isNaN(p2.y) ? 0 : p2.y,
-    z: isNaN(p2.z) ? 0 : p2.z};
+    z: isNaN(p2.z) ? 0 : p2.z,
+    a: isNaN(p2.a) ? 0 : p2.a};
   const vp1 = {
     x: isNaN(p1.x) ? vp2.x : p1.x,
     y: isNaN(p1.y) ? vp2.y : p1.y,
-    z: isNaN(p1.z) ? vp2.z : p1.z};
+    z: isNaN(p1.z) ? vp2.z : p1.z,
+    a: isNaN(p1.a) ? vp2.a : p1.a};
 
-  const dist = calcPointDistance(vp1, vp2);
+  const dist = this.calcPointDistance(vp1, vp2);
 
   let duration = 0;
   let feed;
-  if (this.machineParams) {
-    // the "10000" for G0 will be capped by the machineParams during recalcTotalTime
-    feed = args.g == 0 ? 10000 : (this.feedrate ? this.feedrate : 1000);
+  if (args.g != 0 && this.feedMode == 93) {
+    duration = 1 / this.feedrate;
+    feed = dist / duration;
   } else {
-    // the "1000" for G0 will be replaced during simulation with the real rapid rate from $110
-    feed = args.g == 0 ? 1000 : (this.feedrate ? this.feedrate : 1000);
-  }
-  if (dist > 0) {
+    if (this.machineParams) {
+      // the "10000" for G0 will be capped by the machineParams during recalcTotalTime
+      feed = args.g == 0 ? 10000 : (this.feedrate ? this.feedrate : 1000);
+    } else {
+      // the "1000" for G0 will be replaced during simulation with the real rapid rate from $110
+      feed = args.g == 0 ? 1000 : (this.feedrate ? this.feedrate : 1000);
+    }
     duration = dist / feed;
-    duration = duration * TIME_FUDGE_FACTOR;
   }
+  duration = duration * TIME_FUDGE_FACTOR;
 
   this.addLinePoint({
     src: this.src,
@@ -574,6 +667,7 @@ addLineSegment(args, p1, p2) {
     x: p2.x,
     y: p2.y,
     z: p2.z,
+    a: p2.a,
     g: args.g,
     duration: duration,
     feed: feed,
@@ -607,16 +701,18 @@ handleLineCommand(args) {
     x: args.x !== undefined ? args.x + origin.x: this.lastPoint.x,
     y: args.y !== undefined ? args.y + origin.y: this.lastPoint.y,
     z: args.z !== undefined ? args.z + origin.z: this.lastPoint.z,
+    a: args.a !== undefined ? args.a + origin.a: this.lastPoint.a,
   };
 
   this.addLineSegment(args, this.lastPoint, newPoint);
   if (!isNaN(newPoint.x)) this.lastPoint.x = newPoint.x;
   if (!isNaN(newPoint.y)) this.lastPoint.y = newPoint.y;
   if (!isNaN(newPoint.z)) this.lastPoint.z = newPoint.z;
+  if (!isNaN(newPoint.a)) this.lastPoint.a = newPoint.a;
 }
 
 handleArcCommand(args) {
-  if (args.x === undefined && args.y === undefined && args.z === undefined) {
+  if (args.x === undefined && args.y === undefined && args.z === undefined && args.a === undefined) {
     return; // needs a motion on at least one axis
   }
 
@@ -626,6 +722,7 @@ handleArcCommand(args) {
     x: args.x !== undefined ? args.x + origin.x: this.lastPoint.x,
     y: args.y !== undefined ? args.y + origin.y: this.lastPoint.y,
     z: args.z !== undefined ? args.z + origin.z: this.lastPoint.z,
+    a: args.a !== undefined ? args.a + origin.a: this.lastPoint.a,
   };
   if (args.r !== undefined) {
     arcInfo.r = args.r;
@@ -644,6 +741,7 @@ handleArcCommand(args) {
   if (!isNaN(newPoint.x)) this.lastPoint.x = newPoint.x;
   if (!isNaN(newPoint.y)) this.lastPoint.y = newPoint.y;
   if (!isNaN(newPoint.z)) this.lastPoint.z = newPoint.z;
+  if (!isNaN(newPoint.a)) this.lastPoint.a = newPoint.a;
 }
 
 parseLine(text, src, offset) {
@@ -764,10 +862,14 @@ parseGcode(gcode) {
     }
   }
 
-  this.flags.x = this.firstX != undefined;
-  this.flags.y = this.firstY != undefined;
-  this.flags.z = this.firstZ != undefined;
-  this.flags.a = false;
+  // replace A=NaN with the first known coordinate
+  if (this.flags.a) {
+    for (let point of this.linePoints) {
+      if (isNaN(point.a)) {
+        point.a = this.firstA || 0;
+      }
+    }
+  }
 
   if (this.machineParams) {
     this.recalcTotalTime();
@@ -816,19 +918,27 @@ computeMoveTime(v1, v2, v3, dist, accel) {
   }
 }
 
-computeMaxFeed(dx, dy, dz) {
+computeMaxFeed(dx, dy, dz, da) {
   let tx = Math.abs(dx / this.machineParams.xMaxFeed);
   let ty = Math.abs(dy / this.machineParams.yMaxFeed);
   let tz = Math.abs(dz / this.machineParams.zMaxFeed);
   let t = Math.max(tx, Math.max(ty, tz));
+  if (this.flags.a) {
+    let ta = Math.abs(da / this.machineParams.aMaxFeed);
+    t = Math.max(t, ta);
+  }
   return 1 / t;
 }
 
-computeMaxAccel(dx, dy, dz) {
+computeMaxAccel(dx, dy, dz, da) {
   let tx = Math.abs(dx / this.machineParams.xAccel);
   let ty = Math.abs(dy / this.machineParams.yAccel);
   let tz = Math.abs(dz / this.machineParams.zAccel);
   let t = Math.max(tx, Math.max(ty, tz));
+  if (this.flags.a) {
+    let ta = Math.abs(da / this.machineParams.aAccel);
+    t = Math.max(t, ta);
+  }
   return 1 / t;
 }
 
@@ -838,7 +948,7 @@ recalcTotalTime() {
 
   linePoints[0].duration = 0;
   let curPoint;
-  let dx1, dy1, dz1, len1;
+  let dx1, dy1, dz1, da1, len1;
 
   // find first point
   let pointIdx = 1;
@@ -848,12 +958,14 @@ recalcTotalTime() {
     dx1 = curPoint.x - linePoints[0].x;
     dy1 = curPoint.y - linePoints[0].y;
     dz1 = curPoint.z - linePoints[0].z;
-    len1 = Math.sqrt((dx1*dx1) + (dy1*dy1) + (dz1*dz1));
+    da1 = this.flags.a ? curPoint.a - linePoints[0].a : 0;
+    len1 = Math.sqrt((dx1*dx1) + (dy1*dy1) + (dz1*dz1) + (da1*da1));
 
     if (len1 > 0) {
       dx1 /= len1;
       dy1 /= len1;
       dz1 /= len1;
+      da1 /= len1;
       break;
     }
 
@@ -862,7 +974,7 @@ recalcTotalTime() {
 
   let prevFeed = 0;
   for (pointIdx++; pointIdx <= linePoints.length; pointIdx++) {
-    let dx2, dy2, dz2;
+    let dx2, dy2, dz2, da2;
     let len2;
     let nextFeed;
     let nextPoint;
@@ -871,7 +983,8 @@ recalcTotalTime() {
       dx2 = nextPoint.x - curPoint.x;
       dy2 = nextPoint.y - curPoint.y;
       dz2 = nextPoint.z - curPoint.z;
-      len2 = Math.sqrt((dx2*dx2) + (dy2*dy2) + (dz2*dz2));
+      da2 = this.flags.a ? nextPoint.a - curPoint.a : 0;
+      len2 = Math.sqrt((dx2*dx2) + (dy2*dy2) + (dz2*dz2) + (da2*da2));
       if (len2 == 0) {
         // no movement, skip to the next point
         curPoint.duration = 0;
@@ -880,19 +993,21 @@ recalcTotalTime() {
       dx2 /= len2;
       dy2 /= len2;
       dz2 /= len2;
+      da2 /= len2;
       nextFeed = nextPoint.feed / 60;
     } else {
       dx2 = 0;
       dy2 = 0;
       dz2 = 0;
+      da2 = 0;
       len2 = 0;
       nextFeed = 0;
     }
 
-    let accel = this.computeMaxAccel(dx1, dy1, dz1);
-    let maxFeed = this.computeMaxFeed(dx1, dy1, dz1);
+    let accel = this.computeMaxAccel(dx1, dy1, dz1, da1);
+    let maxFeed = this.computeMaxFeed(dx1, dy1, dz1, da1);
     let curFeed = Math.min(curPoint.feed / 60, maxFeed);
-    let endFeed = Math.max(Math.min((dx1*dx2 + dy1*dy2 + dz1*dz2) * nextFeed, curFeed), 0);
+    let endFeed = Math.max(Math.min((dx1*dx2 + dy1*dy2 + dz1*dz2 + da1*da2) * nextFeed, curFeed), 0);
 
     let {time, feed} = this.computeMoveTime(prevFeed, curFeed, endFeed, len1, accel);
     curPoint.duration = time / 60;
@@ -902,6 +1017,7 @@ recalcTotalTime() {
     dx1 = dx2;
     dy1 = dy2;
     dz1 = dz2;
+    da1 = da2;
     len1 = len2;
   }
 
@@ -929,6 +1045,8 @@ function createObjectFromGCode(gcode, generateGeo, machineParams) {
       maxY: parser.maxY,
       minZ: parser.minZ,
       maxZ: parser.maxZ,
+      minA: parser.flags ? parser.minA : 0,
+      maxA: parser.flags ? parser.maxA : 0,
     },
     toolRanges: parser.toolRanges,
     flags: parser.flags,

@@ -3,6 +3,7 @@
 // System dependencies
 import _ from 'lodash';
 import multer from 'multer';
+import zlib from 'node:zlib';
 
 import {
   ReadlineParser
@@ -27,6 +28,7 @@ import {
 import {
   app,
   serverEmit,
+  serverEmitApp,
   serverEmitOutput,
   addConnectionHandler,
   addDocReadyHandler,
@@ -57,17 +59,18 @@ var queueCounterLoop;
 const sentBuffer = [];
 
 // Job info
-var jobStartTime = false;
-var jobIsJob = false;
 var jobStatusInternal = 0; // 0 - no job, 1 - running, 2 - jog job running, 3 - wait for idle, 4 - jog job waiting for idle
-var queueLengthInternal;
+var jobStatusData = undefined;
 var jobCompletedMsg = ""; // message sent when job is done
 var pendingJobCallbacks = [];
 var currentGcode = ""; // the gcode for the current job
+var currentGcodeCrc = undefined;
 var pendingStop = 0; // 0 - no stop, 1 - just issued (ignore next status), 2 - waiting for idle or hold:0
 var pendingStopTimeout = undefined;
 var finalizeStopCallback = undefined;
 const finalizeStopStates = ["Idle", "Alarm", "Hold:0", "Door:0", "Door:1"]; // stop is complete if one of these states is reached
+var rotaryAxis;
+var rotaryAxisUpper;
 
 const GRBL_RX_BUFFER_SIZE = 127;
 const GRBLHAL_RX_BUFFER_SIZE = 1023;
@@ -93,7 +96,7 @@ function parseStatusReport(data) {
   const state = data.substring(1, data.search(/,|\||>/));
   status.comms.runStatus = state;
   if (state == "Idle") {
-    if (jobStatusInternal >= 3 && (new Date().getTime()) > jobStartTime + 100) {
+    if (jobStatusInternal >= 3 && (new Date().getTime()) > jobStatusData.startTime + 100) {
       finalizeJob(true); // Idle after at least 100ms after the "ok" for the last line, declare the job as done
     }
     if (status.comms.connectionStatus == 5) {
@@ -113,10 +116,19 @@ function parseStatusReport(data) {
     const wcoLen = data.substr(startWCO).search(/>|\|/);
     const wcoArray = data.substr(startWCO, wcoLen).split(',', 4).map((x) => parseFloat(x));
 
-    const xOffset = wcoArray[0] * statusScaleXYZ;
-    const yOffset = wcoArray[1] * statusScaleXYZ;
-    const zOffset = wcoArray[2] * statusScaleXYZ;
-    const aOffset = wcoArray.length > 3 ? wcoArray[3] * statusScaleA : 0;
+    let xOffset = wcoArray[0] * statusScaleXYZ;
+    let yOffset = wcoArray[1] * statusScaleXYZ;
+    let zOffset = wcoArray[2] * statusScaleXYZ;
+    let aOffset = 0;
+    if (rotaryAxis == 'a') {
+      aOffset = wcoArray.length > 3 ? wcoArray[3] *statusScaleA : 0;
+    } else if (rotaryAxis == 'x') {
+      aOffset = xOffset;
+      xOffset = 0;
+    } else if (rotaryAxis == 'y') {
+      aOffset = yOffset;
+      yOffset = 0;
+    }
 
     const offset1 = {...status.machine.position.offset};
     status.machine.position.offset.x = parseFloat(xOffset.toFixed(config.posDecimals));
@@ -143,7 +155,16 @@ function parseStatusReport(data) {
     let xPos = posArray[0] * statusScaleXYZ;
     let yPos = posArray[1] * statusScaleXYZ;
     let zPos = posArray[2] * statusScaleXYZ;
-    let aPos = status.machine.has4thAxis ? posArray[3] * statusScaleA : 0;
+    let aPos = 0;
+    if (rotaryAxis == 'a') {
+      aPos = status.machine.has4thAxis ? posArray[3] * statusScaleA : 0;
+    } else if (rotaryAxis == 'x') {
+      aPos = xPos;
+      xPos = 0;
+    } else if (rotaryAxis == 'y') {
+      aPos = yPos;
+      yPos = 0;
+    }
 
     if (isMPos) {
       //If the status includes machine coordinates, subtract the offset to convert to work space
@@ -454,6 +475,9 @@ function handleProbe(data, report) {
   const success = data.split(':')[2].split(']')[0];
   status.machine.probe.x = prbData[0];
   status.machine.probe.y = prbData[1];
+  if (rotaryAxis != 'a') {
+    status.machine.probe[rotaryAxis] = 0;
+  }
   status.machine.probe.z = prbData[2].split(':')[0];
   status.machine.probe.state = success;
   if (report) {
@@ -487,7 +511,7 @@ function handleGreeting(data, command) {
     else if (data.startsWith("[FIRMWARE:grblHAL]")) {
       status.machine.firmware.type = "grbl";
       status.machine.firmware.platform = "grblHAL";
-      // Parse version from seperate [VER:...] line not here for this response
+      // Parse version from separate [VER:...] line not here for this response
     }
     else if (data.includes("FluidNC")) { // Grbl 3.6 [FluidNC v3.6.5 (wifi) '$' for help]
       status.machine.firmware.type = "grbl";
@@ -560,13 +584,16 @@ function handleOK(data, command) {
 
   serverEmit('ok', command);
   sentBuffer.shift();
+  status.comms.queue = gcodeQueue.length - queuePointer + sentBuffer.length;
   if (command == "$CD") {
-    serverEmit('fluidncConfig', fluidncConfig);
+    serverEmitApp('fluidncConfig', fluidncConfig);
   }
   status.comms.blocked = false;
-  const idx = queuePointer - sentBuffer.length;
-  const isJob = jobStatusInternal > 0 && jobIsJob;
-  serverEmit('queueCount', [gcodeQueue.length - idx, gcodeQueue.length, isJob, isJob ? gcodeQueueLines[idx] : undefined]);
+  if (jobStatusInternal > 0) {
+    jobStatusData.done = queuePointer - sentBuffer.length;
+    jobStatusData.line = gcodeQueueLines[jobStatusData.done];
+    emitJobStatus();
+  }
   if (queuePointer < gcodeQueue.length) {
     send1Q();
   }
@@ -576,6 +603,12 @@ function handleOK(data, command) {
       jobStatusInternal += 2; // last command was accepted, just wait for idle
     }
   }
+}
+
+function emitJobStatus() {
+  jobStatusData.currentTime = new Date().getTime();
+  serverEmitApp('jobStatus', jobStatusData);
+  jogWindowProgress(jobStatusData.done / jobStatusData.total);
 }
 
 function handleAlarm(data, command) {
@@ -693,16 +726,22 @@ function onParserData(data) {
       status.machine.position.work.x = parseFloat((status.machine.position.work.x * ds).toFixed(config.posDecimals));
       status.machine.position.work.y = parseFloat((status.machine.position.work.y * ds).toFixed(config.posDecimals));
       status.machine.position.work.z = parseFloat((status.machine.position.work.z * ds).toFixed(config.posDecimals));
+      if (rotaryAxis != 'a') {
+        status.machine.position.offset.a = parseFloat((status.machine.position.offset.a * ds).toFixed(config.posDecimals));
+        status.machine.position.work.a = parseFloat((status.machine.position.work.a * ds).toFixed(config.posDecimals));
+      }
       status.machine.overrides.realFeed *= ds;
       statusScaleXYZ = newScaleXYZ;
     }
 
     const newScaleA = (persistentConfig.grblInchScaleA && status.machine.firmware.platform == "gnea") ? newScaleXYZ : 1;
     if (statusScaleA != newScaleA) {
-      const ds = newScaleA / statusScaleA;
-      status.machine.position.offset.a = parseFloat((status.machine.position.offset.a * ds).toFixed(config.posDecimals));
-      status.machine.position.work.a = parseFloat((status.machine.position.work.a * ds).toFixed(config.posDecimals));
-      status.machine.overrides.realFeed *= ds;
+      if (rotaryAxis == 'a') {
+        const ds = newScaleA / statusScaleA;
+        status.machine.position.offset.a = parseFloat((status.machine.position.offset.a * ds).toFixed(config.posDecimals));
+        status.machine.position.work.a = parseFloat((status.machine.position.work.a * ds).toFixed(config.posDecimals));
+        status.machine.overrides.realFeed *= ds;
+      }
       statusScaleA = newScaleA;
     }
   }
@@ -755,10 +794,11 @@ function onGrblDetected() {
   }
   debug_log("GRBL detected");
   setTimeout(function() {
-    serverEmit('grbl', status.machine.firmware);
+    serverEmitApp('grbl', status.machine.firmware);
   }, 100)
   // Start interval for status queries
   clearInterval(grblStatusLoop);
+  grblStatusLoop = undefined;
   if (status.machine.firmware.platform != "FluidNC") { // FluidNC uses a different method to get status
     grblStatusLoop = setInterval(function() {
       if (status.comms.connectionStatus > 0) {
@@ -929,46 +969,53 @@ function addLinesToQueue(data, isJob) {
   return !empty;
 }
 
+function runSimpleJob(object, callback) {
+  if (typeof object == 'string') {
+    runJob({gcode: object}, callback);
+  } else {
+    runJob({gcode: object.data, completedMsg: object.completedMsg}, callback);
+  }
+}
+
+function runJobCrc(data, crcCallback) {
+  if (data.crc != currentGcodeCrc) {
+    console.error("JOB CRC DOESN'T MATCH", "REQUESTED", data.crc, "CURRENT", currentGcodeCrc);
+    crcCallback(false);
+  } else {
+    crcCallback(true);
+    runJob({gcode: currentGcode, isJob: true});
+  }
+}
+
 function runJob(object, callback) {
   if (status.comms.connectionStatus < 2 || pendingStop > 0) {
     if (callback) {
       callback(false);
     }
-    return;
+    return false;
   }
 
-  jobStartTime = false;
-  const data = object.data;
+  const gcode = object.gcode;
 
-  jobIsJob = object.isJob;
-  jobStartTime = new Date().getTime();
-  if (object.isJob) {
-    setCurrentGcode(data);
-  }
-
-  if (object.completedMsg) {
-    jobCompletedMsg = object.completedMsg
-  }
-
-  if (data && addLinesToQueue(data, true)) {
-    // Start interval for qCount messages to socket clients
-    queueCounterLoop = setInterval(function() {
-      const idx = queuePointer - sentBuffer.length;
-      const isJob = jobStatusInternal > 0 && jobIsJob;
-      status.comms.queue = gcodeQueue.length - idx;
-      if (gcodeQueue.length > 0) {
-        serverEmit('queueCount', [status.comms.queue, gcodeQueue.length, isJob, isJob ? gcodeQueueLines[idx] : undefined]);
-        jogWindowProgress(idx / gcodeQueue.length);
-      } else if (jobStatusInternal > 0) {
-        serverEmit('queueCount', [0, queueLengthInternal, isJob, undefined]);
-        jogWindowProgress(1);
-      } else {
-        serverEmit('queueCount', [0, 0, false, undefined]);
-        jogWindowProgress(0);
-      }
-    }, 1000);
+  if (gcode && addLinesToQueue(gcode, true)) {
     jobStatusInternal = 1;
-    queueLengthInternal = gcodeQueue.length;
+    gcodeQueueLines.push(gcodeQueueLines.at(-1) + 1);
+    const currentTime = new Date().getTime();
+    const done = queuePointer - sentBuffer.length;
+    jobStatusData = {
+      isJob: object.isJob,
+      done: done,
+      total: gcodeQueue.length,
+      line: gcodeQueueLines[done],
+      startTime: currentTime,
+      currentTime: currentTime,
+    };
+
+    emitJobStatus();
+    if (queueCounterLoop == undefined) {
+      queueCounterLoop = setInterval(emitJobStatus, 1000); // send status every second in case of a multi-second command
+    }
+
     status.misc.jobStatus = 1;
     send1Q(); // send first line
     status.comms.connectionStatus = 3;
@@ -977,13 +1024,24 @@ function runJob(object, callback) {
       pendingJobCallbacks.push({
         callback: callback,
         report: {
-          startTime: jobStartTime,
+          startTime: currentTime,
         }
       });
     }
-  } else if (callback) {
+
+    if (object.isJob) {
+      setCurrentGcode(gcode);
+    }
+
+    if (object.completedMsg) {
+      jobCompletedMsg = object.completedMsg;
+    }
+    return true;
+  }
+  else if (callback) {
     callback(false);
   }
+  return false;
 }
 
 function runCommand(data) {
@@ -1014,10 +1072,6 @@ function calcBufferSpace() {
 function send1Q() {
   if (analogJogState != 0 || mpgJogState != 0) return; // can't send during jogging
   if (status.comms.connectionStatus > 0) {
-    if (queuePointer == 0) {
-      const isJob = jobStatusInternal > 0 && jobIsJob;
-      serverEmit('queueCount', [gcodeQueue.length, gcodeQueue.length, isJob, isJob ? gcodeQueueLines[0] : undefined]);
-    }
     while (queuePointer < gcodeQueue.length && !status.comms.blocked && !status.comms.paused) {
       const spaceLeft = calcBufferSpace();
 
@@ -1052,10 +1106,9 @@ function clearGcodeQueue(success) {
       failed: !success,
     }
     serverEmit('queueComplete', data);
-    const queueLeft = gcodeQueue.length - queuePointer + sentBuffer.length;
-    const queueTotal = gcodeQueue.length;
-    const isJob = jobStatusInternal > 0 && jobIsJob;
-    serverEmit('queueCount', [queueLeft, queueTotal, isJob, undefined]);
+    if (jobStatusInternal > 0) {
+      emitJobStatus();
+    }
   }
 
   status.comms.queue = 0;
@@ -1065,11 +1118,9 @@ function clearGcodeQueue(success) {
 
   if (!success) {
     finalizeJob(false); // on failure, also finalize the job right now
-    clearInterval(queueCounterLoop);
     jogWindowProgress(0);
   } else if (jobStatusInternal == 0 && status.comms.connectionStatus > 2 && status.comms.connectionStatus < 5) {
     status.comms.connectionStatus = 2; // finished non-job queue
-    clearInterval(queueCounterLoop);
     jogWindowProgress(0);
   }
 }
@@ -1077,6 +1128,7 @@ function clearGcodeQueue(success) {
 // If a job is currently in progress, sends the jobComplete message
 function finalizeJob(success) {
   if (jobStatusInternal > 0) {
+    emitJobStatus();
     for (let job of pendingJobCallbacks) {
       job.report.endTime = new Date().getTime();
       job.report.success = success;
@@ -1085,22 +1137,22 @@ function finalizeJob(success) {
     }
     pendingJobCallbacks.length = 0;
     const data = {
-      completed: true, // always true, kept for backwards compatibility
       failed: !success,
+      isJob: jobStatusData.isJob,
       jobCompletedMsg: jobCompletedMsg,
-      jobStartTime: jobIsJob ? jobStartTime : false,
+      jobStartTime: jobStatusData.startTime,
       jobEndTime: new Date().getTime()
     }
-    serverEmit('jobComplete', data);
+    serverEmitApp('jobComplete', data);
     jobCompletedMsg = "";
-    jobStartTime = false;
     jobStatusInternal = 0;
-    queueLengthInternal = 0;
+    jobStatusData = undefined;
     status.misc.jobStatus = 0;
     if (status.comms.connectionStatus != 5) {
       status.comms.connectionStatus = 2;
     }
     clearInterval(queueCounterLoop);
+    queueCounterLoop = undefined;
     jogWindowProgress(0);
   }
 }
@@ -1114,9 +1166,33 @@ const modalCommandsRegExp = new RegExp(modalCommands.join("|"));
 
 // Returns true if a modal command was found
 function addQToEnd(gcode) {
+  const testGcode = gcode.toUpperCase();
+
+  if (rotaryAxisUpper != 'A') {
+    let Aindex = testGcode.indexOf('A');
+    const Windex = testGcode.indexOf(rotaryAxisUpper);
+    if (Windex >= 0) {
+      const tail = gcode.slice(Windex + 1);
+      const nextWord = tail.search(/[A-Z]/);
+      gcode = gcode.slice(0, Windex);
+      if (nextWord >= 0) {
+        gcode += tail.slice(nextWord);
+        if (Aindex > Windex) {
+          Aindex -= nextWord + 1; // account for the removed characters
+        }
+      }
+      if (testGcode.startsWith("$J=") && gcode.search(/[XYZA]/) < 0) {
+        // Special case for jog command with no coordinates - which will move all axes to 0. In this case add the original line as a comment
+        gcodeQueue.push("; " + testGcode);
+        return false;
+      }
+    }
+    if (Aindex >= 0) {
+      gcode = gcode.slice(0, Aindex) + rotaryAxisUpper + gcode.slice(Aindex + 1);
+    }
+  }
   gcodeQueue.push(gcode);
 
-  const testGcode = gcode.toUpperCase();
   if (testGcode.includes("$H")) {
     status.machine.modals.homedRecently = true;
   }
@@ -1260,8 +1336,8 @@ function sendAnalogJogCommand() {
       dt /= 2; // use 5ms for machines with larger planning buffer to improve cornering responsiveness
     }
 
-    let dx = analogJogDir.dx;
-    let dy = analogJogDir.dy;
+    let dx = rotaryAxis == 'x' ? 0 : analogJogDir.dx;
+    let dy = rotaryAxis == 'y' ? 0 : analogJogDir.dy;
     if (Math.abs(dx) < analogJogDeadzone.x) {
       dx = 0;
     } else if (analogJogDeadzone.x > 0) {
@@ -1286,12 +1362,12 @@ function sendAnalogJogCommand() {
       let dy1 = analogJogPosition.y;
       if (dx0 < 0) {
         analogJogPosition.x = Math.max(analogJogPosition.x + dx0, Math.min(analogJogPosition.x, analogJogSettings.minX));
-      } else {
+      } else if (dx0 > 0) {
         analogJogPosition.x = Math.min(analogJogPosition.x + dx0, Math.max(analogJogPosition.x, analogJogSettings.maxX));
       }
       if (dy0 < 0) {
         analogJogPosition.y = Math.max(analogJogPosition.y + dy0, Math.min(analogJogPosition.y, analogJogSettings.minY));
-      } else {
+      } else if (dy0 > 0) {
         analogJogPosition.y = Math.min(analogJogPosition.y + dy0, Math.max(analogJogPosition.y, analogJogSettings.maxY));
       }
       dx1 = analogJogPosition.x - dx1;
@@ -1308,7 +1384,14 @@ function sendAnalogJogCommand() {
     }
     speedXY = Math.max(speedXY, 10);
 
-    const gcode = "$J=G53 G90 G21 X" + analogJogPosition.x.toFixed(3) + " Y" + analogJogPosition.y.toFixed(3) + " F" + speedXY.toFixed(3) + "\n";
+    let gcode = "$J=G53 G90 G21 ";
+    if (rotaryAxis != 'x') {
+      gcode += "X" + analogJogPosition.x.toFixed(3);
+    }
+    if (rotaryAxis != 'y') {
+      gcode += " Y" + analogJogPosition.y.toFixed(3);
+    }
+    gcode += " F" + speedXY.toFixed(3) + "\n";
     machineSendRealtime(gcode);
   }
   if (analogJogType == "z") {
@@ -1363,6 +1446,9 @@ function onAnalogJog(data) {
       analogJogSettings = data.settings;
     }
     analogJogDir = {dx: data.dx, dy: data.dy, dz: data.dz};
+    if (rotaryAxis != 'a') {
+      analogJogDir['d' + rotaryAxis] = 0;
+    }
     if (analogJogState == 0) {
       if (status.comms.runStatus == "Idle" && gcodeQueue.length == 0 && sentBuffer.length == 0 && status.comms.connectionStatus == 2) {
         if (data.dx != 0 || data.dy != 0) {
@@ -1502,6 +1588,7 @@ function clearAlarm(data) {
         debug_log('Clearing Lockout');
         addQRealtime('$X\n');
         sentBuffer.push("$X"); // hack: $X is not an immediate command and will generate "ok" response. add to sentBuffer to avoid desync of the queue
+        status.comms.queue = gcodeQueue.length - queuePointer + sentBuffer.length;
         debug_log('Resuming Queue Lockout');
         serverEmitOutput({
           command: 'clear alarm',
@@ -1511,7 +1598,7 @@ function clearAlarm(data) {
         break;
       case 2:
         debug_log('Emptying Queue');
-        status.comms.queue = 0
+        status.comms.queue = 0;
         queuePointer = 0;
         gcodeQueue.length = 0; // Dump the queue
         gcodeQueueLines.length = 0;
@@ -1519,6 +1606,7 @@ function clearAlarm(data) {
         debug_log('Clearing Lockout');
 
         clearInterval(queueCounterLoop);
+        queueCounterLoop = undefined;
         jogWindowProgress(0);
         addQRealtime(String.fromCharCode(0x18)); // ctrl-x
         setTimeout(function() {
@@ -1544,7 +1632,8 @@ function clearAlarm(data) {
 }
 
 function onConnection(socket) {
-  socket.on('runJob', runJob);
+  socket.on('runJob', runSimpleJob);
+  socket.on('runJobCrc', runJobCrc);
   socket.on('runCommand', runCommand);
 
   socket.on('forceQueue', send1Q);
@@ -1578,8 +1667,14 @@ function onConnection(socket) {
     }
   });
 
+  socket.on('rotaryAxis', function(data) {
+    rotaryAxis = data;
+    rotaryAxisUpper = rotaryAxis.toUpperCase();
+    status.misc.rotaryAxis = rotaryAxis;
+  });
+
   socket.on('captureWcsHistory', function(data) {
-    serverEmit('captureWcsHistory', data);
+    serverEmitApp('captureWcsHistory', data);
   });
 
   socket.on('analogJog', onAnalogJog);
@@ -1605,7 +1700,9 @@ function onPortOpen(_port, data) {
 
 function onPortClose() {
   clearInterval(queueCounterLoop);
+  queueCounterLoop = undefined;
   clearInterval(grblStatusLoop);
+  grblStatusLoop = undefined;
   jogWindowProgress(0);
 
   status.comms.interfaces.activePort = false;
@@ -1626,6 +1723,7 @@ function onPortClose() {
   sentBuffer.length = 0; // dump bufferSizes
   queuePointer = 0;
   jobStatusInternal = 0;
+  jobStatusData = undefined;
   status.machine.position.offset.x = 0;
   status.machine.position.offset.y = 0;
   status.machine.position.offset.z = 0;
@@ -1645,8 +1743,14 @@ function runJobRequest(req, res) {
     if (err) {
       return res.send(err);
     }
-    runJob({data: req.file.buffer.toString(), isJob: true});
-    res.send(`Running ` + req.file.path);
+    if (runJob({gcode: req.file.buffer.toString(), isJob: true})) {
+      const result = {
+        crc: currentGcodeCrc,
+      };
+      res.send(result);
+    } else {
+      res.send({});
+    }
   });
 }
 
@@ -1654,8 +1758,15 @@ function getCurrentGcode() {
   return currentGcode;
 }
 
+function getCurrentGcodeCrc() {
+  return currentGcodeCrc;
+}
+
 function setCurrentGcode(gcode) {
-  currentGcode = gcode;
+  if (currentGcode != gcode) {
+    currentGcode = gcode;
+    currentGcodeCrc = '#' + zlib.crc32(Buffer.from(gcode)).toString(16).padStart(8, '0');
+  }
 }
 
 function statusTick() {
@@ -1683,6 +1794,7 @@ export {
   addQToEndAndKick,
   addQRealtime,
   getCurrentGcode,
+  getCurrentGcodeCrc,
   setCurrentGcode,
   stopAndClosePort,
   initGrblSender

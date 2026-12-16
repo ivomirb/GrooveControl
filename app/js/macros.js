@@ -47,7 +47,7 @@ function populateMacroButtons(firstRun, safeMode) {
       }
     }
 
-    // Handle old created buttons that didnt have a tooltip
+    // Handle old created buttons that didn't have a tooltip
     if (!button.tooltip) {
       button.tooltip = "";
     }
@@ -440,7 +440,7 @@ function executeJS(js) {
   `)();
 }
 
-// Not used, kept for backards compatibility
+// Not used, kept for backwards compatibility
 function runJsMacro(macroIdx) {
   const macro = buttonsarray[macroIdx];
   if (macro.jsrunonstartup) {
@@ -453,7 +453,7 @@ function runJsMacro(macroIdx) {
 function runMacro(macroIdx) {
   const macro = buttonsarray[macroIdx];
   if (macro.codetype == "gcode") {
-    if (laststatus && laststatus.comms.connectionStatus != 2) {
+    if (laststatus.comms.connectionStatus != 2) {
       Metro.toast.create("Macro <b>" + macro.title + "</b> is a G-code macro. It can only run when the machine is idle.", null, 3000, "bg-darkRed fg-white")
       return;
     }
@@ -461,7 +461,7 @@ function runMacro(macroIdx) {
   } else if (macro.codetype == "javascript") {
     if (macro.jsrunonstartup) {
       Metro.toast.create("Macro <b>" + macro.title + "</b> is an autorun macro and runs when Groove Control starts. You cannot run it manually.", null, 3000, "bg-darkRed fg-white")
-    } else if (laststatus && laststatus.comms.connectionStatus == 3 && !macro.jsrunalways) {
+    } else if (laststatus.comms.connectionStatus == 3 && !macro.jsrunalways) {
       Metro.toast.create("Macro <b>" + macro.title + "</b> is not allowed to run while a job is in progress.", null, 3000, "bg-darkRed fg-white")
     } else {
       executeJS(macro.javascript);
@@ -853,7 +853,7 @@ function moveMacroToGroup(buttonIdx) {
 <div class="row mb-2">
   <label class="cell-sm-3 pt-1" data-tippy-content="Move to existing group">Group:</label>
   <div class="cell-sm-9">
-  <select id="macroGroup" class="compact-options" data-role="select" data-clear-button="true" data-filter="false" onchange="if (Number($('#macroGroup').val()) == -1) $('#macroGroupNameRow').show(); else $('#macroGroupNameRow').hide()">
+  <select id="macroGroup" class="compact-options" data-role="select" data-filter="false" onchange="if (Number($('#macroGroup').val()) == -1) $('#macroGroupNameRow').show(); else $('#macroGroupNameRow').hide()">
     <option value="0">Default</option>
 `;
 

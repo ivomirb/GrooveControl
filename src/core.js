@@ -70,7 +70,7 @@ function findLocalIpAddress() {
       const adapters = interfaces[adapter];
       for (let i = 0; i < adapters.length; i++) {
         const adapter = adapters[i];
-        if (adapter.family == "IPv4" && !adapter.internal) {
+        if (adapter.family == "IPv4" && adapter.mac != "00:00:00:00:00:00" && !adapter.internal) {
           return adapter.address;
         }
       }
@@ -176,14 +176,6 @@ const status = {
     },
     alarm: ""
   },
-  interface: {
-    diskdrive: false,
-    firmware: {
-      availVersion: "",
-      installedVersion: "",
-    },
-    connected: false,
-  },
   misc: { // information to pass to the frontend
     jobStatus: 0, // 0 - no job, 1 - running, 2 - jog job running (can't be paused)
     trayIcon: false,
@@ -193,6 +185,7 @@ const status = {
     lastFilePath: "",
     spindleDelay: 0,
     laserMode: false,
+    widgetCount: 0, // number of widgets currently connected
   },
 };
 

@@ -22,7 +22,7 @@ import {
 } from './core.js';
 
 import {
-  serverEmit,
+  serverEmitApp,
   addConnectionHandler,
   addDocReadyHandler,
 } from './server.js';
@@ -92,12 +92,12 @@ async function getSystemInfo() {
     })),
   };
 
-  serverEmit('sysinfo', systemInformation);
+  serverEmitApp('sysinfo', systemInformation);
 
   // Timer to update free memory every minute
   setInterval(() => {
     systemInformation.hardware.memory.free = (os.freemem() / 1024 / 1024 / 1024).toFixed(2) + " GB";
-    serverEmit('sysinfo', systemInformation);
+    serverEmitApp('sysinfo', systemInformation);
   }, 60000); // 60,000 ms = 1 minute
 
   // Log the initial systemInformation object

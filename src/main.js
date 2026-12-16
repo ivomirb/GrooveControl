@@ -1,4 +1,4 @@
-// main.js initialzies all modules and creates the main app
+// main.js initializes all modules and creates the main app
 
 // System dependencies
 import path from 'path';
@@ -80,6 +80,19 @@ var forceShowGui = false;
 var isExitingApp = false;
 
 var appIcon = null, jogWindow = null;
+
+const externalLinks = { // accessible via openExternalLink event
+  latest: 'https://github.com/ivomirb/GrooveControl/releases/latest',
+  groove: 'https://github.com/ivomirb/GrooveControl',
+  wiki: 'https://github.com/ivomirb/GrooveControl/wiki',
+  obarchive: 'https://github.com/OpenBuilds/docs-migrated/wiki',
+  ivocnc: 'https://cnc.ibeltchev.com',
+  grblref: 'https://www.sainsmart.com/blogs/news/grbl-v2-0-quick-reference',
+  gcoderef: 'https://www.cnccookbook.com/g-code-m-code-command-list-cnc-mills',
+  forum: 'https://github.com/ivomirb/GrooveControl/discussions',
+  heightmap: 'https://github.com/ivomirb/GrooveControl/wiki/Heightmap-Tool',
+  fakerotary: 'https://github.com/ivomirb/GrooveControl/wiki/Rotary-on-a-3%E2%80%90axis-machine',
+};
 
 
 // eslint-disable-next-line no-unused-vars
@@ -251,7 +264,7 @@ function createMacMenu() {
 }
 
 function onShowTraySettings() {
-  serverEmit('showSettings', "main:starup");
+  serverEmit('showSettings', "main:startup");
   removeDocReadyHandler(onShowTraySettings);
 }
 
@@ -274,7 +287,7 @@ function createTrayIcon() {
         click() {
           if (jogWindow) {
             showJogWindow();
-            serverEmit('showSettings', "main:starup");
+            serverEmit('showSettings', "main:startup");
           } else {
             addDocReadyHandler(onShowTraySettings);
             showJogWindow();
@@ -500,41 +513,10 @@ function initElectron() {
 }
 
 function onConnection(socket) {
-  socket.on('opengroove', function() {
-    shell.openExternal('https://github.com/ivomirb/GrooveControl')
-  });
-
-  socket.on('opencam', function() {
-    shell.openExternal('https://github.com/OpenBuilds/OpenBuilds-CAM')
-  });
-
-  socket.on('openwiki', function() {
-    shell.openExternal('https://github.com/ivomirb/GrooveControl/wiki')
-  });
-
-  socket.on('openresource', function(res) {
-    switch (res) {
-      case 'obarchive':
-        shell.openExternal('https://github.com/OpenBuilds/docs-migrated/wiki');
-        break;
-      case 'ivocnc':
-        shell.openExternal('https://cnc.ibeltchev.com');
-        break;
-      case 'grblref':
-        shell.openExternal('https://www.sainsmart.com/blogs/news/grbl-v2-0-quick-reference');
-        break;
-      case 'gcoderef':
-        shell.openExternal('https://www.cnccookbook.com/g-code-m-code-command-list-cnc-mills/');
-        break;
+  socket.on('openExternalLink', function(name) {
+    if (externalLinks[name]) {
+      shell.openExternal(externalLinks[name]);
     }
-  });
-
-  socket.on('openforum', function() {
-    shell.openExternal('https://github.com/ivomirb/GrooveControl/discussions')
-  });
-
-  socket.on('openheightmap', function() {
-    shell.openExternal('https://github.com/ivomirb/GrooveControl/wiki/Heightmap-Tool')
   });
 
   socket.on('minimisetotray', function() {

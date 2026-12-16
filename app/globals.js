@@ -13,6 +13,12 @@ const YAML = {};
 const ace = {};
 const IconPicker = {};
 const tippy = {};
+const widgetState = {}
+
+function setJogWidget() {}
+function widgetDocReady() {}
+function widgetSocketReady() {}
+
 
 // Dummy reference to functions that are used by html
 // eslint-disable-next-line no-unused-vars
@@ -143,5 +149,11 @@ const usedFunctions = {
   pinTab,
   unpinTab,
   toggleSyncLine,
+  gotoPreDefinedPosition,
+  setPreDefinedPosition,
+  clearRotaryOffset,
+  onFakeRotaryClick,
   shortcutsReference,
+  update4thAxisState,
+  copyWcsFrom,
 };

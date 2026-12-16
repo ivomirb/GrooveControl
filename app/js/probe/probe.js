@@ -91,8 +91,12 @@ function probeDocReady() {
 
 function probeDlgOnClose() {
   setSettingNumber('probejro', $('#probeJro').data('slider').val());
-  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
+  resetJogOverride();
+  $('#confirmNewProbeBtn').removeClass('disabled').html("Confirm Probe Position");
+  clearInterval(probemode.interval)
+  probemode.interval = undefined;
   removeDlgContext("probe");
+  updateWidgetState({probeState: 0});
 }
 
 function openProbeDialog() {
@@ -107,6 +111,8 @@ function openProbeDialog() {
   $('#probesecondpass').prop('checked', probemode.secondpass);
 
   setProbeType(probemode.probeType);
+
+  updateWidgetState({probeState: 1, probeMode: probemode.mode});
 }
 
 function openProbeXDialog() {
@@ -169,8 +175,18 @@ function setProbeType(probeType) {
 }
 
 function setProbeMode(mode) {
+  if (xJogDisabled) {
+    if (mode == 'auto' || mode == 'xyz' || mode == 'xzero') {
+      mode = 'zzero';
+    }
+  } else if (yJogDisabled) {
+    if (mode == 'auto' || mode == 'xyz' || mode == 'yzero') {
+      mode = 'zzero';
+    }
+  }
   probemode.mode = mode; // auto, xyz, xzero, yzero, zzero, zplate
   setSettingString('probeMode', mode);
+  updateWidgetState({probeMode: mode});
 
   $('.probetab').removeClass('active');
   $('#probe' + mode + 'tab').addClass('active');
@@ -240,6 +256,7 @@ function saveEditCustomProbe() {
 function pollProbeInPlace() {
   $('#confirmNewProbeBtn').removeClass('disabled').html("Confirm Probe Position");
   $('#runNewProbeBtn').addClass('disabled');
+  updateWidgetState({probeState: 1});
   if (probemode.interval == undefined) {
     probemode.interval = setInterval(() => {
       if (laststatus.machine.inputs.includes("P")) {
@@ -247,6 +264,7 @@ function pollProbeInPlace() {
         $('#runNewProbeBtn').removeClass('disabled').focus();
         clearInterval(probemode.interval);
         probemode.interval = undefined;
+        updateWidgetState({probeState: 2});
       }
     }, 100);
   }
@@ -257,23 +275,21 @@ function confirmProbeInPlace() {
   $('#runNewProbeBtn').removeClass('disabled').focus();
   clearInterval(probemode.interval);
   probemode.interval = undefined;
-}
-
-function resetJogModeAfterProbe() {
-  $('#confirmNewProbeBtn').removeClass('disabled');
-  clearInterval(probemode.interval)
-  probemode.interval = undefined;
+  updateWidgetState({probeState: 2});
 }
 
 function probeReport(success, report, successMsg) {
   let message;
   if (success) {
     message = successMsg;
+    updateWidgetState({probeResult: 1});
   } else if (report.alarm[0] == '5') {
     message = "The probe did not contact the workpiece within the expected travel distance.";
     socket.emit('clearAlarm', 1);
+    updateWidgetState({probeResult: 2});
   } else {
     message = "Unexpected error.";
+    updateWidgetState({probeResult: 3});
   }
   Metro.dialog.create({
     clsDialog: 'dark',
@@ -283,7 +299,9 @@ function probeReport(success, report, successMsg) {
       {
         caption: "OK",
         cls: success ? "js-dialog-close success closeProbeBtn" : "js-dialog-close alert closeProbeBtn",
-        onclick: function() {}
+        onclick: function() {
+          updateWidgetState({probeResult: 0});
+        }
       }
     ],
   });
@@ -297,8 +315,6 @@ function probeReportCallback(success, report) {
 }
 
 function runProbeNew() {
-  $('#confirmNewProbeBtn').html("Confirm Probe Position");
-  resetJogModeAfterProbe();
   probemode.stock.x = $('#stockwidth').val();
   probemode.stock.y = $('#stocklength').val();
 
@@ -341,8 +357,7 @@ function runProbeNew() {
 
     let xmacro = `
     ; Header
-    G21 ; mm mode
-    G10 P0 L20 X0 ; zero out current location
+    G91 G21 ; relative, mm mode
 
     ; Probe X
     G38.2 X25 F100 ; Probe X
@@ -350,17 +365,17 @@ function runProbeNew() {
 
     if (probemode.secondpass) {
       xmacro += `
-        G1 G91 X-1 F1000 ; Retract 1 mm
+        G1 X-1 F1000 ; Retract 1 mm
         G38.2 X5 F50 ; Second pass
         G4 P0.4`;
     }
 
     xmacro += `
     G10 P0 L20 X` + xoffset + ` ; set X as offset and half endmill diameter
-    $J=G91 G21 X-2 F1000 ; Retract`;
+    G1 X-2 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: xmacro}, probeReportCallback);
+    socket.emit('runJob', xmacro, probeReportCallback);
   }
 
   if (probemode.mode == "yzero") {
@@ -369,25 +384,25 @@ function runProbeNew() {
     captureWcsHistory('Before <b>Probe Y</b>');
     let ymacro = `
     ; Header
-    G21 ; mm mode
-    G10 P0 L20 Y0 ; zero out current location
+    G91 G21 ; relative, mm mode
 
-    G38.2 Y25 F100 ; probe Y
+    ; Probe Y
+    G38.2 Y25 F100 ; Probe Y
     G4 P0.4`;
 
     if (probemode.secondpass) {
       ymacro += `
-        G1 G91 Y-1 F1000 ; Retract 1 mm
+        G1 Y-1 F1000 ; Retract 1 mm
         G38.2 Y5 F50 ; Second pass
         G4 P0.4`;
     }
 
     ymacro += `
     G10 P0 L20 Y` + yoffset + ` ; set Y as offset and half endmill diameter
-    $J=G91 G21 Y-2 F1000 ; Retract`;
+    G1 Y-2 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: ymacro}, probeReportCallback);
+    socket.emit('runJob', ymacro, probeReportCallback);
   }
 
   if (probemode.mode == "zzero") {
@@ -396,24 +411,26 @@ function runProbeNew() {
     captureWcsHistory('Before <b>Probe Z</b>');
 
     let zmacro = `
-    G21
-    G10 P0 L20 Z0
-    G38.2 Z-25 F100
+    ; Header
+    G91 G21 ; relative, mm mode
+
+    ; Probe Z
+    G38.2 Z-25 F100 ; Probe Z
     G4 P0.4`;
 
     if (probemode.secondpass) {
       zmacro += `
-        G1 G91 Z1 F1000; Retract 1 mm
+        G1 Z1 F1000; Retract 1 mm
         G38.2 Z-5 F50 ; Second pass
         G4 P0.4`;
     }
 
     zmacro += `
     G10 P0 L20 Z` + zoffset + `
-    $J=G91 G21 Z5 F1000 ; Retract`;
+    G1 Z5 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: zmacro}, probeReportCallback);
+    socket.emit('runJob', zmacro, probeReportCallback);
   }
 
   if (probemode.mode == "zplate") {
@@ -423,8 +440,7 @@ function runProbeNew() {
 
     let zmacro = `
     ; Header
-    G21 ; mm mode
-    G10 P0 L20 Z0 ; zero out current location
+    G91 G21 ; relative, mm mode
 
     ; Probe Z
     G38.2 Z-25 F100 ; Probe Z
@@ -432,17 +448,17 @@ function runProbeNew() {
 
     if (probemode.secondpass) {
       zmacro += `
-        G1 G91 Z1 F1000 ; Retract 1 mm
+        G1 Z1 F1000 ; Retract 1 mm
         G38.2 Z-5 F50 ; Second pass
         G4 P0.4`;
     }
 
     zmacro += `
     G10 P0 L20 Z` + zoffset + ` ; Set Z` + zoffset + ` where ` + zoffset + ` is thickness of plate
-    $J=G91 G21 Z5 F1000 ; Retract`;
+    G1 Z5 F1000 ; Retract`;
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: zmacro}, probeReportCallback);
+    socket.emit('runJob', zmacro, probeReportCallback);
   }
 
   if (probemode.mode == "xyz") {
@@ -494,7 +510,7 @@ function runProbeNew() {
     }
 
     socket.off('prbResult'); // Disable old listeners
-    socket.emit('runJob', { data: xyzmacro}, probeReportCallback);
+    socket.emit('runJob', xyzmacro, probeReportCallback);
   }
 }
 
@@ -556,7 +572,7 @@ function runProbeAuto() {
   G0 Z1
   G38.2 X10 F50 ; Probe X`
 
-  socket.emit('runJob', {data: holefindermacroStep1}, probeAutoReportCallback);
+  socket.emit('runJob', holefindermacroStep1, probeAutoReportCallback);
 
   socket.on('prbResult', function(prbdata) {
     if (prbdata.state > 0) {
@@ -574,7 +590,7 @@ function runProbeAuto() {
         G90
         G38.2 X-10 F50 ; Probe X`;
 
-        socket.emit('runJob', {data: holefindermacroStep4}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep4, probeAutoReportCallback);
       }
 
       if (step == 5) {
@@ -587,7 +603,7 @@ function runProbeAuto() {
         G90
         G38.2 Y10 F50 ; Probe Y`;
 
-        socket.emit('runJob', {data: holefindermacroStep5}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep5, probeAutoReportCallback);
       }
 
       if (step == 6) {
@@ -599,7 +615,7 @@ function runProbeAuto() {
         G90
         G38.2 Y-10 F50 ; Probe Y`;
 
-        socket.emit('runJob', {data: holefindermacroStep6}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep6, probeAutoReportCallback);
       }
 
       if (step == 7) {
@@ -612,7 +628,7 @@ function runProbeAuto() {
         G90
         G38.2 X-10 F50 ; Probe Y`;
 
-        socket.emit('runJob', {data: holefindermacroStep7}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep7, probeAutoReportCallback);
       }
 
       if (step == 8) {
@@ -624,7 +640,7 @@ function runProbeAuto() {
         G90
         G38.2 X10 F50 ; Probe Y`;
 
-        socket.emit('runJob', {data: holefindermacroStep8}, probeAutoReportCallback);
+        socket.emit('runJob', holefindermacroStep8, probeAutoReportCallback);
       }
 
       if (step == 9) {
@@ -638,7 +654,7 @@ function runProbeAuto() {
         G10 P0 L20 X0 Y0
         G0 Z` + (zoffset + 5) + ` ; retract`;
 
-        socket.emit('runJob', {data: holefindermacroStep9}, function(success, report) {
+        socket.emit('runJob', holefindermacroStep9, function(success, report) {
           probeReport(success, report, "Remove the Probe Clip and Probe Plate before continuing.<hr> Approx Endmill Diameter: " + (12 - ((centerXdistance + centerYdistance) / 2)).toFixed(2) + "mm");
         });
       }

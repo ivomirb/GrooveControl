@@ -161,7 +161,7 @@ const inputActions = [
     label: `<i class="fas fa-times-circle fg-red fa-fw"></i> Stop Jog`,
     defaultKey: "*",
     keydown: () => {
-      if (laststatus && laststatus.comms.connectionStatus == 2 && laststatus.comms.runStatus == "Jog") {
+      if (laststatus.comms.connectionStatus == 2 && laststatus.comms.runStatus == "Jog") {
         socket.emit('stop', 'jog');
       }
     },
@@ -196,7 +196,7 @@ const inputActions = [
     label: `<i class="fas fa-bell fg-openbuilds fa-fw"></i> Unlock Alarm`,
     defaultKey: "end",
     keydown: () => {
-      if (laststatus && laststatus.comms.connectionStatus == 5) {
+      if (laststatus.comms.connectionStatus == 5) {
         socket.emit('clearAlarm', 2);
       }
     },
@@ -210,15 +210,15 @@ const inputActions = [
     defaultKey: "space",
     hold: true,
     keydown: () => {
-      if (laststatus && laststatus.comms.connectionStatus == 2) {
+      if (laststatus.comms.connectionStatus == 2) {
         const hasJob = (useEditor && editor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
         const doorOpen = laststatus.machine.inputs.includes('D');
         if (hasJob && !doorOpen) {
           runJobFile();
         }
-      } else if (laststatus && laststatus.comms.connectionStatus == 3 && laststatus.misc.jobStatus != 2) {
+      } else if (laststatus.comms.connectionStatus == 3 && laststatus.misc.jobStatus != 2) {
         socket.emit('pause', true);
-      } else if (laststatus && laststatus.comms.connectionStatus == 4) {
+      } else if (laststatus.comms.connectionStatus == 4) {
         socket.emit('resume', true);
       }
     },
@@ -230,7 +230,7 @@ const inputActions = [
     label: `<i class="fas fa-stop fg-openbuilds fa-fw"></i> Stop`,
     defaultKey: "y",
     keydown: () => {
-      if (laststatus && (laststatus.comms.connectionStatus == 3 || laststatus.comms.connectionStatus == 4)) {
+      if (laststatus.comms.connectionStatus == 3 || laststatus.comms.connectionStatus == 4) {
         socket.emit('stop', 'stop');
       }
     },
@@ -252,7 +252,7 @@ const inputActions = [
     label: `<i class="far fa-square fg-openbuilds fa-fw"></i> Check Size`,
     defaultKey: "",
     keydown: () => {
-      if (laststatus && laststatus.comms.connectionStatus == 2 && gcodeObject) {
+      if (laststatus.comms.connectionStatus == 2 && gcodeObject) {
         checkSize();
       }
     },
@@ -265,7 +265,7 @@ const inputActions = [
     label: `<i class="fas fa-home fg-openbuilds fa-fw"></i> Home`,
     defaultKey: "home",
     keydown: () => {
-      if (laststatus && (laststatus.comms.connectionStatus == 2 || laststatus.comms.connectionStatus == 5) && grblParams.$22 != 0) {
+      if ((laststatus.comms.connectionStatus == 2 || laststatus.comms.connectionStatus == 5) && grblParams.$22 != 0) {
         smartHome();
       }
     },
@@ -290,10 +290,8 @@ const inputActions = [
     label: `<i class="fas fa-chart-line fg-openbuilds fa-fw"></i> Goto XYZ Zero`,
     defaultKey: "del",
     keydown: () => {
-      if (laststatus && laststatus.comms.connectionStatus == 2) {
-        sendGcode("$J=G90 G21 Z5 F" + jogRate.z);
-        sendGcode("$J=G90 G21 X0 Y0 F" + jogRate.x);
-        sendGcode("$J=G90 G21 Z0 F" + jogRate.z);
+      if (laststatus.comms.connectionStatus == 2) {
+        gotozeroWPos();
       }
     },
     hold: true,
@@ -305,7 +303,7 @@ const inputActions = [
     label: `<i class="fas fa-level-up-alt fg-openbuilds fa-fw"></i> Increase Feed`,
     defaultKey: "q",
     keydown: () => {
-      if (laststatus && laststatus.comms.connectionStatus >= 2) {
+      if (laststatus.comms.connectionStatus >= 2) {
         feedOverride(laststatus.machine.overrides.feedOverride + 10);
       }
     },
@@ -317,7 +315,7 @@ const inputActions = [
     label: `<i class="fas fa-level-down-alt fg-openbuilds fa-fw"></i> Decrease Feed`,
     defaultKey: "a",
     keydown: () => {
-      if (laststatus && laststatus.comms.connectionStatus >= 2) {
+      if (laststatus.comms.connectionStatus >= 2) {
         feedOverride(laststatus.machine.overrides.feedOverride - 10);
       }
     },
@@ -329,7 +327,7 @@ const inputActions = [
     label: `<i class="far fa-hand-point-up fg-openbuilds fa-fw"></i> Increase Speed`,
     defaultKey: "w",
     keydown: () => {
-      if (laststatus && laststatus.comms.connectionStatus >= 2) {
+      if (laststatus.comms.connectionStatus >= 2) {
         spindleOverride(laststatus.machine.overrides.spindleOverride + 10);
       }
     },
@@ -341,7 +339,7 @@ const inputActions = [
     label: `<i class="far fa-hand-point-down fg-openbuilds fa-fw"></i> Decrease Speed`,
     defaultKey: "s",
     keydown: () => {
-      if (laststatus && laststatus.comms.connectionStatus >= 2) {
+      if (laststatus.comms.connectionStatus >= 2) {
         spindleOverride(laststatus.machine.overrides.spindleOverride - 10);
       }
     },
@@ -568,7 +566,7 @@ function updateButtonTooltips() {
 }
 
 function jogKeyDown(name) {
-  if (laststatus && laststatus.comms.connectionStatus == 2) {
+  if (laststatus.comms.connectionStatus == 2) {
     if (dlgContext.probe) {
       $('#probe' + name).mousedown();
     } else {
@@ -578,7 +576,7 @@ function jogKeyDown(name) {
 }
 
 function jogKeyUp(name) {
-  if (laststatus && laststatus.comms.connectionStatus == 2) {
+  if (laststatus.comms.connectionStatus == 2) {
     if (dlgContext.probe) {
       $('#probe' + name).mouseup();
     } else {
@@ -595,7 +593,7 @@ function jogStepSize(dir) {
 }
 
 function advanceProbeSequence() {
-  if (laststatus && laststatus.comms.connectionStatus == 2) {
+  if (laststatus.comms.connectionStatus == 2) {
     if (!Metro.dialog.isOpen("#xyzProbeWindow")) {
       openProbeDialog();
     } else if (!$('#confirmNewProbeBtn').hasClass('disabled')) {
@@ -607,7 +605,7 @@ function advanceProbeSequence() {
 }
 
 function activateAnalogJog() {
-  if (gamepadId !== null && laststatus && laststatus.comms.connectionStatus == 2) {
+  if (gamepadId !== null && laststatus.comms.connectionStatus == 2) {
     const gamepad = navigator.getGamepads()[gamepadId];
     if (gamepad) {
       gamepad.vibrationActuator.playEffect("dual-rumble", {startDelay: 0, duration: 75, strongMagnitude: 0, weakMagnitude: 0.75});

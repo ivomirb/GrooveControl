@@ -1,5 +1,25 @@
 "use strict";
 
+var commonWidgetState = {
+  hasJob: false,
+  jobStarting: false,
+  timeRemaining: "",
+  progress: 0,
+  probeState: 0, // 0 - closed, 1 - opened, 2 - probe confirmed
+  probeMode: "auto", // auto, xyz, xzero, yzero, zzero, zplate
+  probeResult: 0, // 0 - none, 1 - success, 2 - no contact, 3 - error
+  showRotaryControls: false,
+  grblParams: {}, // $20, $22, $110, $111, $112, $113
+  limits: {}, // computeMachineLimits()
+  limits1: {}, // computeMachineLimits(1)
+  jogDownModifier: 100,
+  disableZDist100: false,
+  disableZCont: false,
+  forceSoftLimits: false,
+};
+
+var widgetBroadcastPending = false;
+
 function jogWidget() {
   // new QRCode(document.getElementById('qrcode'), "http://jindo.dev.naver.com/collie");
 
@@ -15,6 +35,55 @@ function jogWidget() {
     correctLevel: QRCode.CorrectLevel.H
   });
 
-  Metro.dialog.open('#jogWidgetDialog')
+  Metro.dialog.open('#jogWidgetDialog');
+}
+
+function updateWidgetState(data) {
+  // gather global state
+  commonWidgetState.probeMode = probemode.mode;
+
+  commonWidgetState.grblParams.$20 = grblParams.$20;
+  commonWidgetState.grblParams.$22 = grblParams.$22;
+  commonWidgetState.grblParams.$110 = grblParams.$110;
+  commonWidgetState.grblParams.$111 = grblParams.$111;
+  commonWidgetState.grblParams.$112 = grblParams.$112;
+  commonWidgetState.grblParams.$113 = grblParams.$113;
+
+  commonWidgetState.disableZDist100 = disableZDist100;
+  commonWidgetState.disableZCont = disableZCont;
+  commonWidgetState.jogDownModifier = jogDownModifier;
+  commonWidgetState.forceSoftLimits = forceSoftLimits;
+
+  // apply overrides
+  if (data) {
+    for (const prop in data) {
+      commonWidgetState[prop] = data[prop];
+    }
+
+    if (laststatus.misc.widgetCount == 0) return; // no active widgets, no need to send
+  }
+
+  // broadcast
+  if (!widgetBroadcastPending) {
+    widgetBroadcastPending = true;
+    setTimeout(function() {
+      commonWidgetState.limits = computeMachineLimits(),
+      commonWidgetState.limits1 = computeMachineLimits(1),
+      socket.emit('widgetState', commonWidgetState);
+      widgetBroadcastPending = false;
+    }, 0);
+  }
+}
+
+function onWidgetCommand(data) {
+  switch (data.command) {
+    case 'getState': updateWidgetState(); break;
+    case 'run': runJobFileNoWarnings(); break;
+    case 'probe:open': openProbeDialog(); break;
+    case 'probe:close': Metro.dialog.close("#xyzProbeWindow"); break;
+    case 'probe:confirm': confirmProbeInPlace(); break;
+    case 'probe:run': runProbeNew(); Metro.dialog.close('#xyzProbeWindow'); break;
+    case 'probe:dismiss': $('.closeProbeBtn').click(); break;
+  }
 
 }

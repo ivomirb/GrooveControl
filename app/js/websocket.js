@@ -1,12 +1,92 @@
 "use strict";
 
-var socket, laststatus, lastsysinfo;
+var socket, lastsysinfo;
 var serverPort;
 var serverURL;
-var grblParams = {}
+var grblParams = {};
 var waitingForStatus = false;
 var openErrorDialogs = [];
 var froBuffer = undefined, troBuffer = undefined;
+
+var laststatus = {
+  dummy: true,
+  driver: {
+    version: 0,
+    ipaddress: '',
+    platform: '',
+    operatingsystem: false,
+    powersettings: {
+      usbselectiveAC: null,
+      usbselectiveDC: null
+    },
+  },
+  machine: {
+    name: '',
+    has4thAxis: false,
+    inputs: [],
+    overrides: {
+      feedOverride: 100,
+      spindleOverride: 100,
+      realFeed: 0,
+      realSpindle: 0,
+    },
+    modals: {
+      coordinatesys: "G54", // G54, G55, G56, G57, G58, G59
+      plane: "G17", // G17, G18, G19
+      distancemode: "G90", // G90, G91
+      arcdistmode: "G91.1", // G91.1
+      feedratemode: "G94", // G93, G94
+      unitsmode: "G21", // G20, G21
+      radiuscomp: "G40", // G40
+      tlomode: "G49", // G43.1, G49
+      // programmode: "M0", // M0, M1, M2, M30
+      spindlestate: "M5", // M3, M4, M5
+      coolantstate: "M9", // M7, M8, M9
+      homedRecently: false
+    },
+    probe: {x: 0.00, y: 0.00, z: 0.00, state: -1 },
+    position: {
+      work: {x: 0, y: 0, z: 0, a: 0},
+      offset: {x: 0, y: 0, z: 0, a: 0},
+      display: {x: 0, y: 0, z: 0, a: 0},
+    },
+    firmware: {
+      type: "",
+      platform: "",
+      version: "",
+      date: "",
+      buffer: [],
+      features: [],
+      blockBufferSize: 0,
+      rxBufferSize: 0,
+    },
+  },
+  comms: {
+    connectionStatus: 0,
+    runStatus: "",
+    queue: 0,
+    blocked: false,
+    paused: false,
+    interfaces: {
+      type: "",
+      ports: "",
+      networkDevices: [],
+      activePort: "",
+    },
+    alarm: "",
+  },
+  misc: {
+    jobStatus: 0,
+    trayIcon: false,
+    trayIconStyle: "light",
+    autoStart: false,
+    enableUpdates: false,
+    lastFilePath: "",
+    spindleDelay: 0,
+    laserMode: false,
+    widgetCount: 0,
+  },
+};
 
 const MAX_GCODE_IN_EDITOR = 20 * 1024 * 1024;
 
@@ -59,11 +139,12 @@ function printLog(string) {
   }
 }
 
-function onGcodeUpload(gcode, filename) {
-  if (isJogWidget) return;
+function onGcodeUpload(gcode, gcodeCrc, filename) {
   printLogModern('', "G-code parser", "Received new G-code", "fg-darkGreen");
 
   currentGcode = gcode;
+  serverGcode = gcode;
+  serverGcodeCrc = gcodeCrc;
   loadedFileName = filename;
   setWindowTitle();
 
@@ -145,15 +226,6 @@ function onSocketDisconnect() {
   $('#websocketstatus').html("Disconnected")
 }
 
-function onInterfaceDrive(data) {
-  console.log(data)
-  if (data && data.length > 1) {
-    $('#interfaceDriveLetterBtn').html("<i class='fab fa-usb'></i> Selected: " + data)
-    if ($('#profileTargetController').val() != "") {
-      $('.interfaceCopyBtn').removeClass('disabled');
-    }
-  }
-}
 function onSocketData(data) {
   let toPrint = escapeHTML(data.response);
 
@@ -169,7 +241,7 @@ function onSocketData(data) {
   // look for grbl settings change and update grblparams variable
   // matches $number(s)=
   if (/^\$\d*=/.test(data.command) && data.response == 'ok') {
-    grblSettings(data.command)
+    grblSettings(data.command);
   }
 
   // Parse Grbl Settings Feedback
@@ -190,9 +262,7 @@ function onSocketData(data) {
     printLogModern(icon, source, string, printLogCls)
 
     if (data.response.match(/\$(\d+)(=)/)) {
-      if (typeof grblSettings !== 'undefined') {
-        grblSettings(data.response);
-      }
+      grblSettings(data.response);
     }
 
   } else {
@@ -205,12 +275,13 @@ function onSocketData(data) {
 
   if (data.response == 'ok' && data.command == '$$') {
     if (grblParams.$13 != '0') {
-    const icon = '';
-    const source = "$$";
-    const string = "Grbl setting $13 is " + grblParams.$13 + ". It is recommended to set it to 0 for best accuracy.";
-    const printLogCls = "fg-red";
-    printLogModern(icon, source, string, printLogCls);
+      const icon = '';
+      const source = "$$";
+      const string = "Grbl setting $13 is " + grblParams.$13 + ". It is recommended to set it to 0 for best accuracy.";
+      const printLogCls = "fg-red";
+      printLogModern(icon, source, string, printLogCls);
     }
+    updateWidgetState();
   }
 }
 
@@ -225,17 +296,45 @@ function onGrbl(firmware) {
 
   $('#grblButtons').show();
   $('#firmwarename').html(firmware.platform);
-  jogOverride(getSettingNumber('jogOverride', 100, 1, 100));
+  resetJogOverride();
+
+  if (rotarySettings.fake && !disabledWarnings.fakeRotary) {
+    const Axis = rotarySettings.orientation == 'y' ? 'X' : 'Y';
+    metroTopDialog({
+      clsDialog: 'dark',
+      title: "<i class='fas fa-exclamation-triangle'></i> " + Axis + " Axis Disabled",
+      content: `The ` + Axis + ` Axis is currently configured as rotary. The user interface for that axis` + 
+  ` will be disabled, as it is being controlled by the buttons for the A axis.<br><br>` + 
+  `Features that require full 3D movement like the Heightmap, Surfacing Wizard, and more are also disabled.<br><br>` +
+        `<input id="disableFakeRotaryWarning" type="checkbox" data-role="checkbox" data-style="2" data-caption="Don't show this again"/>`,
+      actions: [{
+        caption: "Open Rotary Settings",
+        cls: "js-dialog-close success",
+        onclick: function() {
+          showAppSettings('rotary');
+        }
+      },
+      {
+        caption: "OK",
+        cls: "js-dialog-close warning",
+        onclick: function() {
+          if ($('#disableFakeRotaryWarning').prop('checked')) {
+            disableWarning("fakeRotary");
+          }
+        }
+      }]
+    });
+  }
 }
 
 function onJobComplete(data) {
-  if (isJogWidget) return;
-
   let runTime = undefined;
   if (data.jobStartTime && data.jobEndTime) {
     console.log("jobComplete", data)
     runTime = data.jobEndTime - data.jobStartTime; // in Milliseconds
-    $('#timeRemaining').html("DONE: " + msToTime(runTime));
+    const timeRemaining = "DONE: " + msToTime(runTime);
+    $('#timeRemaining').html(timeRemaining);
+    updateWidgetState({timeRemaining: timeRemaining});
     let estimateTime = 0;
     if (gcodeObject && gcodeObject.userData != undefined) {
       estimateTime = gcodeObject.userData.totalTime; // in Minutes
@@ -290,34 +389,40 @@ function onJobComplete(data) {
     const printLogCls = "fg-darkGreen";
     printLogModern(icon, source, string, printLogCls);
   }
-
-  // Cleanup
-  lastJobStartTime = false;
 }
 
-function onQueueCount(data) {
-  const left = data[0];
-  const total = data[1];
-  const isJob = data[2];
-  const done = total - left;
-  let donepercent = total > 0 ? (done * 100) / total : 0;
+function onJobStatus(data) {
+  const linesLeft = data.total - data.done;
+  let donepercent = data.total > 0 ? (data.done * 100) / data.total : 0;
 
-  if (!isJogWidget && data[3] != undefined && laststatus && laststatus.comms.connectionStatus == 3) {
-    syncEditorLine(data[3] + 1);
-    setSettingNumber('gcodeLineNumber', data[3] + 1); //recovery line number
-  }
+  if (data.isJob) {
+    if (laststatus.comms.connectionStatus == 3) {
+      syncEditorLine(data.line + 1);
+      setSettingNumber('gcodeLineNumber', data.line + 1); //recovery line number
+    }
 
-  if (isJob && !isJogWidget && gcodeObject?.userData?.pointCount > 2 && lastJobStartTime) {
-    const timeremain = gcodeObject.userData.totalTime;
-    if (!isNaN(timeremain)) {
-      $('#timeRemaining').html(msToTime(new Date().getTime() - lastJobStartTime) + " / " + minToTime(timeremain));
+    if (gcodeObject) {
+      const totalTime = gcodeObject.userData.totalTime;
+      if (!isNaN(totalTime)) {
+        const time = getGcodeLineTime(data.line);
+        if (time != undefined) {
+          donepercent = (time * 100) / totalTime;
+          setGcodeSliceMinute(time);
+        }
+        const timeRemaining = msToTime(data.currentTime - data.startTime) + " / " + minToTime(totalTime);
+        $('#timeRemaining').html(timeRemaining);
+        updateWidgetState({timeRemaining: timeRemaining});
+      }
+    }
+    if (linesLeft > 0 && donepercent > 99) {
+      donepercent = 99;
     }
   }
 
-  if (isJob) {
-    $('#progressbar').data('progress').val(donepercent);
-  }
-  $('#gcodesent').html("Job Queue: " + data[0]);
+  $('#progressbar').data('progress').val(donepercent);
+  updateWidgetState({progress: donepercent});
+
+  $('#gcodesent').html("Job Queue: " + linesLeft + " (" + Math.round(donepercent) + "%)");
 }
 
 function toastErrorAlarm(data) {
@@ -398,9 +503,9 @@ function errorsCleared(data) {
 function onStatus(status) {
   let featuresChanged = false;
   let offsetChanged = false;
-  let refreshPorts = !laststatus;
+  let refreshPorts = laststatus.dummy;
 
-  if (laststatus !== undefined) {
+  if (!laststatus.dummy) {
 
     featuresChanged = !_.isEqual(status.machine.firmware.features, laststatus.machine.firmware.features);
     offsetChanged = !_.isEqual(status.machine.position.offset, laststatus.machine.position.offset);
@@ -448,16 +553,16 @@ function onStatus(status) {
     const doorType = status.comms.runStatus.split(":")[1];
     statusMsg = "";
     if (doorType == 0) {
-      statusMsg = "Door Closed: Ready to Resume"
+      statusMsg = "Door Closed: Ready to Resume";
     }
     if (doorType == 1) {
-      statusMsg = "Door Open: Paused"
+      statusMsg = "Door Open: Paused";
     }
     if (doorType == 2) {
-      statusMsg = "Door Open: Tool Stopping"
+      statusMsg = "Door Open: Tool Stopping";
     }
     if (doorType == 3 || doorType == 4) {
-      statusMsg = "Door Closed: Tool Starting Up"
+      statusMsg = "Door Closed: Tool Starting Up";
     }
   } else {
     statusMsg = "Controller: " + status.comms.runStatus;
@@ -466,19 +571,23 @@ function onStatus(status) {
 
   updateDro(status);
 
-  if (webgl && !disable3Drealtimepos && !isJogWidget && !simRunning) {
+  if (webgl && !isJogWidget && !simRunning) {
     if (disableConeInterpolation) {
       cone.position.x = status.machine.position.work.x;
       cone.position.y = status.machine.position.work.y;
       cone.position.z = status.machine.position.work.z;
+      cone.position.a = status.machine.position.work.a;
     } else {
       cone.position.x = status.machine.position.display.x;
       cone.position.y = status.machine.position.display.y;
       cone.position.z = status.machine.position.display.z;
+      cone.position.a = status.machine.position.display.a;
     }
+
+    setViewMode(status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4 ? 'job' : 'idle');
   }
 
-  if (!isJogWidget && safeToUpdateSliders) {
+  if (safeToUpdateSliders) {
     let data = status.machine.overrides.feedOverride;
     let slider = $('#fro').data('slider');
     if (slider.val() != data) {
@@ -507,15 +616,27 @@ function onStatus(status) {
   }
 
   let html;
-  if (unit == "in") {
-    html = (status.machine.overrides.realFeed / 25.4).toFixed(0) + "<br>in/min";
+  if (isJogWidget) {
+    if (unit == "in") {
+      html = (status.machine.overrides.realFeed / 25.4).toFixed(0) + " in/min";
+    } else {
+      html = status.machine.overrides.realFeed.toFixed(0) + " mm/min";
+    }
   } else {
-    html = status.machine.overrides.realFeed.toFixed(0) + "<br>mm/min";
+    if (unit == "in") {
+      html = (status.machine.overrides.realFeed / 25.4).toFixed(0) + "<br>in/min";
+    } else {
+      html = status.machine.overrides.realFeed.toFixed(0) + "<br>mm/min";
+    }
   }
   if ($('#realFeed').html() != html) {
     $('#realFeed').html(html);
   }
-  html = status.machine.overrides.realSpindle.toFixed(0) + "<br>rpm";
+  if (isJogWidget) {
+    html = status.machine.overrides.realSpindle.toFixed(0) + " rpm";
+  } else {
+    html = status.machine.overrides.realSpindle.toFixed(0) + "<br>rpm";
+  }
   if ($('#realSpeed').html() != html) {
     $('#realSpeed').html(html);
   }
@@ -548,6 +669,7 @@ function onStatus(status) {
   updatePinStatus($('#xpin'), status.machine.inputs.includes('X'), 'TRIGGERED', 'OFF');
   updatePinStatus($('#ypin'), status.machine.inputs.includes('Y'), 'TRIGGERED', 'OFF');
   updatePinStatus($('#zpin'), status.machine.inputs.includes('Z'), 'TRIGGERED', 'OFF');
+  updatePinStatus($('#apin'), status.machine.inputs.includes('A'), 'TRIGGERED', 'OFF');
   updatePinStatus($('#prbpin'), status.machine.inputs.includes('P'), 'TRIGGERED', 'OFF');
   updatePinStatus($('#doorpin'), status.machine.inputs.includes('D'), 'DOOR OPEN', 'DOOR CLOSED');
   updatePinStatus($('#holdpin'), status.machine.inputs.includes('H'), 'HOLD:ON', 'HOLD:OFF');
@@ -564,19 +686,19 @@ function onStatus(status) {
   let string = '';
   switch (status.comms.connectionStatus) {
     case 0:
-      string += "Not Connected"
+      string += "Not Connected";
       break;
     case 2:
-      string += "Connected"
+      string += "Connected";
       break;
     case 3:
-      string += "Streaming"
+      string += "Streaming";
       break;
     case 4:
-      string += "Paused"
+      string += "Paused";
       break;
     case 5:
-      string += "Alarmed"
+      string += "Alarmed";
       break;
 
   }
@@ -591,14 +713,18 @@ function onStatus(status) {
   $('#command, #sendCommand').attr('disabled', status.comms.connectionStatus != 2 && status.comms.connectionStatus != 5);
 
   // Set the Connection Toolbar option
-  setConnectBar(status.comms.connectionStatus, status);
-  setControlBar(status.comms.connectionStatus, status);
+  if (isJogWidget) {
+    setJogWidget(status.comms.connectionStatus, status);
+  } else {
+    setConnectBar(status.comms.connectionStatus, status);
+    setControlBar(status.comms.connectionStatus, status);
+  }
   $('#cancelJogBtn').css('visibility', (status.comms.connectionStatus == 2 && status.comms.runStatus == "Jog") ? 'visible' : 'hidden');
   $('.navbell').toggle(status.comms.connectionStatus == 5);
   if (status.comms.connectionStatus == 0) {
     $('#grblButtons').hide();
     $('#firmwarename').html('');
-    if (laststatus && laststatus.comms.connectionStatus != 0) {
+    if (laststatus.comms.connectionStatus != 0) {
       $('#grblconfig').empty();
       if ($('#grblPanel').is(':visible')) {
         $('#controlTab').click();
@@ -609,7 +735,7 @@ function onStatus(status) {
   enableViaClass('#resetGrblBtn, #section-grbl .group:not(.estop)', status.comms.connectionStatus != 3 && status.comms.connectionStatus != 4);
   enableViaClass('#grblMetroTable', status.comms.connectionStatus != 3 && status.comms.connectionStatus != 4 && status.machine.firmware.platform != "FluidNC");
 
-  if (laststatus == undefined || status.machine.modals.coordinatesys != laststatus.machine.modals.coordinatesys) {
+  if (laststatus.dummy || status.machine.modals.coordinatesys != laststatus.machine.modals.coordinatesys) {
     $('.wcsText').html(status.machine.modals.coordinatesys)
     addRemoveClass($('#wcsItemG54'), 'checked', status.machine.modals.coordinatesys == "G54");
     addRemoveClass($('#wcsItemG55'), 'checked', status.machine.modals.coordinatesys == "G55");
@@ -617,25 +743,51 @@ function onStatus(status) {
     addRemoveClass($('#wcsItemG57'), 'checked', status.machine.modals.coordinatesys == "G57");
     addRemoveClass($('#wcsItemG58'), 'checked', status.machine.modals.coordinatesys == "G58");
     addRemoveClass($('#wcsItemG59'), 'checked', status.machine.modals.coordinatesys == "G59");
+    $('#wcsCopyG54').toggle(status.machine.modals.coordinatesys != "G54");
+    $('#wcsCopyG55').toggle(status.machine.modals.coordinatesys != "G55");
+    $('#wcsCopyG56').toggle(status.machine.modals.coordinatesys != "G56");
+    $('#wcsCopyG57').toggle(status.machine.modals.coordinatesys != "G57");
+    $('#wcsCopyG58').toggle(status.machine.modals.coordinatesys != "G58");
+    $('#wcsCopyG59').toggle(status.machine.modals.coordinatesys != "G59");
     updateWcsHistory(status.machine.modals.coordinatesys);
   }
 
   // Enable or disable 4th axis UI elements
   $('.4thaxis-present').toggle(status.machine.has4thAxis);
-  $('.4thaxis-active').toggle(status.machine.has4thAxis && !disable4thAxis);
-  $('#jogcell').css('max-width', (status.machine.has4thAxis && !disable4thAxis) ? '435px' : '348px');
+  if (isJogWidget) {
+    const showRotaryControls = widgetState.showRotaryControls;
+    $('.4thaxis-active').toggle(showRotaryControls);
+    const width = showRotaryControls ? '268px' : '195px';
+    if ($('#jogcell').css('width') != width) {
+      $('#jogcell').css('width', width);
+      $('#jro').data('slider').val($('#jro').data('slider').val());
+    }
+  } else {
+    const showRotaryControls = status.comms.connectionStatus >= 2 && !disable4thAxis && (status.machine.has4thAxis || rotarySettings.fake);
+    if (showRotaryControls != commonWidgetState.showRotaryControls) {
+      updateWidgetState({showRotaryControls: showRotaryControls});
+    }
+    $('.4thaxis-active').toggle(showRotaryControls);
+    $('#jogcell').css('max-width', showRotaryControls ? '435px' : '348px');
+  }
+  const showAPin = (status.comms.connectionStatus < 2 || status.machine.has4thAxis) && rotarySettings.enableLimitSwitch;
+  addRemoveClass($('#apinRow').toggle(showAPin), 'hidden', !showAPin);
 
-  if (!isJogWidget && (!laststatus || laststatus.misc.trayIcon != status.misc.trayIcon) &&
+  if (!isJogWidget && (laststatus.dummy || laststatus.misc.trayIcon != status.misc.trayIcon) &&
       (status.driver.platform == 'win32' || status.driver.platform == 'linux')) {
     setTooltip('#mainCloseBtn', status.misc.trayIcon ? "Close to Tray" : "Close");
   }
 
-  if (!isJogWidget && (!laststatus || laststatus.comms.interfaces.activePort != status.comms.interfaces.activePort)) {
+  if (!isJogWidget && (laststatus.dummy || laststatus.comms.interfaces.activePort != status.comms.interfaces.activePort)) {
     $('#activeportstatus').html(status.comms.interfaces.activePort || "none");
     setWindowTitle(status);
   }
 
-  const firstStatus = !laststatus;
+  if (isJogWidget && status.comms.connectionStatus > 0 && laststatus.comms.connectionStatus == 0) {
+    resetJogOverride(); // in case the widget gets the grblParams update before the status becomes > 0
+  }
+
+  const firstStatus = laststatus.dummy;
   laststatus = status;
 
   if (!isJogWidget && webgl && (featuresChanged || offsetChanged)) {
@@ -646,6 +798,9 @@ function onStatus(status) {
     updateGotoLimits();
     updateHomeAxes();
   }
+
+  evaluateXJogDisable();
+  evaluateYJogDisable();
 
   waitingForStatus = false;
   if (firstStatus) {
@@ -687,26 +842,9 @@ function initSocket() {
 
   socket.on('disconnect', onSocketDisconnect);
 
-  socket.on('interfaceDrive', onInterfaceDrive);
-
-  socket.on('gcodeupload', function(data) { onGcodeUpload(data.gcode, data.filename); });
-
-  socket.on('fluidncConfig', setFluidNcConfig);
-
-  socket.on('data', onSocketData);
-
-  socket.on('grbl', onGrbl);
-
-  // eslint-disable-next-line no-unused-vars
-  socket.on('queueComplete', function(data) {});
-
-  socket.on('jobComplete', onJobComplete);
-
   socket.on('status', onStatus);
 
   socket.on('features', onFeatures);
-
-  socket.on('queueCount', onQueueCount);
 
   socket.on('toastErrorAlarm', toastErrorAlarm);
 
@@ -715,35 +853,45 @@ function initSocket() {
   socket.on('errorsCleared', errorsCleared);
 
   if (!isJogWidget) {
+    socket.on('grbl', onGrbl);
+
     socket.on('sysinfo', onSysInfo);
 
-    socket.on('interfaceOutdated', function(status) {
-      console.log("interfaceOutdated", status)
-    })
+    socket.on('fluidncConfig', setFluidNcConfig);
+
+    socket.on('data', onSocketData);
+
+    socket.on('gcodeupload', function(data) { onGcodeUpload(data.gcode, data.gcodeCrc, data.filename); });
+
+    socket.on('showSettings', showAppSettings);
+
+    socket.on('recentFiles', onRecentFiles);
+
+    socket.on('jobStatus', onJobStatus);
+
+    socket.on('jobComplete', onJobComplete);
 
     socket.on('captureWcsHistory', function(data) {
      captureWcsHistoryInternal(data.position, data.wcs, data.name, data.tooltip, data.isRunJob);
     });
 
-    socket.on('showSettings', showAppSettings);
+    socket.on('widget', onWidgetCommand);
 
-    socket.on('recentFiles', onRecentFiles);
-  }
-
-  $('#sendCommand').on('click', function() {
-    const commandValue = $('#command').val();
-    sendGcode(commandValue);
-  });
-
-  $('#command').on('keypress', function(e) {
-    if (e.which === 13) {
-      $(this).attr('disabled', 'disabled');
+    $('#sendCommand').on('click', function() {
       const commandValue = $('#command').val();
       sendGcode(commandValue);
-      $('#command').val('');
-      $(this).removeAttr('disabled');
-    }
-  });
+    });
+
+    $('#command').on('keypress', function(e) {
+      if (e.which === 13) {
+        $(this).attr('disabled', 'disabled');
+        const commandValue = $('#command').val();
+        sendGcode(commandValue);
+        $('#command').val('');
+        $(this).removeAttr('disabled');
+      }
+    });
+  }
 }
 
 function scanNetwork() {
@@ -884,7 +1032,7 @@ function sendGcode(gcode) {
 }
 
 function feedOverride(step) {
-  if (laststatus && laststatus.comms.connectionStatus >= 2) {
+  if (laststatus.comms.connectionStatus >= 2) {
     socket.emit('feedOverride', step);
     froBuffer = ((step - 10) * 100) / (200 - 10);
     $('#fro').data('slider').buff(froBuffer);
@@ -892,7 +1040,7 @@ function feedOverride(step) {
 }
 
 function spindleOverride(step) {
-  if (laststatus && laststatus.comms.connectionStatus >= 2) {
+  if (laststatus.comms.connectionStatus >= 2) {
     socket.emit('spindleOverride', step);
     troBuffer = ((step - 10) * 100) / (200 - 10);
     $('#tro').data('slider').buff(troBuffer);
