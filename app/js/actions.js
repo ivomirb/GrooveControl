@@ -568,9 +568,9 @@ function updateButtonTooltips() {
 function jogKeyDown(name) {
   if (laststatus.comms.connectionStatus == 2) {
     if (dlgContext.probe) {
-      $('#probe' + name).mousedown();
+      $('#probe' + name).trigger('pointerdown');
     } else {
-      $('#' + name).mousedown();
+      $('#' + name).trigger('pointerdown');
     }
   }
 }
@@ -578,9 +578,9 @@ function jogKeyDown(name) {
 function jogKeyUp(name) {
   if (laststatus.comms.connectionStatus == 2) {
     if (dlgContext.probe) {
-      $('#probe' + name).mouseup();
+      $('#probe' + name).trigger('pointerup');
     } else {
-      $('#' + name).mouseup();
+      $('#' + name).trigger('pointerup');
     }
   }
 }

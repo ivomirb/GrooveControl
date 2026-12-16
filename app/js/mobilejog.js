@@ -123,6 +123,7 @@ function onJogXyStart(event) {
 
   $(document).on('touchmove mousemove', onJogXyMove);
   $(document).on('touchend mouseup', onJogXyEnd);
+  $(window).on('blur', onJogXyEnd);
 
   const {x, y} = getEventCoords(event);
   const limits = computeMachineLimits(1);
@@ -150,6 +151,7 @@ function onJogXyMove(event) {
 function onJogXyEnd() {
   $(document).off('touchmove mousemove', onJogXyMove);
   $(document).off('touchend mouseup', onJogXyEnd);
+  $(window).off('blur', onJogXyEnd);
 
   socket.emit('analogJog', {stop: true});
   $('#jogXyPos').attr('cx', JOG_XY_OFFSET).attr('cy', JOG_XY_OFFSET);

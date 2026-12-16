@@ -2,6 +2,8 @@
 
 var continuousJogMode = false;
 var continuousJogRunning = false;
+var jogPointerId = undefined;
+var jogButtonCapture = undefined;
 var safeToUpdateSliders = true;
 var jogRate = {x: 4000, y: 4000, z: 2000, a: 2000};
 var showMCS = false;
@@ -159,11 +161,6 @@ function toggleWCS() {
   updateDro(laststatus);
 }
 
-function cancelJog() {
-  socket.emit('stop', 'jog');
-  continuousJogRunning = false;
-}
-
 function onDroClick(axis) {
   if (laststatus.comms.connectionStatus != 2) return; // only allow during Idle
 
@@ -318,11 +315,49 @@ function onDroLoseFocus(axis) {
   enableTooltip('#xPosDro, #yPosDro, #zPosDro, #aPosDro', true);
 }
 
-function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuousJog) {
-  if (event.which > 1) {
+function onJogButtonDown(event, button) {
+  event.preventDefault();
+  if (event.pointerId != undefined) {
+    if (button._tippy) {
+      button._tippy.disable();
+    }
+    try {
+      button.setPointerCapture(event.pointerId);
+      jogPointerId = event.pointerId;
+      jogButtonCapture = button;
+    // eslint-disable-next-line no-empty
+    } catch {}
+  }
+  return event.which == undefined || event.which == 1; // undefined when triggered from a shortcut
+}
+
+function onJogButtonUp(event) {
+  event.preventDefault();
+  cancelJog();
+}
+
+function cancelJog() {
+  if (continuousJogRunning) {
+    socket.emit('stop', 'jog');
+    continuousJogRunning = false;
+  }
+  if (jogButtonCapture) {
+    try {
+      jogButtonCapture.releasePointerCapture(jogPointerId);
+    // eslint-disable-next-line no-empty
+    } catch {}
+    if (jogButtonCapture._tippy) {
+      jogButtonCapture._tippy.enable();
+    }
+    jogPointerId = undefined;
+    jogButtonCapture = undefined;
+  }
+}
+
+function onJogAxisMinus(event, button, axis, jogdist, pulloffOverride, ripple, continuousJog) {
+  if (!onJogButtonDown(event, button)) {
     return;
   }
-  event.preventDefault();
 
   let Axis = axis.toUpperCase();
   let feed = jogRate[axis == 'a' ? laststatus.misc.rotaryAxis : axis];
@@ -358,11 +393,10 @@ function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuou
   $('#confirmNewProbeBtn').removeClass('disabled');
 }
 
-function onJogAxisPlus(event, axis, jogdist, pulloffOverride, ripple, continuousJog) {
-  if (event.which > 1) {
+function onJogAxisPlus(event, button, axis, jogdist, pulloffOverride, ripple, continuousJog) {
+  if (!onJogButtonDown(event, button)) {
     return;
   }
-  event.preventDefault();
 
   let Axis = axis.toUpperCase();
   let feed = jogRate[axis == 'a' ? laststatus.misc.rotaryAxis : axis];
@@ -393,13 +427,6 @@ function onJogAxisPlus(event, axis, jogdist, pulloffOverride, ripple, continuous
   }
   $('#runNewProbeBtn').addClass('disabled');
   $('#confirmNewProbeBtn').removeClass('disabled');
-}
-
-function onJogAxisCancel(event) {
-  event.preventDefault();
-  if (continuousJogRunning) {
-    cancelJog()
-  }
 }
 
 function changeStepSize(dir) {
@@ -538,9 +565,12 @@ function jogDocReady() {
   $(document).mouseup(function() {
     safeToUpdateSliders = true;
     // Added to cancel Jog moves even when user moved the mouse off the button before releasing
-    if (continuousJogRunning) {
-      cancelJog()
-    }
+    cancelJog();
+  });
+
+  $(window).blur(function() {
+    // Added to cancel Jog moves even when user switches to another app
+    cancelJog();
   });
 
   $(document).mouseleave(function() {
@@ -673,42 +703,41 @@ function jogDocReady() {
     }
   });
 
-  $('#xM').on('touchstart mousedown', (event) => { if (!xJogDisabled) onJogAxisMinus(event, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
-  $('#probexM').on('touchstart mousedown', (event) => { if (!xJogDisabled) onJogAxisMinus(event, 'x', jogdistXYZ, 1, "#e21b1b", true); });
-  $('.xM').on('touchend mouseup', onJogAxisCancel);
+  $('#xM').on('pointerdown', function(event) { if (!xJogDisabled) onJogAxisMinus(event, this, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
+  $('#probexM').on('pointerdown', function(event) { if (!xJogDisabled) onJogAxisMinus(event, this, 'x', jogdistXYZ, 1, "#e21b1b", true); });
 
-  $('#xP').on('touchstart mousedown', (event) => { if (!xJogDisabled) onJogAxisPlus(event, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
-  $('#probexP').on('touchstart mousedown', (event) => {  if (!xJogDisabled) onJogAxisPlus(event, 'x', jogdistXYZ, 1, "#e21b1b", true); });
-  $('.xP').on('touchend mouseup', onJogAxisCancel);
+  $('#xP').on('pointerdown', function(event) { if (!xJogDisabled) onJogAxisPlus(event, this, 'x', jogdistXYZ, 1, "#e21b1b", continuousJogMode); });
+  $('#probexP').on('pointerdown', function(event) {  if (!xJogDisabled) onJogAxisPlus(event, this, 'x', jogdistXYZ, 1, "#e21b1b", true); });
 
-  $('#yM').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisMinus(event, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
-  $('#probeyM').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisMinus(event, 'y', jogdistXYZ, 1, "#5de21b", true); });
-  $('.yM').on('touchend mouseup', onJogAxisCancel);
+  $('#yM').on('pointerdown', function(event) { if (!yJogDisabled) onJogAxisMinus(event, this, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
+  $('#probeyM').on('pointerdown', function(event) { if (!yJogDisabled) onJogAxisMinus(event, this, 'y', jogdistXYZ, 1, "#5de21b", true); });
 
-  $('#yP').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisPlus(event, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
-  $('#probeyP').on('touchstart mousedown', (event) => { if (!yJogDisabled) onJogAxisPlus(event, 'y', jogdistXYZ, 1, "#5de21b", true); });
-  $('.yP').on('touchend mouseup', onJogAxisCancel);
+  $('#yP').on('pointerdown', function(event) { if (!yJogDisabled) onJogAxisPlus(event, this, 'y', jogdistXYZ, 1, "#5de21b", continuousJogMode); });
+  $('#probeyP').on('pointerdown', function(event) { if (!yJogDisabled) onJogAxisPlus(event, this, 'y', jogdistXYZ, 1, "#5de21b", true); });
 
-  $('#zM').on('touchstart mousedown', (event) => { if (!zJogDisabled) onJogAxisMinus(event, 'z', jogdistXYZ, 1, "#1ba1e2", continuousJogMode); });
-  $('#probezM').on('touchstart mousedown', (event) => { onJogAxisMinus(event, 'z', jogdistXYZ, 1, "#1ba1e2", true); });
-  $('.zM').on('touchend mouseup', onJogAxisCancel);
+  $('#zM').on('pointerdown', function(event) { if (!zJogDisabled) onJogAxisMinus(event, this, 'z', jogdistXYZ, 1, "#1ba1e2", continuousJogMode); });
+  $('#probezM').on('pointerdown', function(event) { onJogAxisMinus(event, this, 'z', jogdistXYZ, 1, "#1ba1e2", true); });
 
-  $('#zP').on('touchstart mousedown', (event) => { if (!zJogDisabled)  onJogAxisPlus(event, 'z', jogdistXYZ, 1, "#1ba1e2", continuousJogMode); });
-  $('#probezP').on('touchstart mousedown', (event) => { onJogAxisPlus(event, 'z', jogdistXYZ, 1, "#1ba1e2", true); });
-  $('.zP').on('touchend mouseup', onJogAxisCancel);
+  $('#zP').on('pointerdown', function(event) { if (!zJogDisabled)  onJogAxisPlus(event, this, 'z', jogdistXYZ, 1, "#1ba1e2", continuousJogMode); });
+  $('#probezP').on('pointerdown', function(event) { onJogAxisPlus(event, this, 'z', jogdistXYZ, 1, "#1ba1e2", true); });
 
-  $('#aM').on('touchstart mousedown', (event) => {
+  $('#aM').on('pointerdown', function(event) {
     // A axis has unlimited rotation if $133 == 0, otherwise assume pulloff 0
     const unlimitedA = laststatus.misc.rotaryAxis == 'a' && parseFloat(grblParams.$133) == 0;
-    onJogAxisMinus(event, 'a', jogdistA, unlimitedA ? null : 0, "#fa6800", continuousJogMode);
+    onJogAxisMinus(event, this, 'a', jogdistA, unlimitedA ? null : 0, "#fa6800", continuousJogMode);
   });
-  $('.aM').on('touchend mouseup', onJogAxisCancel);
 
-  $('#aP').on('touchstart mousedown', (event) => {
+  $('#aP').on('pointerdown', function(event) {
     const unlimitedA = laststatus.misc.rotaryAxis == 'a' && parseFloat(grblParams.$133) == 0;
-    onJogAxisPlus(event, 'a', jogdistA, unlimitedA ? null : 0, "#fa6800", continuousJogMode);
+    onJogAxisPlus(event, this, 'a', jogdistA, unlimitedA ? null : 0, "#fa6800", continuousJogMode);
   });
-  $('.aP').on('touchend mouseup', onJogAxisCancel);
+
+  $('.xM, .xP, .yM, .yP, .zM, .zP, .aM, .aP').on('pointerup lostpointercapture', onJogButtonUp);
+
+  if (isJogWidget) {
+    // handling touchstart prevents the context menu click on Android phone
+    $('.xM, .xP, .yM, .yP, .zM, .zP, .aM, .aP').on('touchstart', (event) => { event.preventDefault(); });
+  }
 
   $('#homeBtn').on('click', smartHome);
 
