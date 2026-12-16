@@ -18168,7 +18168,7 @@ var Slider = {
             $(document).on(Metro.events.moveAll, function(e){
                 // IVO: fix for a bug where releasing the mouse over a disabled button doesn't stop the dragging of the slider
                 if (e.originalEvent.type === "mousemove" && e.originalEvent.buttons === 0) {
-                    $(document).trigger(Metro.events.stopAll);
+                    $(document).trigger("mouseup.metro");
                     return;
                 }
                 if (o.hint === true && o.hintAlways !== true) {
@@ -19226,6 +19226,7 @@ var Splitter = {
         var that = this, element = this.element, o = this.options;
         var gutters = element.children(".gutter");
 
+        // IVO: replace start with startAll to allow touch
         gutters.on(Metro.events.startAll, function(e){
             var w = o.splitMode === "horizontal" ? element.width() : element.height();
             var gutter = $(this);
@@ -19249,6 +19250,12 @@ var Splitter = {
             });
 
             $(window).on(Metro.events.moveAll, function(e){
+                // IVO: fix for a bug where releasing the mouse over a disabled button doesn't stop the dragging of the gutter
+                if (e.originalEvent.type === "mousemove" && e.originalEvent.buttons === 0) {
+                    $(window).trigger("mouseup.metro");
+                    return;
+                }
+
                 var pos = Utils.getCursorPosition(element, e);
                 var new_pos;
 
@@ -19282,7 +19289,7 @@ var Splitter = {
                 gutter.removeClass("active");
 
                 $(window).off(Metro.events.moveAll);
-                $(window).off(Metro.events.stop + "-" + element.attr("id"));
+                $(window).off(Metro.events.stopAll);
 
                 cur_pos = Utils.getCursorPosition(element, e);
 
