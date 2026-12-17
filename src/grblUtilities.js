@@ -195,7 +195,7 @@ function jogTo(data) { // data = {x:xVal, y:yVal, z:zVal, mode:0(absolute)|1(rel
       const zVal = (data.z !== undefined ? 'Z' + parseFloat(data.z) : '');
       const mode = ((data.mode == 0) ? 0 : 1);
       const feed = (data.feed !== undefined ? 'F' + parseInt(data.feed) : '');
-      addQToEndAndKick('$J=G91G21' + mode + xVal + yVal + zVal + feed);
+      addQToEndAndKick('$J=G21G9' + mode + xVal + yVal + zVal + feed);
     } else {
       debug_log('error Invalid params!');
     }
