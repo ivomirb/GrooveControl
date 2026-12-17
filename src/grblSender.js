@@ -1161,7 +1161,7 @@ function finalizeJob(success) {
 
 const modalCommands = [
   'G54', 'G55', 'G56', 'G57', 'G58', 'G59', 'G17', 'G18', 'G19',
-  'G90', 'G91', 'G91.1', 'G93', 'G94', 'G20', 'G21', 'G40', 'G43.1', 'G49',
+  'G90', 'G91', 'G93', 'G94', 'G20', 'G21', 'G40', 'G43\\.1', 'G49',
   'M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M7', 'M8', 'M9', 'M30',
   'M00', 'M01', 'M02', 'M03', 'M04', 'M05', 'M07', 'M08', 'M09'];
 const modalCommandsRegExp = new RegExp(modalCommands.join("|"));
