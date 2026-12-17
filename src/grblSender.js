@@ -545,7 +545,6 @@ function handleGreeting(data, command) {
   // end of machine identification
 
   // handle Grbl reset
-  sentBuffer.length = 0; // Dump the queue
   status.comms.blocked = false;
   status.comms.paused = false;
   clearGcodeQueue(false);
@@ -675,6 +674,10 @@ function handleError(data, command) {
   analogJogState = 0;
   mpgJogState = 0;
   status.comms.connectionStatus = 5;
+
+  // an error doesn't stop immediately, and doesn't stop the spindle/coolant. queue M5 and M9 to stop them at the end of the move
+  addQToEnd("M5");
+  addQToEndAndKick("M9");
 }
 
 function onParserData(data) {
@@ -1114,6 +1117,7 @@ function clearGcodeQueue(success) {
 
   status.comms.queue = 0;
   gcodeQueue.length = 0; // Dump the Queue
+  sentBuffer.length = 0;
   gcodeQueueLines.length = 0;
   queuePointer = 0;
 
@@ -1286,7 +1290,6 @@ function stop(data, callback) {
     addQRealtime(String.fromCharCode(0x9E)); // Stop Spindle/Laser
   }
 
-  sentBuffer.length = 0;
   status.comms.blocked = false;
   status.comms.paused = false;
   clearGcodeQueue(false);
@@ -1637,8 +1640,6 @@ function onConnection(socket) {
   socket.on('runJob', runSimpleJob);
   socket.on('runJobCrc', runJobCrc);
   socket.on('runCommand', runCommand);
-
-  socket.on('forceQueue', send1Q);
 
    // Inject a live command into Serial stream in real-time (dev tool) even while a job is running, etc (straight Port.write from machineSendRealtime)
   socket.on('serialInject', machineSendRealtime);
