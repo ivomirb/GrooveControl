@@ -105,8 +105,10 @@ function openProbeDialog() {
 
   pollProbeInPlace();
 
-  const jro = $('#jro').data('slider').val();
-  $('#probeJro').data('slider').val(getSettingNumber('probejro', jro, 1, 100));
+  let jro = $('#jro').data('slider').val();
+  jro = getSettingNumber('probejro', jro, 1, 100);
+  $('#probeJro').data('slider').val(jro);
+  jogOverride(jro, true);
 
   $('#probesecondpass').prop('checked', probemode.secondpass);
 
