@@ -831,11 +831,11 @@ async function connectController(data) {
   status.comms.connectionStatus = 1;
   if (data.type == "usb") {
     status.comms.interfaces.activePort = port.path;
-    status.comms.interfaces.type = data.type
+    status.comms.interfaces.type = data.type;
     status.comms.interfaces.activeBaud = port.baudRate;
   } else if (data.type == "telnet") {
     status.comms.interfaces.activePort = data.ip;
-    status.comms.interfaces.type = data.type
+    status.comms.interfaces.type = data.type;
     status.comms.interfaces.activeBaud = "net";
   }
 

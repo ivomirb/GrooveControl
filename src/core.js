@@ -34,6 +34,7 @@ config.webPort = config.nextWebPort();
 config.posDecimals = process.env.DRO_DECIMALS || 3;
 config.singleCommandMode = true; // set to false to send as many commands as will fit in the RX buffer
 config.maxRecentFiles = 10;
+config.emulator = process.argv.indexOf("-emulator") > 0;
 
 // Persistent config
 // Individual settings are stored and restores wholesale.

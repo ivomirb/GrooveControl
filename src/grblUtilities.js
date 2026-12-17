@@ -87,7 +87,7 @@ function spindleOverride(data) {
     let delta;
 
     if (reqsro == 100) {
-      addQRealtime(String.fromCharCode(153));
+      addQRealtime(String.fromCharCode(0x99));
     } else if (cursro < reqsro) {
       // FRO Increase
       delta = reqsro - cursro
@@ -97,7 +97,7 @@ function spindleOverride(data) {
       debug_log("need to send " + tens + " x10s increase")
       for (let i = 1; i < tens + 1; i++) {
         setTimeout(function timer() {
-          addQRealtime(String.fromCharCode(154));
+          addQRealtime(String.fromCharCode(0x9A));
           addQRealtime("?");
         }, i * 50);
       }
@@ -106,7 +106,7 @@ function spindleOverride(data) {
       debug_log("need to send " + ones + " x1s increase")
       for (let i = 1; i < ones + 1; i++) {
         setTimeout(function timer() {
-          addQRealtime(String.fromCharCode(156));
+          addQRealtime(String.fromCharCode(0x9C));
           addQRealtime("?");
         }, i * 50);
       }
@@ -119,7 +119,7 @@ function spindleOverride(data) {
       debug_log("need to send " + tens + " x10s decrease")
       for (let i = 1; i < tens + 1; i++) {
         setTimeout(function timer() {
-          addQRealtime(String.fromCharCode(155));
+          addQRealtime(String.fromCharCode(0x9B));
           addQRealtime("?");
         }, i * 50);
       }
@@ -128,7 +128,7 @@ function spindleOverride(data) {
       debug_log("need to send " + ones + " x1s decrease")
       for (let i = 1; i < ones + 1; i++) {
         setTimeout(function timer() {
-          addQRealtime(String.fromCharCode(157));
+          addQRealtime(String.fromCharCode(0x9D));
           addQRealtime("?");
         }, i * 50);
       }

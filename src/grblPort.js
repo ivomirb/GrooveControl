@@ -13,6 +13,7 @@ import Evilscan from 'evilscan';
 // App dependencies
 import {
   debug_log,
+  config,
   status,
 } from './core.js';
 
@@ -20,6 +21,10 @@ import {
   serverEmitOutput,
   addConnectionHandler,
 } from './server.js';
+
+import {
+  openEmulator,
+} from './grblEmulator.js';
 
 
 // Global variables
@@ -102,6 +107,12 @@ async function findPorts() {
       status.comms.interfaces.ports.push(port);
     }
   }
+  if (config.emulator) {
+    status.comms.interfaces.ports.push({
+      path: "EMU",
+      note: "Emulator",
+    });
+  }
 
   findPortsActive = false;
   if (findPortsCallback) {
@@ -144,7 +155,10 @@ function connectTo(data) { // If a user picks a port to connect to, open a Node 
 
   if (status.comms.connectionStatus < 1) {
 
-    if (data.type == "usb") {
+    if (data.type == "usb" && data.port == "EMU") {
+      console.log("connect", "Connecting to emulator");
+      grblPort = openEmulator();
+    } else if (data.type == "usb") {
       console.log("connect", "Connecting to " + data.port + " via " + data.type);
 
       let allowRtsCts = false
