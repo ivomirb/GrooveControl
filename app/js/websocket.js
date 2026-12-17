@@ -783,9 +783,7 @@ function onStatus(status) {
     setWindowTitle(status);
   }
 
-  if (isJogWidget && status.comms.connectionStatus > 0 && laststatus.comms.connectionStatus == 0) {
-    resetJogOverride(); // in case the widget gets the grblParams update before the status becomes > 0
-  }
+  const resetWidgetJog = isJogWidget && status.comms.connectionStatus > 0 && laststatus.comms.connectionStatus == 0;
 
   const firstStatus = laststatus.dummy;
   laststatus = status;
@@ -808,6 +806,9 @@ function onStatus(status) {
   }
   if (refreshPorts) {
     populatePortsMenu();
+  }
+  if (resetWidgetJog) {
+    resetJogOverride(); // in case the widget gets the grblParams update before the status becomes > 0
   }
 }
 

@@ -243,7 +243,7 @@ function executeLine(line) {
   } else if (line.startsWith('G10')) {
     executeG10(line);
   }
-  emulatorWrite("ok");
+  setTimeout(() => emulatorWrite("ok"), 0);
 }
 
 function emulatorWrite(data) {

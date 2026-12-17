@@ -32,9 +32,14 @@
     <div class="window" style="height: 100vh;">
       <div class="window-content" style="height: 100%; overflow: hidden  !important;">
 
-        <div class="toolbar" style="align-items:center; padding:0;">
-          <span class="icon ml-1 mr-1"><img src="/icon_b.png" style="height:36px; padding:4px; background-color:#e8e8e8;"/></span>
-          <select class="success" data-role="select" data-filter="false" id="portUSB" disabled>
+        <div class="toolbar" style="align-items:center; padding:0; width:100%;">
+          <button id="btnMaximize" class="button ml-1" onclick="toggleFullscreen()" style="padding:4px;">
+            <span class="icon">
+              <i id="iconMaximize" class="far fa-window-maximize" style="width:24px; height:24px;"></i>
+              <i id="iconRestore" class="far fa-window-restore" style="width:24px; height:24px; display:none;"></i>
+            </span>
+          </button>
+          <select class="success ml-1" data-role="select" data-filter="false" id="portUSB" disabled style="flex:1; max-width:300px;">
             <option value="">Waiting for USB</option>
           </select>
           <button class="button success" onclick="selectPort()" id="connectBtn" type="button" disabled><i class="fas fa-plug"></i></button>
