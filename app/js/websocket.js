@@ -392,19 +392,20 @@ function onJobComplete(data) {
 }
 
 function onJobStatus(data) {
-  const linesLeft = data.total - data.done;
-  let donepercent = data.total > 0 ? (data.done * 100) / data.total : 0;
+  const line = data.sourceIndex;
+  const total = data.sourceCount;
+  let donepercent = total > 0 ? (line * 100) / total : 0;
 
   if (data.isJob) {
     if (laststatus.comms.connectionStatus == 3) {
-      syncEditorLine(data.line + 1);
-      setSettingNumber('gcodeLineNumber', data.line + 1); //recovery line number
+      syncEditorLine(line + 1);
+      setSettingNumber('gcodeLineNumber', line + 1); //recovery line number
     }
 
     if (gcodeObject) {
       const totalTime = gcodeObject.userData.totalTime;
       if (!isNaN(totalTime)) {
-        const time = getGcodeLineTime(data.line);
+        const time = getGcodeLineTime(line);
         if (time != undefined) {
           donepercent = (time * 100) / totalTime;
           setGcodeSliceMinute(time);
@@ -414,7 +415,7 @@ function onJobStatus(data) {
         updateWidgetState({timeRemaining: timeRemaining});
       }
     }
-    if (linesLeft > 0 && donepercent > 99) {
+    if (line < total && donepercent > 99) {
       donepercent = 99;
     }
   }
@@ -422,7 +423,7 @@ function onJobStatus(data) {
   $('#progressbar').data('progress').val(donepercent);
   updateWidgetState({progress: donepercent});
 
-  $('#gcodesent').html("Job Queue: " + linesLeft + " (" + Math.round(donepercent) + "%)");
+  $('#gcodesent').html("Progress: " + line + " / " + total + " (" + Math.round(donepercent) + "%)");
 }
 
 function toastErrorAlarm(data) {

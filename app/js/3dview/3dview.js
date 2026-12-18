@@ -357,7 +357,7 @@ function parseGcodeInWebWorker(gcode) {
         updateWidgetState({timeRemaining: ""});
       }
       $('#progressbar').data('progress').val(0);
-      $('#gcodesent').html("Job Queue: -");
+      $('#gcodesent').html("Progress: -");
       updateWidgetState({progress: 0});
 
       if (webgl) {

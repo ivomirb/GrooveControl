@@ -589,8 +589,8 @@ function handleOK(data, command) {
   }
   status.comms.blocked = false;
   if (jobStatusInternal > 0) {
-    jobStatusData.done = queuePointer - sentBuffer.length;
-    jobStatusData.line = gcodeQueueLines[jobStatusData.done];
+    jobStatusData.queueIndex = queuePointer - sentBuffer.length;
+    jobStatusData.sourceIndex = gcodeQueueLines[jobStatusData.queueIndex];
     emitJobStatus();
   }
   if (queuePointer < gcodeQueue.length) {
@@ -607,7 +607,7 @@ function handleOK(data, command) {
 function emitJobStatus() {
   jobStatusData.currentTime = new Date().getTime();
   serverEmitApp('jobStatus', jobStatusData);
-  jogWindowProgress(jobStatusData.done / jobStatusData.total);
+  jogWindowProgress(jobStatusData.sourceIndex / jobStatusData.sourceCount);
 }
 
 function handleAlarm(data, command) {
@@ -1004,12 +1004,13 @@ function runJob(object, callback) {
     jobStatusInternal = 1;
     gcodeQueueLines.push(gcodeQueueLines.at(-1) + 1);
     const currentTime = new Date().getTime();
-    const done = queuePointer - sentBuffer.length;
+    const queueIndex = queuePointer - sentBuffer.length;
     jobStatusData = {
       isJob: object.isJob == true,
-      done: done,
-      total: gcodeQueue.length,
-      line: gcodeQueueLines[done],
+      queueIndex: queueIndex,
+      queueCount: gcodeQueue.length,
+      sourceIndex: gcodeQueueLines[queueIndex],
+      sourceCount: gcodeQueueLines.at(-1),
       startTime: currentTime,
       currentTime: currentTime,
     };
