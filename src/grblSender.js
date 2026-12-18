@@ -74,6 +74,7 @@ var rotaryAxisUpper;
 
 const GRBL_RX_BUFFER_SIZE = 127;
 const GRBLHAL_RX_BUFFER_SIZE = 1023;
+var rxBufferSize = GRBL_RX_BUFFER_SIZE;
 
 var fluidncConfig = "";
 
@@ -393,6 +394,9 @@ function parseOptions(data) {
   const featuresStr = grblOpts[0];
   status.machine.firmware.blockBufferSize = grblOpts[1];
   status.machine.firmware.rxBufferSize = grblOpts[2];
+  if (status.machine.firmware.rxBufferSize > 0) {
+    rxBufferSize = status.machine.firmware.rxBufferSize - 1;
+  }
 
   let features = [];
 
@@ -507,21 +511,25 @@ function handleGreeting(data, command) {
       status.machine.firmware.type = "grbl";
       status.machine.firmware.platform = "grblHAL";
       status.machine.firmware.version = data.substr(8, 4); // get version
+      rxBufferSize = GRBLHAL_RX_BUFFER_SIZE;
     }
     else if (data.startsWith("[FIRMWARE:grblHAL]")) {
       status.machine.firmware.type = "grbl";
       status.machine.firmware.platform = "grblHAL";
+      rxBufferSize = GRBLHAL_RX_BUFFER_SIZE;
       // Parse version from separate [VER:...] line not here for this response
     }
     else if (data.includes("FluidNC")) { // Grbl 3.6 [FluidNC v3.6.5 (wifi) '$' for help]
       status.machine.firmware.type = "grbl";
       status.machine.firmware.platform = "FluidNC";
       status.machine.firmware.version = data.substr(19, 5); // get version
+      rxBufferSize = GRBL_RX_BUFFER_SIZE;
     }
     else {
       status.machine.firmware.type = "grbl";
       status.machine.firmware.platform = "gnea";
       status.machine.firmware.version = data.substr(5, 4); // get version
+      rxBufferSize = GRBL_RX_BUFFER_SIZE;
     }
     if (parseFloat(status.machine.firmware.version) < 1.1) { // If version is too old
       if (status.machine.firmware.version.length < 3) {
@@ -1052,26 +1060,18 @@ function runJob(object, callback) {
 function runCommand(data) {
   debug_log('Run Command (' + data.replace('\n', '|') + ')');
   if (status.comms.connectionStatus > 0 && data && pendingStop == 0) {
-    addLinesToQueue(data, false);
-    send1Q();
+    if (addLinesToQueue(data, false)) {
+      send1Q();
+    }
   }
 }
 
 function calcBufferSpace() {
-  const len = sentBuffer.length;
-  let total = len; // account for the \n at the end
-  for (let i = 0; i < len; i++) {
-    total += sentBuffer[i].length;
+  let space = rxBufferSize;
+  for (const line of sentBuffer) {
+    space -= line.length + 1;
   }
-  if (status.machine.firmware.rxBufferSize > 0) {
-    return (status.machine.firmware.rxBufferSize - 1) - total;
-  } else {
-    if (status.machine.firmware.platform == "grblHAL") {
-      return GRBLHAL_RX_BUFFER_SIZE - total;
-    } else {
-      return GRBL_RX_BUFFER_SIZE - total;
-    }
-  }
+  return space;
 }
 
 function send1Q() {
@@ -1717,9 +1717,14 @@ function onPortClose() {
   status.comms.blocked = false;
   status.comms.paused = false;
   status.machine.firmware.type = "";
+  status.machine.firmware.platform = "";
   status.machine.firmware.version = ""; // get version
   status.machine.firmware.date = "";
   status.machine.firmware.buffer = "";
+  status.machine.firmware.features = [];
+  status.machine.firmware.blockBufferSize = 0;
+  status.machine.firmware.rxBufferSize = 0;
+  rxBufferSize = GRBL_RX_BUFFER_SIZE;
   status.machine.inputs = [];
   status.machine.modals.homedRecently = false;
   gcodeQueue.length = 0;
