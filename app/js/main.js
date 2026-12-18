@@ -277,7 +277,7 @@ function finishProcessingGcode(gcode) {
       return;
     } else {
       let dialog;
-      let dialogTime = new Date().getTime();
+      let dialogTime = Date.now();
       gcodeWorkerCallback = function(data) {
         if (data.success === true) {
           gcodeWorkerCallback = undefined;
@@ -285,7 +285,7 @@ function finishProcessingGcode(gcode) {
             setTimeout(function() {
               Metro.dialog.close(dialog);
               resolve(gcode);
-            }, Math.max(dialogTime + 1000 - new Date().getTime(), 0)); // delay closing the dialog to avoid flickering
+            }, Math.max(dialogTime + 1000 - Date.now(), 0)); // delay closing the dialog to avoid flickering
           } else {
             resolve(gcode);
           }
@@ -297,7 +297,7 @@ function finishProcessingGcode(gcode) {
             setTimeout(function() {
               Metro.dialog.close(dialog);
               reject("load failed");
-            }, Math.max(dialogTime + 1000 - new Date().getTime(), 0)); // delay closing the dialog to avoid flickering
+            }, Math.max(dialogTime + 1000 - Date.now(), 0)); // delay closing the dialog to avoid flickering
           } else {
             reject("load failed");
           }

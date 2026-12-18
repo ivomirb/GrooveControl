@@ -609,7 +609,7 @@ function activateAnalogJog() {
     const gamepad = navigator.getGamepads()[gamepadId];
     if (gamepad) {
       gamepad.vibrationActuator.playEffect("dual-rumble", {startDelay: 0, duration: 75, strongMagnitude: 0, weakMagnitude: 0.75});
-      analogJogActiveStart = new Date().getTime();
+      analogJogActiveStart = Date.now();
     }
   }
 }

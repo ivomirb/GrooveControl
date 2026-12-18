@@ -828,7 +828,7 @@ function simstop() {
 }
 
 function simAnimate() {
-  const time = new Date().getTime();
+  const time = Date.now();
   const dt = Math.min(frameTime ? time - frameTime : 0, 0.1);
   frameTime = time;
   let spin = 0;

@@ -271,7 +271,7 @@ function updateGamepad() {
         }
       }
 
-      const now = new Date().getTime();
+      const now = Date.now();
       for (let i = 0; i < gamepad.buttons.length; i++) {
         if (i == gamepadComboIdx) continue;
         const button = gamepad.buttons[i];

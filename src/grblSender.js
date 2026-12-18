@@ -96,7 +96,7 @@ function parseStatusReport(data) {
   const state = data.substring(1, data.search(/,|\||>/));
   status.comms.runStatus = state;
   if (state == "Idle") {
-    if (jobStatusInternal >= 3 && (new Date().getTime()) > jobStatusData.startTime + 100) {
+    if (jobStatusInternal >= 3 && Date.now() > jobStatusData.startTime + 100) {
       finalizeJob(true); // Idle after at least 100ms after the "ok" for the last line, declare the job as done
     }
     if (status.comms.connectionStatus == 5) {
@@ -293,7 +293,7 @@ function parseStatusReport(data) {
   }
 
   if (mpgJogState == 2) {
-    if (new Date().getTime() >= mpgJogSettings.timeout) {
+    if (Date.now() >= mpgJogSettings.timeout) {
       mpgJogState = 0;
     } else if ((status.comms.runStatus == "Idle" || status.comms.runStatus == "Jog") && mpgJogSettings.count > 0) {
       sendMpgJogCommand();
@@ -605,7 +605,7 @@ function handleOK(data, command) {
 }
 
 function emitJobStatus() {
-  jobStatusData.currentTime = new Date().getTime();
+  jobStatusData.currentTime = Date.now();
   serverEmitApp('jobStatus', jobStatusData);
   jogWindowProgress(jobStatusData.sourceIndex / jobStatusData.sourceCount);
 }
@@ -1003,7 +1003,7 @@ function runJob(object, callback) {
   if (gcode && addLinesToQueue(gcode, true)) {
     jobStatusInternal = 1;
     gcodeQueueLines.push(gcodeQueueLines.at(-1) + 1);
-    const currentTime = new Date().getTime();
+    const currentTime = Date.now();
     const queueIndex = queuePointer - sentBuffer.length;
     jobStatusData = {
       isJob: object.isJob == true,
@@ -1136,7 +1136,7 @@ function finalizeJob(success) {
   if (jobStatusInternal > 0) {
     emitJobStatus();
     for (let job of pendingJobCallbacks) {
-      job.report.endTime = new Date().getTime();
+      job.report.endTime = Date.now();
       job.report.success = success;
       job.report.alarm = status.comms.alarm;
       job.callback(success, job.report);
@@ -1147,7 +1147,7 @@ function finalizeJob(success) {
       isJob: jobStatusData.isJob,
       jobCompletedMsg: jobCompletedMsg,
       jobStartTime: jobStatusData.startTime,
-      jobEndTime: new Date().getTime()
+      jobEndTime: Date.now()
     }
     serverEmitApp('jobComplete', data);
     jobCompletedMsg = "";
@@ -1500,7 +1500,7 @@ function sendMpgJogCommand() {
 
   let curValue = status.machine.position.work[mpgJogSettings.axis] + status.machine.position.offset[mpgJogSettings.axis];
 
-  let timeLeft = (mpgJogSettings.timeout - new Date().getTime()) / 1000;
+  let timeLeft = (mpgJogSettings.timeout - Date.now()) / 1000;
   timeLeft -= (Math.abs(curValue - mpgJogValue) * 60) / mpgJogSettings.speed;
 
   while (timeLeft > 0 && mpgJogSettings.count > 0) {
@@ -1581,7 +1581,7 @@ function onMpgJog(data) {
     mpgJogValue = unscaleMpgValue(Math.round(scaleMpgValue(mpgJogValue)));
   }
 
-  mpgJogSettings.timeout += new Date().getTime();
+  mpgJogSettings.timeout += Date.now();
   sendMpgJogCommand();
 }
 

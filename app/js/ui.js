@@ -269,7 +269,7 @@ function captureWcsHistoryInternal(position, wcs, name, tooltip, isRunJob) {
   const has4thAxis = !disable4thAxis && (laststatus.machine.has4thAxis || rotarySettings.fake);
   const history = wcsHistory[wcs];
 
-  if (!isRunJob && lastWcsCapture.wcs == wcs && new Date().getTime() < lastWcsCapture.time + WCS_HISTORY_TIMEOUT)
+  if (!isRunJob && lastWcsCapture.wcs == wcs && Date.now() < lastWcsCapture.time + WCS_HISTORY_TIMEOUT)
     return; // ignore updates to the same WCS that are within the timeout, as they are likely related to the same user intent
 
   if (history.length > 0 && history[0].isRedo) {
@@ -324,7 +324,7 @@ function captureWcsHistoryInternal(position, wcs, name, tooltip, isRunJob) {
   if (wcs == laststatus.machine.modals.coordinatesys) {
     updateWcsHistory(wcs);
   }
-  lastWcsCapture = {wcs: wcs, time: new Date().getTime()};
+  lastWcsCapture = {wcs: wcs, time: Date.now()};
 }
 
 function gotoHistory(index) {
@@ -383,7 +383,7 @@ function onCopyWcsData(data) {
     copyWcsOffset.offsets = offsets;
     socket.off('data', onCopyWcsData);
 
-    const delay = copyWcsOffset.start + 1000 - new Date().getTime(); // at least 1 second delay to reduce flickering
+    const delay = copyWcsOffset.start + 1000 - Date.now(); // at least 1 second delay to reduce flickering
     copyWcsOffset.timeout = setTimeout(function () {
       $('#copyWcsBanner').html("Select which axes to copy from " + copyWcsOffset.wcs);
       $('.copyWcsApply').removeClass('disabled');
@@ -397,7 +397,7 @@ function onCopyWcsData(data) {
 }
 
 function copyWcsFrom(wcs) {
-  copyWcsOffset = {wcs: wcs, start: new Date().getTime()};
+  copyWcsOffset = {wcs: wcs, start: Date.now()};
   socket.on('data', onCopyWcsData);
   sendGcode('$#');
 
