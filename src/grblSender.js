@@ -634,13 +634,14 @@ function handleAlarm(data, command) {
   debug_log('ALARM: ' + alarmMessage);
   status.comms.alarm = alarmMessage;
   if (alarmCode != 5) {
-    serverEmit('toastErrorAlarm', 'ALARM: ' + alarmMessage + commandMsg);
+    serverEmit('toastErrorAlarm', {code: alarmCode, message: 'ALARM: ' + alarmMessage + commandMsg});
+  } else {
+    serverEmitOutput({
+      command: 'ALARM',
+      response: 'ALARM: ' + alarmMessage + commandMsg,
+      type: 'error'
+    });
   }
-  serverEmitOutput({
-    command: '',
-    response: 'ALARM: ' + alarmMessage + commandMsg,
-    type: 'error'
-  });
 
   clearGcodeQueue(false);
   analogJogState = 0;
@@ -671,21 +672,18 @@ function handleError(data, command) {
   const commandMsg = command == undefined ? "" : (" [ " + command + " ]");
   const errorMsg = grblStrings.errors(errorCode, status.machine.firmware.platform == "FluidNC");
   debug_log('ERROR: ' + errorCode + ' - ' + errorMsg + commandMsg);
-  serverEmitOutput({
-    command: '',
-    response: 'ERROR: ' + errorCode + ' - ' + errorMsg + commandMsg + lastAlarm,
-    type: 'error'
-  });
-  serverEmit('toastError', 'ERROR: ' + errorCode + ' - ' + errorMsg + commandMsg + lastAlarm);
+  serverEmit('toastError', {code: errorCode, message: 'ERROR: ' + errorCode + ' - ' + errorMsg + commandMsg + lastAlarm});
 
   clearGcodeQueue(false);
   analogJogState = 0;
   mpgJogState = 0;
-  status.comms.connectionStatus = 5;
 
-  // an error doesn't stop immediately, and doesn't stop the spindle/coolant. queue M5 and M9 to stop them at the end of the move
-  addQToEnd("M5");
-  addQToEndAndKick("M9");
+  if (status.comms.connectionStatus != 5) {
+    // an error doesn't stop immediately, and doesn't stop the spindle/coolant. queue M5 and M9 to stop them at the end of the move
+    addQToEnd("M5");
+    addQToEndAndKick("M9");
+  }
+  status.comms.connectionStatus = 5;
 }
 
 function onParserData(data) {
@@ -941,8 +939,10 @@ function addLinesToQueue(data, isJob) {
   data = data.split(/\r?\n/);
 
   if (isJob) {
+    // If starting a job while the queue is not empty, set all existing commands to line 0
+    // Normally this should be prevented by locking the Run button, however a misguided script could potentially do this
     gcodeQueueLines.length = gcodeQueue.length;
-    gcodeQueueLines.fill(undefined);
+    gcodeQueueLines.fill(0);
   }
 
   for (let i = 0; i < data.length; i++) {
@@ -963,6 +963,12 @@ function addLinesToQueue(data, isJob) {
 
     const tosend = line.trim();
     if (tosend.length > 0) {
+      if (tosend.length >= rxBufferSize) {
+        serverEmit('toastError', {message: 'ERROR: Line ' + (i+1) + " exceeds the maximum limit of " + (rxBufferSize-1) + " characters.<br><br>[" + data[i] + "]"});
+        gcodeQueueLines.length = 0;
+        gcodeQueue.length = 0;
+        return false;
+      }
       const start = gcodeQueue.length;
       if (addQToEnd(tosend) && isJob && status.misc.spindleDelay > 0 && !status.misc.laserMode) {
         const Mindex = tosend.toUpperCase().indexOf("M");
@@ -971,8 +977,13 @@ function addLinesToQueue(data, isJob) {
           addQToEnd("G4 P" + parseInt(status.misc.spindleDelay) + ".");
         }
       }
-      gcodeQueueLines.length = gcodeQueue.length;
-      gcodeQueueLines.fill(i, start);
+      if (isJob) {
+        gcodeQueueLines.length = gcodeQueue.length;
+        gcodeQueueLines.fill(i, start);
+      } else if (gcodeQueueLines.length > 0) {
+        // if non-job commands are queued after a job, repeat the last line
+        gcodeQueueLines.fill(i, gcodeQueueLines.at(-1));
+      }
       empty = false;
     }
   }

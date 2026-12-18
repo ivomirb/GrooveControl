@@ -93,7 +93,7 @@ const MAX_GCODE_IN_EDITOR = 20 * 1024 * 1024;
 function printLogModern(icon, source, string, printLogCls) {
   if (document.getElementById('console') !== null) {
     if (string.isString) {
-      string = string.replace(/\r\n|\n|\r/, "<br />");
+      string = string.replaceAll(/\r?\n/g, "<br>");
     }
     if ($('#console p').length > 300) {
       // remove oldest if already at 300 lines
@@ -122,8 +122,7 @@ function printLogModern(icon, source, string, printLogCls) {
 function printLog(string) {
   if (document.getElementById('console') !== null) {
     if (string.isString) {
-      // split(/\r\n|\n|\r/);
-      string = string.replace(/\r\n|\n|\r/, "<br />");
+      string = string.replaceAll(/\r?\n/g, "<br>");
     }
     if ($('#console p').length > 100) {
       // remove oldest if already at 300 lines
@@ -427,11 +426,11 @@ function onJobStatus(data) {
 }
 
 function toastErrorAlarm(data) {
-  const icon = ''
-  const source = "ALARM"
-  const string = data
-  const printLogCls = "fg-darkRed"
-  printLogModern(icon, source, string, printLogCls)
+  const icon = '';
+  const source = "ALARM";
+  const string = data.message;
+  const printLogCls = "fg-darkRed";
+  printLogModern(icon, source, string, printLogCls);
 
   if (typeof addDlgContext != "undefined") {
     addDlgContext("alarm");
@@ -439,7 +438,7 @@ function toastErrorAlarm(data) {
   const dialog = metroTopDialog({
     clsDialog: 'dark',
     title: "<i class='fas fa-exclamation-triangle'></i> Grbl Alarm",
-    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + escapeHTML(data),
+    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + string,
     onClose: function () {
       if (typeof removeDlgContext != "undefined") {
         removeDlgContext("alarm");
@@ -449,7 +448,9 @@ function toastErrorAlarm(data) {
         caption: "Clear Alarm",
         cls: "js-dialog-close alert closeAlarmBtn",
         onclick: function() {
-          socket.emit('clearAlarm', 2);
+          if (data.code != undefined) {
+            socket.emit('clearAlarm', 2);
+          }
         }
       },
       {
@@ -468,21 +469,23 @@ function toastErrorAlarm(data) {
 }
 
 function toastError(data) {
-  const icon = ''
-  const source = "ERROR"
-  const string = data
-  const printLogCls = "fg-darkRed"
-  printLogModern(icon, source, string, printLogCls)
+  const icon = '';
+  const source = "ERROR";
+  const string = data.message;
+  const printLogCls = "fg-darkRed";
+  printLogModern(icon, source, string, printLogCls);
 
   const dialog = metroTopDialog({
     title: "<i class='fas fa-exclamation-triangle'></i> Grbl Error",
-    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + escapeHTML(data),
+    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + string,
     clsDialog: 'dark',
     actions: [{
       caption: "OK",
       cls: "js-dialog-close alert closeErrorBtn",
       onclick: function() {
-        socket.emit('clearAlarm', 2);
+        if (data.code != undefined) {
+          socket.emit('clearAlarm', 2);
+        }
       }
     }]
   });
