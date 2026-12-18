@@ -439,7 +439,7 @@ function toastErrorAlarm(data) {
   const dialog = metroTopDialog({
     clsDialog: 'dark',
     title: "<i class='fas fa-exclamation-triangle'></i> Grbl Alarm",
-    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + data,
+    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + escapeHTML(data),
     onClose: function () {
       if (typeof removeDlgContext != "undefined") {
         removeDlgContext("alarm");
@@ -476,7 +476,7 @@ function toastError(data) {
 
   const dialog = metroTopDialog({
     title: "<i class='fas fa-exclamation-triangle'></i> Grbl Error",
-    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + data,
+    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + escapeHTML(data),
     clsDialog: 'dark',
     actions: [{
       caption: "OK",
