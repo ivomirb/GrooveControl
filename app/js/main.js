@@ -69,6 +69,7 @@ $(document).ready(function() {
   }
   else {
     grooveEvents = new Emitter();
+//grooveEvents.on('job', (x) => console.log("JOB EVENT", x.event, x.reason));
 
     resetSplash();
     initSplash();
@@ -189,7 +190,7 @@ function reloadPage() {
   }
 
   if (timeout > 0) {
-    setTimeout(() => { location.reload()}, timeout);
+    setTimeout(() => { location.reload(); }, timeout);
   } else {
     location.reload();
   }
@@ -246,7 +247,7 @@ function runJobFileNoWarnings() {
   grooveEvents.emit('job', {event: 'starting'});
   $('#runBtn').attr('disabled', true);
   finishProcessingGcode(gcode)
-    .then(runJobFileInternal)
+    .then(sendJobFile)
     .catch((reason) => {
       jobStarting = false;
       updateWidgetState({jobStarting: jobStarting});
@@ -268,7 +269,7 @@ function runJobFile(userData) {
   finishProcessingGcode({gcode: gcode, userData: userData})
     .then(jobNeedsHoming)
     .then(jobExceedsLimits)
-    .then(runJobFileInternal)
+    .then(sendJobFile)
     .catch((reason) => {
       jobStarting = false;
       updateWidgetState({jobStarting: jobStarting});
@@ -505,18 +506,29 @@ function jobExceedsLimits(jobData) {
   });
 }
 
-function runJobFileInternal(jobData) {
+function sendJobFile(jobData) {
+  return new Promise(function(resolve, reject) {
+    sendJobFileInternal(jobData, resolve, reject);
+  });
+}
+
+function sendJobFileInternal(jobData, resolve, reject) {
   const gcode = jobData.gcode;
   if (gcode == serverGcode && serverGcodeCrc != undefined) {
     // skip the POST request if the crc matches what the server already has
-    socket.emit('runJobCrc', {crc: serverGcodeCrc}, function(crcMatch) {
+    socket.emit('runJobCrc', {crc: serverGcodeCrc}, function(crcMatch, jobResult) {
       if (crcMatch) {
+        if (jobResult !== true) {
+          reject(jobResult);
+          return;
+        }
         runJobFileFinalize();
+        resolve();
       } else {
         // this shouldn't happen if we track the server gcode correctly, but just in case if the crc goes out of sync, clear the state and try again
         serverGcode = undefined;
         serverGcodeCrc = undefined;
-        runJobFileInternal(gcode);
+        sendJobFileInternal(jobData, resolve, reject);
       }
     });
   } else {
@@ -532,16 +544,20 @@ function runJobFileInternal(jobData) {
     xhr.open('POST', serverURL + "/runjob", true);
     xhr.responseType = 'json';
     xhr.onload = function() {
-      if (xhr.response && xhr.response.crc != undefined) {
-        serverGcode = gcode;
-        serverGcodeCrc = xhr.response.crc;
-      } else {
-        serverGcode = undefined;
-        serverGcodeCrc = undefined;
+      if (!xhr.response) {
+        reject("post failed");
+        return;
       }
+      if (!xhr.response.started) {
+        reject(xhr.response.err);
+        return;
+      }
+      serverGcode = gcode;
+      serverGcodeCrc = xhr.response.crc;
+      runJobFileFinalize();
+      resolve();
     };
     xhr.send(formData);
-    runJobFileFinalize();
   }
 }
 
@@ -557,7 +573,7 @@ function runJobFileFinalize() {
   setTimeout(() => {
     jobStarting = false;
     updateWidgetState({jobStarting: jobStarting});
-  }, 2000);
+  }, 500);
 }
 
 function loadJobFile() {

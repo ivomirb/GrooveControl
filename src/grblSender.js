@@ -1002,8 +1002,8 @@ function runJobCrc(data, crcCallback) {
     console.error("JOB CRC DOESN'T MATCH", "REQUESTED", data.crc, "CURRENT", currentGcodeCrc);
     crcCallback(false);
   } else {
-    crcCallback(true);
-    runJob({gcode: currentGcode, isJob: true});
+    const jobResult = runJob({gcode: currentGcode, isJob: true});
+    crcCallback(true, jobResult);
   }
 }
 
@@ -1012,7 +1012,11 @@ function runJob(object, callback) {
     if (callback) {
       callback(false);
     }
-    return false;
+    return status.comms.connectionStatus < 2 ? "disconnected" : "pending stop";
+  }
+
+  if (object.isJob && jobStatusData && jobStatusData.isJob) {
+    return "another job in progress"; // don't start another job while one is running
   }
 
   const gcode = object.gcode;
@@ -1062,7 +1066,7 @@ function runJob(object, callback) {
   else if (callback) {
     callback(false);
   }
-  return false;
+  return "invalid gcode";
 }
 
 function runCommand(data) {
@@ -1756,17 +1760,19 @@ function runJobRequest(req, res) {
   }).single('file');
 
   upload(req, res, function(err) {
+    let result = {started: false};
     if (err) {
-      return res.send(err);
-    }
-    if (runJob({gcode: req.file.buffer.toString(), isJob: true})) {
-      const result = {
-        crc: currentGcodeCrc,
-      };
-      res.send(result);
+      result.err = err.toString();
     } else {
-      res.send({});
+      const jobResult = runJob({gcode: req.file.buffer.toString(), isJob: true});
+      if (jobResult === true) {
+        result.crc = currentGcodeCrc;
+        result.started = true;
+      } else {
+        result.err = jobResult;
+      }
     }
+    res.send(result);
   });
 }
 
