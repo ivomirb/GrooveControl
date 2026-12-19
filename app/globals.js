@@ -14,6 +14,7 @@ const ace = {};
 const IconPicker = {};
 const tippy = {};
 const widgetState = {}
+const Emitter = {}
 
 function setJogWidget() {}
 function widgetDocReady() {}
