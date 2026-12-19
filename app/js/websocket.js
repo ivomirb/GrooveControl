@@ -7,6 +7,7 @@ var grblParams = {};
 var waitingForStatus = false;
 var openErrorDialogs = [];
 var froBuffer = undefined, troBuffer = undefined;
+var windowProgress = undefined;
 
 var laststatus = {
   dummy: true,
@@ -390,6 +391,8 @@ function onJobComplete(data) {
     dataCopy.event = 'complete';
     grooveEvents.emit('job', dataCopy);
   }
+
+  windowProgress = undefined;
 }
 
 function onJobStatus(data) {
@@ -424,7 +427,12 @@ function onJobStatus(data) {
   $('#progressbar').data('progress').val(donepercent);
   updateWidgetState({progress: donepercent});
 
-  $('#gcodesent').html("Progress: " + line + " / " + total + " (" + Math.round(donepercent) + "%)");
+  donepercent = Math.round(donepercent);
+  if (windowProgress != donepercent) {
+    socket.emit('jobProgress', donepercent);
+    windowProgress = donepercent;
+  }
+  $('#gcodesent').html("Progress: " + line + " / " + total + " (" + donepercent + "%)");
 }
 
 function toastErrorAlarm(data) {

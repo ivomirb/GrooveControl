@@ -613,7 +613,6 @@ function handleOK(data, command) {
 function emitJobStatus() {
   jobStatusData.currentTime = Date.now();
   serverEmitApp('jobStatus', jobStatusData);
-  jogWindowProgress(jobStatusData.sourceIndex / jobStatusData.sourceCount);
 }
 
 function handleAlarm(data, command) {
@@ -1648,10 +1647,17 @@ function clearAlarm(data) {
   serverEmit('errorsCleared', true);
 }
 
+function onJobProgress(progress) {
+  if (jobStatusInternal > 0) {
+    jogWindowProgress(progress);
+  }
+}
+
 function onConnection(socket) {
   socket.on('runJob', runSimpleJob);
   socket.on('runJobCrc', runJobCrc);
   socket.on('runCommand', runCommand);
+  socket.on('jobProgress', onJobProgress);
 
    // Inject a live command into Serial stream in real-time (dev tool) even while a job is running, etc (straight Port.write from machineSendRealtime)
   socket.on('serialInject', machineSendRealtime);

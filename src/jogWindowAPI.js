@@ -5,7 +5,7 @@ export var jogWindowAPI = {};
 var windowProgress = 0;
 
 export function jogWindowProgress(progress) {
-  progress = Math.round(progress * 100);
+  progress = Math.round(progress);
   if (windowProgress != progress) {
     const jogWindow = jogWindowAPI.getJogWindow();
     if (jogWindow) {
