@@ -12,6 +12,7 @@ var useEditor = true; // if false, currentGcode is used instead of the contents 
 var isJogWidget = false;
 var syncEditorLineFlag = true;
 var jobStarting = false;
+var grooveEvents;
 
 // Disable global Right-click menu, so we can implement UI right click menus
 document.addEventListener('contextmenu', function(e) {
@@ -67,6 +68,8 @@ $(document).ready(function() {
     widgetDocReady();
   }
   else {
+    grooveEvents = new Emitter();
+
     resetSplash();
     initSplash();
 
@@ -232,6 +235,7 @@ function onFirstStatus(status) {
 }
 
 function runJobFileNoWarnings() {
+  if (jobStarting) return;
   simstop();
   const gcode = useEditor ? editor.getValue() : currentGcode;
   if (!gcodeWorker && gcodeObject && gcodeObject.userData.gcode != gcode) {
@@ -239,16 +243,19 @@ function runJobFileNoWarnings() {
   }
   jobStarting = true;
   updateWidgetState({jobStarting: jobStarting});
+  grooveEvents.emit('job', {event: 'starting'});
   $('#runBtn').attr('disabled', true);
   finishProcessingGcode(gcode)
     .then(runJobFileInternal)
-    .catch(() => {
+    .catch((reason) => {
       jobStarting = false;
       updateWidgetState({jobStarting: jobStarting});
+      grooveEvents.emit('job', {event: 'startAborted', reason: reason.toString()});
     });
 }
 
-function runJobFile() {
+function runJobFile(userData) {
+  if (jobStarting) return;
   simstop();
   const gcode = useEditor ? editor.getValue() : currentGcode;
   if (!gcodeWorker && (!gcodeObject || gcodeObject.userData.gcode != gcode)) {
@@ -256,21 +263,23 @@ function runJobFile() {
   }
   jobStarting = true;
   updateWidgetState({jobStarting: jobStarting});
+  grooveEvents.emit('job', {event: 'starting'});
   $('#runBtn').attr('disabled', true);
-  finishProcessingGcode(gcode)
+  finishProcessingGcode({gcode: gcode, userData: userData})
     .then(jobNeedsHoming)
     .then(jobExceedsLimits)
     .then(runJobFileInternal)
-    .catch(() => {
+    .catch((reason) => {
       jobStarting = false;
       updateWidgetState({jobStarting: jobStarting});
+      grooveEvents.emit('job', {event: 'startAborted', reason: reason.toString()});
     });
 }
 
-function finishProcessingGcode(gcode) {
+function finishProcessingGcode(jobData) {
   return new Promise(function(resolve, reject) {
     if (!gcodeWorker) {
-      resolve(gcode);
+      resolve(jobData);
       return;
     } else if (gcodeWorkerCallback) {
       reject("gcodeWorkerCallback already active");
@@ -284,10 +293,10 @@ function finishProcessingGcode(gcode) {
           if (dialog) {
             setTimeout(function() {
               Metro.dialog.close(dialog);
-              resolve(gcode);
+              resolve(jobData);
             }, Math.max(dialogTime + 1000 - Date.now(), 0)); // delay closing the dialog to avoid flickering
           } else {
-            resolve(gcode);
+            resolve(jobData);
           }
           return;
         }
@@ -334,10 +343,10 @@ function finishProcessingGcode(gcode) {
   });
 }
 
-function jobNeedsHoming(gcode) {
+function jobNeedsHoming(jobData) {
   return new Promise(function(resolve, reject) {
     if (laststatus.machine.modals.homedRecently || disabledWarnings.jobNeedsHoming) {
-      resolve(gcode);
+      resolve(jobData);
       return;
     }
     if (!gcodeObject) {
@@ -353,10 +362,15 @@ function jobNeedsHoming(gcode) {
     } else if (gcodeObject.userData.flags.g53) {
       command = "G53";
     } else {
-      resolve(gcode);
+      resolve(jobData);
       return;
     }
 
+    if (jobData.userData?.jobWarningDialog) {
+      if (jobData.userData.jobWarningDialog('homing' + command, () => resolve(jobData), () => reject("job aborted"))) {
+        return;
+      }
+    }
     Metro.dialog.create({
       clsDialog: 'dark',
       title: "<i class='fas fa-exclamation-triangle'></i> Job uses Machine Coordinates",
@@ -371,7 +385,7 @@ function jobNeedsHoming(gcode) {
           if ($('#disableJobHomeCheck').prop('checked')) {
             disableWarning("jobNeedsHoming");
           }
-          resolve(gcode);
+          resolve(jobData);
           return;
         }
       },
@@ -390,10 +404,10 @@ function jobNeedsHoming(gcode) {
   });
 }
 
-function jobExceedsLimits(gcode) {
+function jobExceedsLimits(jobData) {
   return new Promise(function(resolve, reject) {
     if (disabledWarnings.jobExceedsLimits) {
-      resolve(gcode);
+      resolve(jobData);
       return;
     }
     if (!gcodeObject) {
@@ -422,8 +436,19 @@ function jobExceedsLimits(gcode) {
     const validA = !gcodeObject.userData.flags.a || (minA >= limits.minA && maxA <= limits.maxA);
 
     if (validX && validY && validZ && validA) {
-      resolve(gcode);
+      resolve(jobData);
       return;
+    }
+
+    if (jobData.userData?.jobWarningDialog) {
+      let tag = 'limits';
+      if (!validX) tag += 'X';
+      if (!validY) tag += 'Y';
+      if (!validZ) tag += 'Z';
+      if (!validA) tag += 'A';
+      if (jobData.userData.jobWarningDialog(tag, () => resolve(jobData), () => reject("job aborted"))) {
+        return;
+      }
     }
 
     let content = `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run may exceed the machine limits.<br>`;
@@ -461,7 +486,7 @@ function jobExceedsLimits(gcode) {
           if ($('#disableJobHomeCheck').prop('checked')) {
             disableWarning("jobExceedsLimits");
           }
-          resolve(gcode);
+          resolve(jobData);
           return;
         }
       },
@@ -480,7 +505,8 @@ function jobExceedsLimits(gcode) {
   });
 }
 
-function runJobFileInternal(gcode) {
+function runJobFileInternal(jobData) {
+  const gcode = jobData.gcode;
   if (gcode == serverGcode && serverGcodeCrc != undefined) {
     // skip the POST request if the crc matches what the server already has
     socket.emit('runJobCrc', {crc: serverGcodeCrc}, function(crcMatch) {
@@ -526,6 +552,7 @@ function runJobFileFinalize() {
     printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from memory) sent to backend </span>`);
   }
 
+  grooveEvents.emit('job', {event: 'started'});
   captureWcsHistory("", "", true);
   setTimeout(() => {
     jobStarting = false;

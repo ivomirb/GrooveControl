@@ -1882,7 +1882,10 @@
 
   <script type="text/javascript" src="./lib/lodash.core.js"></script>
   <script type="text/javascript" src="../node_modules/socket.io/client-dist/socket.io.js"></script>
-
+  <script type="module">
+    import { Emitter } from "../node_modules/@socket.io/component-emitter/lib/esm/index.js";
+    window.Emitter = Emitter;
+  </script>
   <script type="text/javascript" src="../node_modules/@popperjs/core/dist/umd/popper.min.js"></script>
   <script type="text/javascript" src="../node_modules/tippy.js/dist/tippy-bundle.umd.min.js"></script>
 

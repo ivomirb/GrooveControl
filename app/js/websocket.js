@@ -328,7 +328,7 @@ function onGrbl(firmware) {
 
 function onJobComplete(data) {
   let runTime = undefined;
-  if (data.jobStartTime && data.jobEndTime) {
+  if (data.isJob) {
     console.log("jobComplete", data)
     runTime = data.jobEndTime - data.jobStartTime; // in Milliseconds
     const timeRemaining = "DONE: " + msToTime(runTime);
@@ -342,10 +342,7 @@ function onJobComplete(data) {
     const startDateString = startDate.toString();
     const endDate = new Date(data.jobEndTime);
     const endDateString = endDate.toString();
-    let completionStatus = "complete"
-    if (data.failed) {
-      completionStatus = "incomplete"
-    }
+    let completionStatus = data.failed ? "incomplete" : "complete";
     console.log("Completed: " + completionStatus + " / Filename: " + loadedFileName + " / Estimated Runtime: " + minToTime(estimateTime) +
       " / Streaming Runtime: " + msToTime(runTime) + " / Start Date: " + startDateString + " / End Date: " + endDateString);
     const completedJob = {
@@ -357,7 +354,6 @@ function onJobComplete(data) {
       enddate: data.jobEndTime
     }
     storeJob(completedJob);
-
   }
 
   // With jobCompletedMsg Message
@@ -387,6 +383,12 @@ function onJobComplete(data) {
     const string = "Job completed in " + msToTime(runTime);
     const printLogCls = "fg-darkGreen";
     printLogModern(icon, source, string, printLogCls);
+  }
+
+  if (data.isJob) {
+    let dataCopy = {...data};
+    dataCopy.event = 'complete';
+    grooveEvents.emit('job', dataCopy);
   }
 }
 

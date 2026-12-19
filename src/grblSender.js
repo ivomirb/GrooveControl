@@ -1038,7 +1038,6 @@ function runJob(object, callback) {
     }
 
     status.misc.jobStatus = 1;
-    status.misc.jobIsJob = object.isJob;
     send1Q(); // send first line
     status.comms.connectionStatus = 3;
 
@@ -1163,7 +1162,6 @@ function finalizeJob(success) {
     jobStatusInternal = 0;
     jobStatusData = undefined;
     status.misc.jobStatus = 0;
-    status.misc.jobIsJob = false;
     if (status.comms.connectionStatus != 5) {
       status.comms.connectionStatus = 2;
     }
