@@ -25,8 +25,7 @@ import {
 import {
   app,
   serverEmitApp,
-  addConnectionHandler,
-  addDocReadyHandler,
+  serverEvents,
 } from './server.js';
 
 import {
@@ -335,8 +334,8 @@ function onDocReady(result) {
 function initFiles() {
   app.post('/saveFile', saveFileRequest);
 
-  addConnectionHandler(onConnection);
-  addDocReadyHandler(onDocReady);
+  serverEvents.on('connect', onConnection);
+  serverEvents.on('docReady', onDocReady);
 
   persistentConfig.recentFiles.forEach((x) => allowedFilePaths.add(x));
 }

@@ -4,6 +4,11 @@
 import {
   Server as ioServer
 } from 'socket.io';
+
+import {
+  Emitter
+} from "@socket.io/component-emitter";
+
 import express from 'express';
 import path from 'path';
 import ip from 'ip';
@@ -27,40 +32,15 @@ const app = express();
 app.use(checkRequestOrigin); // do this first to catch all requests
 
 var httpServer;
-var connectionHandlers = [];
-var docReadyHandlers = [];
+var serverEvents = new Emitter();
 
-
-function addConnectionHandler(handler) {
-  removeConnectionHandler(handler);
-  connectionHandlers.push(handler);
-}
-
-function removeConnectionHandler(handler) {
-  let index = connectionHandlers.indexOf(handler);
-  if (index >= 0) {
-    connectionHandlers.splice(index, 1);
-  }
-}
-
-function addDocReadyHandler(handler) {
-  removeDocReadyHandler(handler);
-  docReadyHandlers.push(handler);
-}
-
-function removeDocReadyHandler(handler) {
-  let index = docReadyHandlers.indexOf(handler);
-  if (index >= 0) {
-    docReadyHandlers.splice(index, 1);
-  }
-}
 
 function onDocReady(callback) {
   serverEmit('status', status);
   const result = {
     platform: process.platform,
   };
-  docReadyHandlers.forEach((x) => x(result));
+  serverEvents.emit('docReady', result);
   callback(result);
 }
 
@@ -72,7 +52,7 @@ function onConnection(socket) {
     socket.join(room);
   }
 
-  connectionHandlers.forEach((x) => x(socket));
+  serverEvents.emit('connect', socket);
 
   if (room == "app") {
     socket.on('docReady', onDocReady);
@@ -198,9 +178,6 @@ export {
   serverEmitApp,
   serverEmitWidgets,
   serverEmitOutput,
-  addConnectionHandler,
-  removeConnectionHandler,
-  addDocReadyHandler,
-  removeDocReadyHandler,
+  serverEvents,
   initServer,
 };

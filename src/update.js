@@ -20,8 +20,7 @@ import {
 
 import {
   serverEmit,
-  addConnectionHandler,
-  addDocReadyHandler,
+  serverEvents,
 } from './server.js';
 
 
@@ -113,8 +112,8 @@ function onDocReady(result) {
 }
 
 export function initUpdate(isPackaged) {
-  addConnectionHandler(onConnection);
-  addDocReadyHandler(onDocReady);
+  serverEvents.on('connect', onConnection);
+  serverEvents.on('docReady', onDocReady);
   if (persistentConfig.enableUpdates) {
     createAutoUpdater(isPackaged);
   }

@@ -23,8 +23,7 @@ import {
 
 import {
   serverEmitApp,
-  addConnectionHandler,
-  addDocReadyHandler,
+  serverEvents,
 } from './server.js';
 
 
@@ -205,7 +204,7 @@ function onDocReady(result) {
 
 export function initSystemInfo() {
   getSystemInfo().catch((err) => console.error("Error retrieving system information:", err));
-  addConnectionHandler(onConnection);
-  addDocReadyHandler(onDocReady);
+  serverEvents.on('connect', onConnection);
+  serverEvents.on('docReady', onDocReady);
   checkPowerSettings();
 }

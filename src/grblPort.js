@@ -5,6 +5,10 @@ import {
   SerialPort
 } from 'serialport';
 
+import {
+  Emitter
+} from "@socket.io/component-emitter";
+
 import _ from 'lodash';
 import net from 'net';
 import Evilscan from 'evilscan';
@@ -19,7 +23,7 @@ import {
 
 import {
   serverEmitOutput,
-  addConnectionHandler,
+  serverEvents,
 } from './server.js';
 
 import {
@@ -30,8 +34,7 @@ import {
 // Global variables
 var grblPort = null;
 var oldIpList;
-var portOpenHandlers = [];
-var portCloseHandlers = [];
+var portEvents = new Emitter();
 var findPortsActive = false;
 var findPortsInterval = undefined;
 var findPortsCallback = undefined;
@@ -183,11 +186,11 @@ function connectTo(data) { // If a user picks a port to connect to, open a Node 
     grblPort.on('error', onPortError);
 
     grblPort.on('ready', function() {
-      portOpenHandlers.forEach((x) => x(grblPort, data));
+      portEvents.emit('open', grblPort, data);
     });
 
     grblPort.on('open', function() {
-      portOpenHandlers.forEach((x) => x(grblPort, data));
+      portEvents.emit('open', grblPort, data);
     });
 
     grblPort.on('close', onPortClose);
@@ -204,7 +207,7 @@ function closePort() {
           port.close();
           clearTimeout(timeout);
           timeout = undefined;
-          portCloseHandlers.forEach((x) => x());
+          portEvents.emit('close');
         }
       }
 
@@ -218,15 +221,7 @@ function closePort() {
       grblPort.isOpen = false;
     }
   }
-  portCloseHandlers.forEach((x) => x());
-}
-
-function addPortOpenHandler(handler) {
-  portOpenHandlers.push(handler);
-}
-
-function addPortCloseHandler(handler) {
-  portCloseHandlers.push(handler);
+  portEvents.emit('close');
 }
 
 // LAN Scanner
@@ -337,7 +332,7 @@ function stopFindPorts(callback) {
 }
 
 function initGrblPort() {
-  addConnectionHandler(onConnection);
+  serverEvents.on('connect', onConnection);
 
   findPorts();
   findPortsInterval = setInterval(function() {
@@ -349,8 +344,7 @@ function initGrblPort() {
 
 export {
   closePort,
-  addPortOpenHandler,
-  addPortCloseHandler,
+  portEvents,
   stopFindPorts,
   initGrblPort,
 };

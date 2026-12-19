@@ -32,9 +32,7 @@ import {
 import {
   serverEmit,
   app,
-  addConnectionHandler,
-  addDocReadyHandler,
-  removeDocReadyHandler,
+  serverEvents,
   initServer
 } from './server.js';
 
@@ -50,7 +48,7 @@ import {
 } from './systemInfo.js';
 
 import {
-  addPortCloseHandler,
+  portEvents,
   stopFindPorts,
   initGrblPort
 } from './grblPort.js';
@@ -189,7 +187,7 @@ function exitApp() {
     stopFindPorts(exitAppNow);
   } else {
     stopFindPorts();
-    addPortCloseHandler(exitAppNow);
+    portEvents.on('close', exitAppNow);
     stopAndClosePort();
   }
   // try to stop gracefully for 2 seconds, then force exit
@@ -263,11 +261,6 @@ function createMacMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-function onShowTraySettings() {
-  serverEmit('showSettings', "main:startup");
-  removeDocReadyHandler(onShowTraySettings);
-}
-
 function createTrayIcon() {
   console.log("Creating Tray Icon");
   if (process.platform !== 'darwin') {
@@ -289,7 +282,7 @@ function createTrayIcon() {
             showJogWindow();
             serverEmit('showSettings', "main:startup");
           } else {
-            addDocReadyHandler(onShowTraySettings);
+            serverEvents.once('docReady', () => { serverEmit('showSettings', "main:startup"); });
             showJogWindow();
           }
         }
@@ -565,7 +558,7 @@ function main() {
     callback(true);
   });
 
-  addConnectionHandler(onConnection);
+  serverEvents.on('connect', onConnection);
 
   // must be first module to load the config file
   initCore();

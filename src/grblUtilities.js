@@ -7,7 +7,7 @@ import {
 } from './core.js';
 
 import {
-  addConnectionHandler,
+  serverEvents,
 } from './server.js';
 
 import {
@@ -303,5 +303,5 @@ function onConnection(socket) {
 }
 
 export function initGrblUtilities() {
-  addConnectionHandler(onConnection);
+  serverEvents.on('connect', onConnection);
 }

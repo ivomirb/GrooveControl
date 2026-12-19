@@ -30,14 +30,12 @@ import {
   serverEmit,
   serverEmitApp,
   serverEmitOutput,
-  addConnectionHandler,
-  addDocReadyHandler,
+  serverEvents,
 } from './server.js';
 
 import {
   closePort,
-  addPortOpenHandler,
-  addPortCloseHandler,
+  portEvents,
 } from './grblPort.js';
 
 
@@ -1800,10 +1798,10 @@ function statusTick() {
 function initGrblSender() {
   app.post('/runjob', runJobRequest);
 
-  addConnectionHandler(onConnection);
-  addDocReadyHandler(onDocReady);
-  addPortOpenHandler(onPortOpen);
-  addPortCloseHandler(onPortClose);
+  serverEvents.on('connect', onConnection);
+  serverEvents.on('docReady', onDocReady);
+  portEvents.on('open', onPortOpen);
+  portEvents.on('close', onPortClose);
 
   // Global Update loop
   setInterval(statusTick, 100);
