@@ -686,7 +686,7 @@ var macroGroupsLower = [""];
 var selectedMacroGroup = undefined; // used in context menus
 
 function saveMacroGroupView() {
-  getSettingObject('macroGroupView', {tabVisibility: macroGroupView, currentGroupLower: currentMacroGroupLower});
+  setSettingObject('macroGroupView', {tabVisibility: macroGroupView, currentGroupLower: currentMacroGroupLower});
 }
 
 function setCurrentMacroGroup(groupLower) {
