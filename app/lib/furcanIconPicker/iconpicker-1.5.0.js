@@ -207,7 +207,7 @@ var IconPicker = {
 
       // icons wrap
       var iconWrap = '<div class="ip-icons-content" style="border-radius:' + borderRadius + ';">' +
-        '<div class="ip-icons-search"><input id="IconPickerSearch" type="text" spellcheck="false" autocomplete="off" placeholder="' + searchPlaceholder + '" style="border-radius:' + borderRadius + ';" /><i class="placeholder-icon fas fa-search"></i></div>' +
+        '<div class="ip-icons-search"><input id="IconPickerSearch" type="text" spellcheck="false" autocomplete="off" placeholder="' + searchPlaceholder + '" style="border-radius:' + borderRadius + ';" /><i class="placeholder-icon fas fa-search p-3"></i></div>' +
         '<div class="ip-icons-search-results"></div>' +
         '<div class="ip-icons-area">' +
         loadingIndicator +
