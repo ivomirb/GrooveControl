@@ -141,6 +141,7 @@ function setConnectBar(val, status) {
 function setControlBar(val, status) {
   const hasJob = (useEditor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
   $('#gcodeInfoBtn').attr('disabled', !hasJob);
+  $('#gcodeInfoBg').toggle(hasJob);
   if (val == 0) { // Not Connected Yet
     $('#controlBtnGrp').hide();
     $('#grblSettings').hide();

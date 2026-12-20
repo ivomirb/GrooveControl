@@ -157,4 +157,5 @@ const usedFunctions = {
   shortcutsReference,
   update4thAxisState,
   copyWcsFrom,
+  showFileInfo,
 };

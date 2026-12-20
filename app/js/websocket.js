@@ -151,7 +151,7 @@ function onGcodeUpload(gcode, gcodeCrc, gcodeName) {
   if (gcode.length > MAX_GCODE_IN_EDITOR) {
     enableViaClass('.editorEnabled', false);
     editor.session.setValue(
-`The G-code file ` + filename + ` is too large (` + (gcode.length / (1024*1024)).toFixed(1) + ` MB) to load into the G-code Editor.
+`The G-code file ` + loadedFileName + ` is too large (` + (gcode.length / (1024*1024)).toFixed(1) + ` MB) to load into the G-code Editor.
 If you need to edit it, please use a standalone text editing application and reload it.
 The editor is currently disabled. You can click the Clear button to clear the current G-code and type a new program here.`);
     useEditor = false;

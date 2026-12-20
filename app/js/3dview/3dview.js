@@ -6,7 +6,6 @@ var simIdx, timefactor = 1,
 var simSliderValue = undefined;
 
 var gcodeWorker;
-var gcodeWorkerCallback;
 var gcodeObject = false; // represents the loaded gcode. may be a line object or a generic table
 // eslint-disable-next-line no-unused-vars
 var object; // alias for gcodeObject for backwards compatibility
@@ -306,13 +305,11 @@ function parseGcodeInWebWorker(gcode) {
   gcodeWorker.addEventListener('message', function(e) {
     if (e.data.progress != undefined) {
       if (generateGeo) {
-        $('.3dviewlabel').html(' 3D View (rendering, please wait... ' + e.data.progress + '% )')
+        $('.3dviewlabel').html(' 3D View (loading, please wait... ' + e.data.progress + '% )')
       } else {
         $('#progressbar').data('progress').val(e.data.progress);
       }
-      if (gcodeWorkerCallback) {
-        gcodeWorkerCallback({progress:e.data.progress});
-      }
+      grooveEvents.emit('loadProgress', e.data.progress);
     } else {
       gcodeWorker.terminate();
       gcodeWorker = undefined;
@@ -367,10 +364,7 @@ function parseGcodeInWebWorker(gcode) {
 
       $('.3dviewicon').removeClass('fa-pulse');
       $('.3dviewlabel').html(' 3D View');
-      if (gcodeWorkerCallback) {
-        gcodeWorkerCallback({success:!!gcodeObject});
-      }
-
+      grooveEvents.emit('loadFinished', !!gcodeObject);
       lastToolRange = undefined;
     }
 

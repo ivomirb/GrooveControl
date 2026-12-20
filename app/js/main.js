@@ -12,6 +12,7 @@ var useEditor = true; // if false, currentGcode is used instead of the contents 
 var isJogWidget = false;
 var syncEditorLineFlag = true;
 var jobStarting = false;
+var runJobWaitDialog = undefined;
 var grooveEvents;
 
 // Disable global Right-click menu, so we can implement UI right click menus
@@ -280,45 +281,49 @@ function finishProcessingGcode(jobData) {
     if (!gcodeWorker) {
       resolve(jobData);
       return;
-    } else if (gcodeWorkerCallback) {
-      reject("gcodeWorkerCallback already active");
+    } else if (runJobWaitDialog !== undefined) {
+      reject("runJobWaitDialog already up");
       return;
     } else {
-      let dialog;
       let dialogTime = Date.now();
-      gcodeWorkerCallback = function(data) {
-        if (data.success === true) {
-          gcodeWorkerCallback = undefined;
-          if (dialog) {
+
+      function onProgress(progress) {
+        if (runJobWaitDialog !== undefined) {
+          $('#gcodeProgress').data('progress').val(progress);
+        }
+      }
+      grooveEvents.on('loadProgress', onProgress);
+
+      function onFinished(success) {
+        grooveEvents.off('loadProgress', onProgress);
+        if (success) {
+          if (runJobWaitDialog !== undefined) {
             setTimeout(function() {
-              Metro.dialog.close(dialog);
+              Metro.dialog.close(runJobWaitDialog);
+              runJobWaitDialog = undefined;
               resolve(jobData);
             }, Math.max(dialogTime + 1000 - Date.now(), 0)); // delay closing the dialog to avoid flickering
           } else {
+            runJobWaitDialog = undefined;
             resolve(jobData);
           }
-          return;
-        }
-        if (data.success === false) {
-          gcodeWorkerCallback = undefined;
-          if (dialog) {
+        } else {
+          if (runJobWaitDialog !== undefined) {
             setTimeout(function() {
-              Metro.dialog.close(dialog);
+              Metro.dialog.close(runJobWaitDialog);
+              runJobWaitDialog = undefined;
               reject("load failed");
             }, Math.max(dialogTime + 1000 - Date.now(), 0)); // delay closing the dialog to avoid flickering
           } else {
+            runJobWaitDialog = undefined;
             reject("load failed");
           }
-          return;
-        }
-        if (dialog) {
-          $('#gcodeProgress').data('progress').val(data.progress);
         }
       }
+      grooveEvents.once('loadFinished', onFinished);
 
       setTimeout(function() {
-        if (!gcodeWorkerCallback) return;
-        dialog = Metro.dialog.create({
+        runJobWaitDialog = Metro.dialog.create({
           title: "Preparing Job",
           content: `<div class="dialog-content">
   Please wait while the G-code is being processed...
@@ -327,11 +332,15 @@ function finishProcessingGcode(jobData) {
 </div>`,
           width: 500,
           clsDialog: 'dark',
+          onClose: function () {
+            grooveEvents.off('loadProgress', onProgress);
+            grooveEvents.off('loadFinished', onFinished);
+            runJobWaitDialog = undefined;
+          },
           actions: [{
               caption: "Abort",
               cls: "js-dialog-close warning",
               onclick: function() {
-                gcodeWorkerCallback = undefined;
                 reject("job aborted");
               }
             }
@@ -583,6 +592,91 @@ function reloadJobFile(filePath) {
   socket.emit('reopenFile', filePath);
 }
 
+function updateJobInfo() {
+  if (!gcodeObject) {
+     $('#fileInfoJobContent').html("Job details failed to load");
+     return;
+  }
+
+  let content = "";
+  const totalTime = gcodeObject.userData.totalTime;
+  if (!isNaN(totalTime)) {
+    let seconds = Math.floor(totalTime * 60);
+    let minutes = Math.floor(seconds / 60);
+    let hours = Math.floor(minutes / 60);
+    seconds %= 60;
+    minutes %= 60;
+
+    content += `<span class="info-label-job">Estimate:</span> `;
+    if (hours > 0) {
+      hours = hours + ((hours == 1) ? " hour" : " hours");
+      minutes = minutes + ((minutes == 1) ? " minute" : " minutes");
+      content += hours + " " + minutes;
+    } else if (minutes > 0) {
+      minutes = minutes + ((minutes == 1) ? " minute" : " minutes");
+      seconds = seconds + ((seconds == 1) ? " second" : " seconds");
+      content += minutes + " " + seconds;
+    } else {
+      seconds = seconds + ((seconds == 1) ? " second" : " seconds");
+      content += seconds;
+    }
+    content += "<br>";
+  }
+
+  const bbox = gcodeObject.userData.bbox;
+  let validX = true;
+  let validY = true;
+  let validZ = true;
+  let validA = true;
+  if (laststatus.comms.connectionStatus >= 2) {
+    const limits = computeMachineLimits(0);
+    const offset = laststatus.machine.position.offset;
+    validX = bbox.min.x + offset.x >= limits.minX && bbox.max.x + offset.x <= limits.maxX;
+    validY = bbox.min.y + offset.y >= limits.minY && bbox.max.y + offset.y <= limits.maxY;
+    validZ = bbox.min.z + offset.z >= limits.minZ && bbox.max.z + offset.z <= limits.maxZ;
+    validA = !gcodeObject.userData.flags.a || (bbox.min.a + offset.a >= limits.minA && bbox.max.a + offset.a <= limits.maxA);
+  }
+  let scale = unit == "in" ? 1 / 25.4 : 1;
+  let precision = unit == "in" ? 3 : 1;
+
+  content += `<span class="fg-red info-label-job">X Range:</span> [` + (bbox.min.x*scale).toFixed(precision) + unit + ", " + (bbox.max.x*scale).toFixed(precision) + unit + "]";
+  if (!validX) content += ` <i class="fg-orange">May exceed the machine X limits</i>`;
+  content += "<br>";
+
+  content += `<span class="fg-green info-label-job">Y Range:</span> [` + (bbox.min.y*scale).toFixed(precision) + unit + ", " + (bbox.max.y*scale).toFixed(precision) + unit + "]";
+  if (!validY) content += ` <i class="fg-orange">May exceed the machine Y limits</i>`;
+  content += "<br>";
+
+  content += `<span class="fg-blue info-label-job">Z Range:</span> [` + (bbox.min.z*scale).toFixed(precision) + unit + ", " + (bbox.max.z*scale).toFixed(precision) + unit + "]";
+  if (!validZ) content += ` <i class="fg-orange">May exceed the machine Z limits</i>`;
+  content += "<br>";
+
+  if (gcodeObject.userData.flags.a) {
+    content += `<span class="fg-orange info-label-job">A Range:</span> [` + bbox.min.a.toFixed(2) + "&deg; - " + bbox.max.a.toFixed(2) + "&deg;]";
+    if (!validA) content += ` <i class="fg-orange">May exceed the machine A limits</i>`;
+    content += "<br>";
+  }
+
+  let commands = [];
+  if (gcodeObject.userData.flags.g28) commands.push("G28");
+  if (gcodeObject.userData.flags.g30) commands.push("G30");
+  if (gcodeObject.userData.flags.g53) commands.push("G53");
+
+  if (commands.length == 1) {
+    content += "<br>The job requires homing due to use of command <b>" + commands[0] + "</b>";
+  } else if (commands.length > 1) {
+    content += "<br>The job requires homing due to use of commands <b>" + commands.join(", ") + "</b>";
+  }
+  if (commands.length > 0) {
+    if (laststatus.comms.connectionStatus >= 2 && !laststatus.machine.modals.homedRecently) {
+      content += `<br><i class="fg-orange">The homing state of the machine cannot be determined at the moment</i>`;
+    }
+    content += "<br>";
+  }
+
+  $('#fileInfoJobContent').html(content);
+}
+
 function showFileInfo() {
   let content = `
 <style>
@@ -651,89 +745,9 @@ function showFileInfo() {
   <div class="card-header p-1 m-0">
     <i class="fas fa-shapes"></i> <b>Job Details</b>
   </div>
-  <div class="card-content p-2">
-`;
-
-  if (!gcodeObject) {
-  content += "Job info not available";
-  } else {
-    const totalTime = gcodeObject.userData.totalTime;
-    if (!isNaN(totalTime)) {
-      let seconds = Math.floor(totalTime * 60);
-      let minutes = Math.floor(seconds / 60);
-      let hours = Math.floor(minutes / 60);
-      seconds %= 60;
-      minutes %= 60;
-
-      content += `<span class="info-label-job">Estimate:</span> `;
-      if (hours > 0) {
-        hours = hours + ((hours == 1) ? " hour" : " hours");
-        minutes = minutes + ((minutes == 1) ? " minute" : " minutes");
-        content += hours + " " + minutes;
-      } else if (minutes > 0) {
-        minutes = minutes + ((minutes == 1) ? " minute" : " minutes");
-        seconds = seconds + ((seconds == 1) ? " second" : " seconds");
-        content += minutes + " " + seconds;
-      } else {
-        seconds = seconds + ((seconds == 1) ? " second" : " seconds");
-        content += seconds;
-      }
-      content += "<br>";
-    }
-
-    const bbox = gcodeObject.userData.bbox;
-    let validX = true;
-    let validY = true;
-    let validZ = true;
-    let validA = true;
-    if (laststatus.comms.connectionStatus >= 2) {
-      const limits = computeMachineLimits(0);
-      const offset = laststatus.machine.position.offset;
-      validX = bbox.min.x + offset.x >= limits.minX && bbox.max.x + offset.x <= limits.maxX;
-      validY = bbox.min.y + offset.y >= limits.minY && bbox.max.y + offset.y <= limits.maxY;
-      validZ = bbox.min.z + offset.z >= limits.minZ && bbox.max.z + offset.z <= limits.maxZ;
-      validA = !gcodeObject.userData.flags.a || (bbox.min.a + offset.a >= limits.minA && bbox.max.a + offset.a <= limits.maxA);
-    }
-    let scale = unit == "in" ? 1 / 25.4 : 1;
-    let precision = unit == "in" ? 3 : 1;
-
-    content += `<span class="fg-red info-label-job">X Range:</span> [` + (bbox.min.x*scale).toFixed(precision) + unit + ", " + (bbox.max.x*scale).toFixed(precision) + unit + "]";
-    if (!validX) content += ` <i class="fg-orange">May exceed the machine X limits</i>`;
-    content += "<br>";
-
-    content += `<span class="fg-green info-label-job">Y Range:</span> [` + (bbox.min.y*scale).toFixed(precision) + unit + ", " + (bbox.max.y*scale).toFixed(precision) + unit + "]";
-    if (!validY) content += ` <i class="fg-orange">May exceed the machine Y limits</i>`;
-    content += "<br>";
-
-    content += `<span class="fg-blue info-label-job">Z Range:</span> [` + (bbox.min.z*scale).toFixed(precision) + unit + ", " + (bbox.max.z*scale).toFixed(precision) + unit + "]";
-    if (!validZ) content += ` <i class="fg-orange">May exceed the machine Z limits</i>`;
-    content += "<br>";
-
-    if (gcodeObject.userData.flags.a) {
-      content += `<span class="fg-orange info-label-job">A Range:</span> [` + bbox.min.a.toFixed(2) + "&deg; - " + bbox.max.a.toFixed(2) + "&deg;]";
-      if (!validA) content += ` <i class="fg-orange">May exceed the machine A limits</i>`;
-      content += "<br>";
-    }
-
-    let commands = [];
-    if (gcodeObject.userData.flags.g28) commands.push("G28");
-    if (gcodeObject.userData.flags.g30) commands.push("G30");
-    if (gcodeObject.userData.flags.g53) commands.push("G53");
-
-    if (commands.length == 1) {
-      content += "<br>The job requires homing due to use of command <b>" + commands[0] + "</b>";
-    } else if (commands.length > 1) {
-      content += "<br>The job requires homing due to use of commands <b>" + commands.join(", ") + "</b>";
-    }
-    if (commands.length > 0) {
-      if (laststatus.comms.connectionStatus >= 2 && !laststatus.machine.modals.homedRecently) {
-        content += `<br><i class="fg-orange">The homing state of the machine cannot be determined at the moment</i>`;
-      }
-      content += "<br>";
-    }
-  }
-
-  content += `</div></div>`;
+  <div id="fileInfoJobContent" class="card-content p-2">
+</div>
+</div>`;
 
   Metro.dialog.create({
     clsDialog: 'dark',
@@ -744,12 +758,26 @@ function showFileInfo() {
 </span>Job File Details`,
     width: 540,
     content: content,
+    onClose: function() {
+      grooveEvents.off('loadFinished', updateJobInfo);
+    },
     actions: [{
       caption: "OK",
       cls: "js-dialog-close",
       onclick: function() {}
     }]
   });
+
+  if (!gcodeObject) {
+    if (!gcodeWorker) {
+      $('#fileInfoJobContent').html("Job details are not available");
+    } else {
+      $('#fileInfoJobContent').html("Job details are being loaded...");
+      grooveEvents.once('loadFinished', updateJobInfo);
+    }
+  } else {
+    updateJobInfo();
+  }
 }
 
 function isWebGLAvailable() {
