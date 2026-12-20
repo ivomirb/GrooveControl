@@ -22,6 +22,7 @@ var jogDistIndex = 2; // initial selection
 var jogdistXYZ = 10;
 var jogdistA = 10;
 var unit = "mm";
+var jogWatchdogLoop = undefined;
 
 function jogOverride(newVal, temp) {
   if (laststatus.comms.connectionStatus > 0) {
@@ -315,6 +316,21 @@ function onDroLoseFocus(axis) {
   enableTooltip('#xPosDro, #yPosDro, #zPosDro, #aPosDro', true);
 }
 
+function startJogWatchdog() {
+  if (!jogWatchdogLoop) {
+    socket.emit('jogWatchdog', {enable: true});
+    jogWatchdogLoop = setInterval(() => { socket.emit('jogWatchdog', {}); }, 200);
+  }
+}
+
+function endJogWatchdog() {
+  if (jogWatchdogLoop) {
+    clearInterval(jogWatchdogLoop);
+    jogWatchdogLoop = undefined;
+    socket.emit('jogWatchdog', {enable: false});
+  }
+}
+
 function onJogButtonDown(event, button) {
   event.preventDefault();
   if (event.pointerId != undefined) {
@@ -338,6 +354,7 @@ function onJogButtonUp(event) {
 
 function cancelJog() {
   if (continuousJogRunning) {
+    endJogWatchdog();
     socket.emit('stop', 'jog');
     continuousJogRunning = false;
   }
@@ -379,6 +396,9 @@ function onJogAxisMinus(event, button, axis, jogdist, pulloffOverride, ripple, c
         continuousJogRunning = true;
         waitingForStatus = true;
         rippleEffect($(event.currentTarget), ripple);
+        if (isJogWidget) {
+          startJogWatchdog();
+        }
       } else {
         toastJogWillHit(Axis + "-");
       }
@@ -415,6 +435,9 @@ function onJogAxisPlus(event, button, axis, jogdist, pulloffOverride, ripple, co
         continuousJogRunning = true;
         waitingForStatus = true;
         rippleEffect($(event.currentTarget), ripple);
+        if (isJogWidget) {
+          startJogWatchdog();
+        }
       } else {
          toastJogWillHit(Axis + "+");
        }

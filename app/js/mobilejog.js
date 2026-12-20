@@ -117,6 +117,7 @@ function onJogXyStart(event) {
   };
 
   socket.emit('analogJog', {dx: x, dy: y, dz: 0, settings: jogSettings});
+  startJogWatchdog();
 }
 
 function onJogXyMove(event) {
@@ -135,6 +136,7 @@ function onJogXyEnd() {
 
   socket.emit('analogJog', {stop: true});
   $('#jogXyPos').attr('cx', JOG_XY_OFFSET).attr('cy', JOG_XY_OFFSET);
+  endJogWatchdog();
 }
 
 function widgetSocketReady() {

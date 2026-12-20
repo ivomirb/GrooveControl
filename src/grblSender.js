@@ -82,7 +82,7 @@ var analogJogType = ""; // valid only if analogJogState=1
 var analogJogPosition = undefined;
 var analogJogSettings = undefined;
 var analogJogDir = undefined;
-var analogJogWatchdog = undefined;
+var analogJogOkTimeout = undefined;
 var analogJogDeadzone = {x: 0, y: 0};
 
 var mpgJogState = 0; // 0 - none, 1 - at least one command is posted, 2 - at least one command is accepted
@@ -571,9 +571,9 @@ function handleOK(data, command) {
     return;
   } else if (analogJogState == 2) {
     addQRealtime(String.fromCharCode(0x85)); // canceljog
-    if (analogJogWatchdog) {
-      clearTimeout(analogJogWatchdog);
-      analogJogWatchdog = undefined;
+    if (analogJogOkTimeout) {
+      clearTimeout(analogJogOkTimeout);
+      analogJogOkTimeout = undefined;
     }
     analogJogState = 3;
     setTimeout(function() {
@@ -1452,7 +1452,7 @@ function onAnalogJog(data) {
     if (analogJogState == 1) {
       analogJogType = "";
       analogJogState = 2;
-      analogJogWatchdog = setTimeout(function() {
+      analogJogOkTimeout = setTimeout(function() {
         addQRealtime(String.fromCharCode(0x85)); // canceljog
         analogJogState = 0;
       }, 100);
@@ -1596,6 +1596,36 @@ function onMpgJog(data) {
   sendMpgJogCommand();
 }
 
+var jogWatchdogLoop = undefined;
+var jogWatchdogTimer = undefined;
+
+function jogWatchdog() {
+  const time = Date.now();
+  if (time > jogWatchdogTimer + 600) {
+    addQRealtime(String.fromCharCode(0x85)); // canceljog
+    clearInterval(jogWatchdogLoop);
+    jogWatchdogLoop = undefined;
+  }
+}
+
+function onJogWatchdog(data) {
+  if (data.enable === false) {
+    if (jogWatchdogLoop) {
+      clearInterval(jogWatchdogLoop);
+      jogWatchdogLoop = undefined;
+    }
+    return;
+  }
+
+  if (data.enable === true) {
+    if (!jogWatchdogLoop) {
+      jogWatchdogLoop = setInterval(jogWatchdog, 200);
+    }
+  }
+
+  jogWatchdogTimer = Date.now();
+}
+
 function clearAlarm(data) {
   if (status.comms.connectionStatus > 0) {
     data = parseInt(data);
@@ -1701,6 +1731,7 @@ function onConnection(socket) {
 
   socket.on('analogJog', onAnalogJog);
   socket.on('mpgJog', onMpgJog);
+  socket.on('jogWatchdog', onJogWatchdog);
 }
 
 function onDocReady(result) {
