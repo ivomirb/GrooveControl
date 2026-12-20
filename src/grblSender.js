@@ -63,6 +63,7 @@ var jobCompletedMsg = ""; // message sent when job is done
 var pendingJobCallbacks = [];
 var currentGcode = ""; // the gcode for the current job
 var currentGcodeCrc = undefined;
+var currentGcodeName = undefined;
 var pendingStop = 0; // 0 - no stop, 1 - just issued (ignore next status), 2 - waiting for idle or hold:0
 var pendingStopTimeout = undefined;
 var finalizeStopCallback = undefined;
@@ -1001,7 +1002,7 @@ function runJobCrc(data, crcCallback) {
     console.error("JOB CRC DOESN'T MATCH", "REQUESTED", data.crc, "CURRENT", currentGcodeCrc);
     crcCallback(false);
   } else {
-    const jobResult = runJob({gcode: currentGcode, isJob: true});
+    const jobResult = runJob({gcode: currentGcode, gcodeName: data.gcodeName, isJob: true});
     crcCallback(true, jobResult);
   }
 }
@@ -1054,7 +1055,7 @@ function runJob(object, callback) {
     }
 
     if (object.isJob) {
-      setCurrentGcode(gcode);
+      setCurrentGcode(gcode, object.gcodeName);
     }
 
     if (object.completedMsg) {
@@ -1704,6 +1705,9 @@ function onConnection(socket) {
 
 function onDocReady(result) {
   result.firmware = status.machine.firmware;
+  result.gcode = currentGcode;
+  result.gcodeCrc = currentGcodeCrc;
+  result.gcodeName = currentGcodeName;
 }
 
 function onPortOpen(_port, data) {
@@ -1770,10 +1774,11 @@ function runJobRequest(req, res) {
     if (err) {
       result.err = err.toString();
     } else {
-      const jobResult = runJob({gcode: req.file.buffer.toString(), isJob: true});
+      const jobResult = runJob({gcode: req.file.buffer.toString(), gcodeName: req.body.gcodeName, isJob: true});
       if (jobResult === true) {
-        result.crc = currentGcodeCrc;
         result.started = true;
+        result.crc = currentGcodeCrc;
+        result.gcodeName = currentGcodeName;
       } else {
         result.err = jobResult;
       }
@@ -1782,19 +1787,17 @@ function runJobRequest(req, res) {
   });
 }
 
-function getCurrentGcode() {
-  return currentGcode;
-}
-
-function getCurrentGcodeCrc() {
-  return currentGcodeCrc;
-}
-
-function setCurrentGcode(gcode) {
+function setCurrentGcode(gcode, name) {
   if (currentGcode != gcode) {
     currentGcode = gcode;
     currentGcodeCrc = '#' + zlib.crc32(Buffer.from(gcode)).toString(16).padStart(8, '0');
   }
+  currentGcodeName = name;
+  return {
+    gcode: currentGcode,
+    gcodeCrc: currentGcodeCrc,
+    gcodeName: currentGcodeName,
+  };
 }
 
 function statusTick() {
@@ -1821,8 +1824,6 @@ export {
   addQToEnd,
   addQToEndAndKick,
   addQRealtime,
-  getCurrentGcode,
-  getCurrentGcodeCrc,
   setCurrentGcode,
   stopAndClosePort,
   initGrblSender

@@ -199,7 +199,7 @@ function reloadPage() {
 function onAppDocReady(data) {
   onGrbl(data.firmware);
   if (data.gcode) {
-    onGcodeUpload(data.gcode, data.gcodeCrc, data.filename);
+    onGcodeUpload(data.gcode, data.gcodeCrc, data.gcodeName);
   }
   onRecentFiles(data.recentFiles);
   onSysInfo(data.sysInfo);
@@ -514,7 +514,7 @@ function sendJobFileInternal(jobData, resolve, reject) {
   const gcode = jobData.gcode;
   if (gcode == serverGcode && serverGcodeCrc != undefined) {
     // skip the POST request if the crc matches what the server already has
-    socket.emit('runJobCrc', {crc: serverGcodeCrc}, function(crcMatch, jobResult) {
+    socket.emit('runJobCrc', {crc: serverGcodeCrc, gcodeName: loadedFileName}, function(crcMatch, jobResult) {
       if (crcMatch) {
         if (jobResult !== true) {
           reject(jobResult);
@@ -536,6 +536,7 @@ function sendJobFileInternal(jobData, resolve, reject) {
     });
 
     const fileOfBlob = new File([blob], 'upload.gcode');
+    formData.append("gcodeName", loadedFileName);
     formData.append("file", fileOfBlob);
     const xhr = new XMLHttpRequest();
 
@@ -835,6 +836,7 @@ function clearGcode() {
   useEditor = true;
   enableViaClass('.editorEnabled', true);
   setWindowTitle();
+  $('#reloadGcodeBtn').attr('disabled', true);
 }
 
 function saveBlobToDisk(blob, filePath, params) {

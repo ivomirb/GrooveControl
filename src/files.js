@@ -29,8 +29,6 @@ import {
 } from './server.js';
 
 import {
-  getCurrentGcode,
-  getCurrentGcodeCrc,
   setCurrentGcode,
 } from './grblSender.js';
 
@@ -229,13 +227,8 @@ function readGcodeFile(filePath, showErrorDlg, onSuccess) {
       }
       debug_log(err);
     } else if (data) {
-      setCurrentGcode(data);
       status.misc.lastFilePath = filePath;
-      const payload = {
-        gcode: getCurrentGcode(),
-        gcodeCrc: getCurrentGcodeCrc(),
-        filename: path.basename(status.misc.lastFilePath)
-      }
+      const payload = setCurrentGcode(data, path.basename(filePath));
       serverEmitApp('gcodeupload', payload);
       if (onSuccess) {
         onSuccess(filePath, data);
@@ -325,9 +318,6 @@ function onConnection(socket) {
 }
 
 function onDocReady(result) {
-  result.gcode = getCurrentGcode();
-  result.gcodeCrc = getCurrentGcodeCrc();
-  result.filename = path.basename(status.misc.lastFilePath);
   result.recentFiles = persistentConfig.recentFiles;
 }
 

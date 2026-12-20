@@ -139,13 +139,13 @@ function printLog(string) {
   }
 }
 
-function onGcodeUpload(gcode, gcodeCrc, filename) {
+function onGcodeUpload(gcode, gcodeCrc, gcodeName) {
   printLogModern('', "G-code parser", "Received new G-code", "fg-darkGreen");
 
   currentGcode = gcode;
   serverGcode = gcode;
   serverGcodeCrc = gcodeCrc;
-  loadedFileName = filename;
+  loadedFileName = gcodeName;
   setWindowTitle();
 
   if (gcode.length > MAX_GCODE_IN_EDITOR) {
@@ -162,7 +162,7 @@ The editor is currently disabled. You can click the Clear button to clear the cu
   }
 
   updateButtonTooltips();
-  $('#reloadGcodeBtn').attr('disabled', false);
+  $('#reloadGcodeBtn').attr('disabled', !loadedFileName.includes('.'));
   parseGcodeInWebWorker(gcode);
   $('#controlTab').click()
   if (webgl) {
@@ -874,7 +874,7 @@ function initSocket() {
 
     socket.on('data', onSocketData);
 
-    socket.on('gcodeupload', function(data) { onGcodeUpload(data.gcode, data.gcodeCrc, data.filename); });
+    socket.on('gcodeupload', function(data) { onGcodeUpload(data.gcode, data.gcodeCrc, data.gcodeName); });
 
     socket.on('showSettings', showAppSettings);
 

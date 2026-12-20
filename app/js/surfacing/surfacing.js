@@ -361,6 +361,7 @@ G0 X0 Y0 ; Move to origin position
   editor.session.getUndoManager().dirtyCounter = 1;
   parseGcodeInWebWorker(gcode);
   loadedFileName = "Surfacing Job";
+  $('#reloadGcodeBtn').attr('disabled', true);
   setWindowTitle();
   printLog("<span class='fg-darkRed'>[ Surfacing / Flattening Wizard ] </span><span class='fg-green'>G-code Loaded</span>");
 }
