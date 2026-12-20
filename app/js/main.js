@@ -341,7 +341,6 @@ function finishProcessingGcode(jobData) {
           content: `<div class="dialog-content">
   Please wait while the G-code is being processed...
   <div id="gcodeProgress" data-role="progress" data-value="0"></div>
-  <span id="downloadErrorMsg"></span>
 </div>`,
           width: 500,
           clsDialog: 'dark',
@@ -696,6 +695,21 @@ function updateJobInfo() {
   $('#fileInfoJobContent').html(content);
 }
 
+function updateJobInfoProgress(progress) {
+  const bar = $('#jobInfoProgress');
+  if (bar.length > 0) {
+    bar.data('progress').val(progress);
+  }
+}
+
+function refreshJobInfo() {
+  $('#refreshJobInfo').hide();
+  $('#fileInfoJobContent').html(`Job details are being loaded...<div id="jobInfoProgress" data-role="progress" data-value="0"></div>`);
+  grooveEvents.on('loadFinished', updateJobInfo);
+  grooveEvents.on('loadProgress', updateJobInfoProgress);
+  previewGcode();
+}
+
 function showFileInfo() {
   let content = `
 <style>
@@ -728,19 +742,15 @@ function showFileInfo() {
 
   content += "<br>";
 
-  let lines, totalSize;
+  const gcode = useEditor ? editor.getValue() : currentGcode;
+  const totalSize = gcode.length;
+  let lines;
   if (useEditor) {
-    const doc = editor.session.getDocument();
-    lines = doc.getLength();
-    totalSize = doc.getNewLineCharacter().length * lines;
-    for (let i = 0; i < lines; i++) {
-      totalSize += doc.getLine(i).length;
-    }
+    lines = editor.session.getLength();
   }
   else {
-    totalSize = currentGcode.length;
-    lines = 0;
-    for (let i = currentGcode.indexOf('\n'); i != -1; i = currentGcode.indexOf('\n', i + 1)) {
+    lines = 1;
+    for (let i = gcode.indexOf('\n'); i != -1; i = gcode.indexOf('\n', i + 1)) {
       lines++;
     }
   }
@@ -769,12 +779,22 @@ function showFileInfo() {
   </div>
   <div id="fileInfoJobContent" class="card-content p-2">
 </div>
+</div>
+<div id="refreshJobInfo" class="row ml-0" style="align-items:center; display:none;">
+<div class="cell-sm-7 mt-2">
+<small>
+The G-code has been modified in the editor since the last time it was processed.
+</small>
+</div>
+<div class="cell-sm-3 mt-2">
+<button class="button mt-2" onclick="refreshJobInfo()">Refresh Details</button>
+</div>
 </div>`;
 
   Metro.dialog.create({
     clsDialog: 'dark',
     title: `
-<span class="fa-layers fa-fw mr-1">
+<span class="fa-layers fa-fw mr-2">
   <i class="fas fa-circle fg-white"></i>
   <i class="fas fa-info-circle fg-darkBlue" data-fa-transform="grow-3"></i>
 </span>Job File Details`,
@@ -782,6 +802,7 @@ function showFileInfo() {
     content: content,
     onClose: function() {
       grooveEvents.off('loadFinished', updateJobInfo);
+      grooveEvents.off('loadProgress', updateJobInfoProgress);
     },
     actions: [{
       caption: "OK",
@@ -793,14 +814,17 @@ function showFileInfo() {
   if (!gcodeObject) {
     if (!gcodeWorker) {
       $('#fileInfoJobContent').html("Job details are not available");
+      $('#refreshJobInfo').toggle(lines > 1 && gcode != currentGcode);
     }
     else {
-      $('#fileInfoJobContent').html("Job details are being loaded...");
-      grooveEvents.once('loadFinished', updateJobInfo);
+      $('#fileInfoJobContent').html(`Job details are being loaded...<div id="jobInfoProgress" data-role="progress" data-value="0"></div>`);
+      grooveEvents.on('loadFinished', updateJobInfo);
+      grooveEvents.on('loadProgress', updateJobInfoProgress);
     }
   }
   else {
     updateJobInfo();
+    $('#refreshJobInfo').toggle(lines > 1 && gcode != currentGcode);
   }
 }
 
@@ -845,8 +869,8 @@ const webgl = (function() {
   else {
     try {
       if (isWebGLAvailable() || isWebGL2Available()) {
-        return true
-      };
+        return true;
+      }
     }
     catch {
       return false;

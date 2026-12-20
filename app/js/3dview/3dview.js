@@ -342,7 +342,9 @@ function parseGcodeInWebWorker(gcode) {
           ymax = gcodeObject.userData.bbox.max.y;
         }
 
-        activateContentTab('gcodeviewertab');
+        if (gcode.length > 0) {
+          activateContentTab('gcodeviewertab');
+        }
 
         const totalTime = gcodeObject.userData.totalTime;
         if (!isNaN(totalTime)) {

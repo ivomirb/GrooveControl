@@ -150,7 +150,6 @@ function onGcodeUpload(gcode, gcodeCrc, gcodeName) {
   setWindowTitle();
 
   if (gcode.length > MAX_GCODE_IN_EDITOR) {
-    enableViaClass('.editorEnabled', false);
     editor.session.setValue(
 `The G-code file ` + loadedFileName + ` is too large (` + (gcode.length / (1024*1024)).toFixed(1) + ` MB) to load into the G-code Editor.
 If you need to edit it, please use a standalone text editing application and reload it.
@@ -158,10 +157,10 @@ The editor is currently disabled. You can click the Clear button to clear the cu
     useEditor = false;
   }
   else {
-    enableViaClass('.editorEnabled', true);
     editor.session.setValue(gcode);
     useEditor = true;
   }
+  enableViaClass('.editorEnabled', useEditor);
 
   updateButtonTooltips();
   $('#reloadGcodeBtn').attr('disabled', !loadedFileName.includes('.'));
