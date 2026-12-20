@@ -35,7 +35,8 @@ function populateMacroButtons(firstRun, safeMode) {
           const string = "Macro: <b>" + button.title + "</b> executed on startup!";
           const printLogCls = "fg-blue";
           printLogModern(icon, source, string, printLogCls);
-        } catch(ex) {
+        }
+        catch(ex) {
           const icon = "";
           const source = "macros";
           const string = "Macro: <b>" + button.title + "</b> failed on startup!";
@@ -62,7 +63,8 @@ function populateMacroButtons(firstRun, safeMode) {
       if (button.shortcut.startsWith("button ") || button.shortcut.startsWith("*button ")) {
         shortcut = ": [" + getGamepadButtonName(button.shortcut) + "]";
         shortcutIcon = "macrokbd-icon fas fa-gamepad fa-fw";
-      } else {
+      }
+      else {
         shortcut = ": [" + capitalizeShortcut(button.shortcut) + "]";
         shortcutIcon = "macrokbd-icon far fa-keyboard fa-fw";
       }
@@ -122,7 +124,8 @@ function onMacroShorcutKeyDown(event) {
       $('#alreadyAssignedWarnMacro').html("\"" + capitalizeShortcut(newVal) + "\" is already assigned to " + keyInUse(newVal, true).source + "<br>");
       $('#alreadyAssignedWarnMacro').show();
       $('#macrokeyboardshortcut').parent().removeClass('primary').addClass('alert');
-    } else {
+    }
+    else {
       $('#alreadyAssignedWarnMacro').hide();
       $('#macrokeyboardshortcut').val(capitalizeShortcut(newVal));
       $('#macrokeyboardshortcut').parent().removeClass('alert').addClass('primary');
@@ -179,20 +182,23 @@ function editMacro(buttonIdx, fileName, script) {
         currentEditMacroButton = shortcut;
         shortcut = getGamepadButtonName(shortcut);
         hold = button.hold;
-      } else {
+      }
+      else {
         shortcut = capitalizeShortcut(shortcut);
       }
     }
     jsrunonstartup = button.jsrunonstartup ? "checked" : "";
     jsrunalways = button.jsrunalways ? "checked" : "";
-  } else {
+  }
+  else {
     if (script) {
       const ext = fileName.split('.').at(-1).toLowerCase();
       if (ext == "js") {
         title = fileName.slice(0, -3);
         codetype = "javascript";
         javascript = script;
-      } else if (["gcode", "gc", "tap", "nc", "cnc"].includes(ext)) {
+      }
+      else if (["gcode", "gc", "tap", "nc", "cnc"].includes(ext)) {
         title = fileName.slice(0, -ext.length - 1);
         gcode = script;
       }
@@ -367,7 +373,8 @@ This setting is for the rare cases when you have a macro that is needed during t
     $('#editorJavascriptModeTab').removeClass('active');
     $('#editorGcodeModeTab').addClass('active');
     editorGcodeMode();
-  } else if (codetype == "javascript") {
+  }
+  else if (codetype == "javascript") {
     $('#editorGcodeModeTab').removeClass('active');
     $('#editorJavascriptModeTab').addClass('active');
     editorJavascriptMode();
@@ -402,8 +409,9 @@ function macrosDocReady() {
       if (Array.isArray(val)) {
         buttonsarray = val;
       }
+    }
     // eslint-disable-next-line no-empty
-    } catch {}
+    catch {}
   }
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -414,7 +422,8 @@ function macrosDocReady() {
   macroGroupView = groupSettings.tabVisibility;
   if (macroGroupView != 0 && macroGroupsLower.includes(groupSettings.currentGroupLower)) {
     currentMacroGroupLower = groupSettings.currentGroupLower;
-  } else {
+  }
+  else {
     currentMacroGroupLower = "";
   }
 
@@ -445,7 +454,8 @@ function runJsMacro(macroIdx) {
   const macro = buttonsarray[macroIdx];
   if (macro.jsrunonstartup) {
     Metro.toast.create("Macro <b>" + macro.title + "</b> is an autorun macro, it runs when Groove Control starts. You cannot run it using the button.", null, 3000, "bg-darkRed fg-white")
-  } else {
+  }
+  else {
     executeJS(macro.javascript);
   }
 }
@@ -458,12 +468,15 @@ function runMacro(macroIdx) {
       return;
     }
     sendGcode(macro.gcode);
-  } else if (macro.codetype == "javascript") {
+  }
+  else if (macro.codetype == "javascript") {
     if (macro.jsrunonstartup) {
       Metro.toast.create("Macro <b>" + macro.title + "</b> is an autorun macro and runs when Groove Control starts. You cannot run it manually.", null, 3000, "bg-darkRed fg-white")
-    } else if (laststatus.comms.connectionStatus == 3 && !macro.jsrunalways) {
+    }
+    else if (laststatus.comms.connectionStatus == 3 && !macro.jsrunalways) {
       Metro.toast.create("Macro <b>" + macro.title + "</b> is not allowed to run while a job is in progress.", null, 3000, "bg-darkRed fg-white")
-    } else {
+    }
+    else {
       executeJS(macro.javascript);
     }
   }
@@ -630,10 +643,12 @@ function importMacroBackupFile() {
         }
         buttonsarray.push(newMacro);
         populateMacroButtons();
-      } else {
+      }
+      else {
         macroReadError("JSON error: Invalid macro backup.");
       }
-    } catch (error) {
+    }
+    catch (error) {
       macroReadError(error.message);
     }
   });
@@ -664,10 +679,12 @@ function importMacroAll() {
           }
         }
         populateMacroButtons();
-      } else {
+      }
+      else {
         macroReadError("JSON error: Invalid list of macros.");
       }
-    } catch (error) {
+    }
+    catch (error) {
       macroReadError(error.message);
     }
   });
@@ -704,7 +721,8 @@ function isMacroVisible(button) {
   if (macroGroupView == 0) return true;
   if (button.group == undefined) {
     return currentMacroGroupLower == "";
-  } else {
+  }
+  else {
     return button.group.toLowerCase() === currentMacroGroupLower;
   }
 }
@@ -806,7 +824,8 @@ function setMacroGroupView(view) {
   if (view == 0) {
     setCurrentMacroGroup("");
     $('#macros').css('height', '100%');
-  } else {
+  }
+  else {
     const activeIdx = Math.max(0, macroGroupsLower.indexOf(currentMacroGroupLower));
     setCurrentMacroGroup(macroGroupsLower[activeIdx]);
     createMacroTabs($(view == 1 ? '#macroHorizontalTabs' : '#macroVerticalTabs'), activeIdx);
@@ -889,7 +908,8 @@ function moveMacroToGroup(buttonIdx) {
           let groupIdx = Number($('#macroGroup').val());
           if (groupIdx != -1) {
             buttonsarray[buttonIdx].group = macroGroups[groupIdx];
-          } else {
+          }
+          else {
             let groupName = $('#macroGroupName').val();
             groupName = sanitizeGroupName(groupName);
             const groupNameLower = groupName.toLowerCase();
@@ -898,7 +918,8 @@ function moveMacroToGroup(buttonIdx) {
               macroGroups.push(groupName);
               macroGroupsLower.push(groupNameLower);
               buttonsarray[buttonIdx].group = groupName;
-            } else {
+            }
+            else {
               buttonsarray[buttonIdx].group = macroGroups[groupIdx];
             }
           }

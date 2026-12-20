@@ -181,7 +181,8 @@ function setProbeMode(mode) {
     if (mode == 'auto' || mode == 'xyz' || mode == 'xzero') {
       mode = 'zzero';
     }
-  } else if (yJogDisabled) {
+  }
+  else if (yJogDisabled) {
     if (mode == 'auto' || mode == 'xyz' || mode == 'yzero') {
       mode = 'zzero';
     }
@@ -204,10 +205,12 @@ function setProbeMode(mode) {
   if (mode == "xyz") {
     if (probemode.stock.position == "fl") {
       $('#toggle-probe-advanced-content').data('collapse').collapse();
-    } else {
+    }
+    else {
       $('#toggle-probe-advanced-content').data('collapse').expand();
     }
-  } else {
+  }
+  else {
     $('#toggle-probe-advanced-content').data('collapse').collapse();
     setStockPosition('fl');
   }
@@ -285,11 +288,13 @@ function probeReport(success, report, successMsg) {
   if (success) {
     message = successMsg;
     updateWidgetState({probeResult: 1});
-  } else if (report.alarm[0] == '5') {
+  }
+  else if (report.alarm[0] == '5') {
     message = "The probe did not contact the workpiece within the expected travel distance.";
     socket.emit('clearAlarm', 1);
     updateWidgetState({probeResult: 2});
-  } else {
+  }
+  else {
     message = "Unexpected error.";
     updateWidgetState({probeResult: 3});
   }
@@ -324,7 +329,8 @@ function runProbeNew() {
     const endmillUnit = $('#probeunitxyz').val();
     if (endmillUnit == "mm") {
       probemode.endmilldia = parseFloat($('#probediameterxyz').val());
-    } else {
+    }
+    else {
       probemode.endmilldia = (parseFloat($('#probediameterxyz').val()) * 25.4);
     }
   }

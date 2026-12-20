@@ -54,7 +54,8 @@ function heightmapSettingChange() {
     pointCount.x != heightmapPointCount.x || pointCount.y != heightmapPointCount.y ||
     Math.abs(anchor.x-heightmapAnchor.x) > 0.01 || Math.abs(anchor.y-heightmapAnchor.y) > 0.01) {
     $('#hightmapChangeWarning').css({color: "red"});
-  } else {
+  }
+  else {
     $('#hightmapChangeWarning').css({color: ""});
   }
 }
@@ -455,7 +456,8 @@ function onHeightmapProbeResult(probe) {
         onHeightmapSuccess();
       }
     }
-  } else {
+  }
+  else {
     if (heightmapProbeExpected == 1) {
       socket.off('prbResult');
       showHeightmapError("The probe failed to touch the surface.", true);
@@ -586,7 +588,8 @@ function loadHeightmap() {
   invokeOpenDialogReadFile(loadFileParams).then(({err, filePath, data}) => {
     if (err) {
       heightmapReadError(err);
-    } else {
+    }
+    else {
       try {
         const lines = data.split('\n');
         let config = lines[0].split(',');
@@ -635,7 +638,8 @@ function loadHeightmap() {
         heightmapRetract = retract;
         heigtmapFeedXY = feedXY;
         heightmapDataValid = true;
-      } catch (error) {
+      }
+      catch (error) {
         heightmapReadError(error.message);
         return;
       }
@@ -1241,8 +1245,9 @@ function heightmapDocReady() {
         }
       }
     }
+  }
   // eslint-disable-next-line no-empty
-  } catch {}
+  catch {}
 
   addRemoveClass('#toggleHeightmapTools', 'checked', heightmapSettings.enabled);
   $('.heightmap').toggle(heightmapSettings.enabled);

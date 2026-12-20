@@ -109,7 +109,8 @@ function printLogModern(icon, source, string, printLogCls) {
 
     if (source) {
       template += "<span class='fg-darkRed'>[ " + source + " ] </span>"
-    } else {
+    }
+    else {
       template += "<span class='fg-darkRed'>[  ] </span>"
     }
     if (string) {
@@ -155,7 +156,8 @@ function onGcodeUpload(gcode, gcodeCrc, gcodeName) {
 If you need to edit it, please use a standalone text editing application and reload it.
 The editor is currently disabled. You can click the Clear button to clear the current G-code and type a new program here.`);
     useEditor = false;
-  } else {
+  }
+  else {
     enableViaClass('.editorEnabled', true);
     editor.session.setValue(gcode);
     useEditor = true;
@@ -167,7 +169,8 @@ The editor is currently disabled. You can click the Clear button to clear the cu
   $('#controlTab').click()
   if (webgl) {
     activateContentTab('gcodeviewertab');
-  } else {
+  }
+  else {
     activateContentTab('gcodeeditortab');
   }
 }
@@ -230,9 +233,11 @@ function onSocketData(data) {
   let lineColor = "fg-dark"
   if (data.type == "error") {
     lineColor = "fg-darkRed"
-  } else if (data.type == "success") {
+  }
+  else if (data.type == "success") {
     lineColor = "fg-darkGreen"
-  } else if (data.type == "info") {
+  }
+  else if (data.type == "info") {
     lineColor = "fg-dark"
   }
 
@@ -249,7 +254,8 @@ function onSocketData(data) {
     let descr;
     if (grblSettingsTemplate[key] !== undefined) {
       descr = grblSettingsTemplate[key].title
-    } else {
+    }
+    else {
       descr = "unknown"
     }
     toPrint = data.response + "  ;" + descr
@@ -262,8 +268,8 @@ function onSocketData(data) {
     if (data.response.match(/\$(\d+)(=)/)) {
       grblSettings(data.response);
     }
-
-  } else {
+  }
+  else {
     const icon = ''
     const source = data.command
     const string = toPrint
@@ -360,7 +366,8 @@ function onJobComplete(data) {
     if (data.jobStartTime && data.jobEndTime) {
       runTime = data.jobEndTime - data.jobStartTime;
       $('#completeMsgDiv').html("Job completed in " + msToTime(runTime) + "<hr>" + data.jobCompletedMsg);
-    } else {
+    }
+    else {
       $('#completeMsgDiv').html(data.jobCompletedMsg);
     }
 
@@ -375,7 +382,8 @@ function onJobComplete(data) {
     const string = (runTime != undefined ? "Job completed in " + msToTime(runTime) : "Job completed") + " / " + data.jobCompletedMsg;
     const printLogCls = "fg-darkGreen";
     printLogModern(icon, source, string, printLogCls);
-  } else if (data.jobStartTime && data.jobEndTime) {
+  }
+  else if (data.jobStartTime && data.jobEndTime) {
     // Without jobCompletedMsg Message (Normal Job)
     const icon = '';
     const source = "Job Complete";
@@ -559,9 +567,11 @@ function onStatus(status) {
   let statusMsg;
   if (status.comms.runStatus == "Pending") {
     statusMsg = "Controller: None";
-  } else if (status.comms.runStatus == "Hold:0") {
+  }
+  else if (status.comms.runStatus == "Hold:0") {
     statusMsg = "Controller: Paused";
-  } else if (status.comms.runStatus.startsWith("Door")) {
+  }
+  else if (status.comms.runStatus.startsWith("Door")) {
     const doorType = status.comms.runStatus.split(":")[1];
     statusMsg = "";
     if (doorType == 0) {
@@ -576,7 +586,8 @@ function onStatus(status) {
     if (doorType == 3 || doorType == 4) {
       statusMsg = "Door Closed: Tool Starting Up";
     }
-  } else {
+  }
+  else {
     statusMsg = "Controller: " + status.comms.runStatus;
   }
   $('#runStatus').html(statusMsg);
@@ -589,7 +600,8 @@ function onStatus(status) {
       cone.position.y = status.machine.position.work.y;
       cone.position.z = status.machine.position.work.z;
       cone.position.a = status.machine.position.work.a;
-    } else {
+    }
+    else {
       cone.position.x = status.machine.position.display.x;
       cone.position.y = status.machine.position.display.y;
       cone.position.z = status.machine.position.display.z;
@@ -631,13 +643,16 @@ function onStatus(status) {
   if (isJogWidget) {
     if (unit == "in") {
       html = (status.machine.overrides.realFeed / 25.4).toFixed(0) + " in/min";
-    } else {
+    }
+    else {
       html = status.machine.overrides.realFeed.toFixed(0) + " mm/min";
     }
-  } else {
+  }
+  else {
     if (unit == "in") {
       html = (status.machine.overrides.realFeed / 25.4).toFixed(0) + "<br>in/min";
-    } else {
+    }
+    else {
       html = status.machine.overrides.realFeed.toFixed(0) + "<br>mm/min";
     }
   }
@@ -646,7 +661,8 @@ function onStatus(status) {
   }
   if (isJogWidget) {
     html = status.machine.overrides.realSpindle.toFixed(0) + " rpm";
-  } else {
+  }
+  else {
     html = status.machine.overrides.realSpindle.toFixed(0) + "<br>rpm";
   }
   if ($('#realSpeed').html() != html) {
@@ -658,20 +674,25 @@ function onStatus(status) {
     $('#powerSettingsCard').show();
     if (status.driver.powersettings.usbselectiveAC == false) {
       $('#selectivesuspendAC').removeClass('alert').addClass('success').html('DISABLED')
-    } else if (status.driver.powersettings.usbselectiveAC == null) {
+    }
+    else if (status.driver.powersettings.usbselectiveAC == null) {
       $('#selectivesuspendAC').removeClass('success').addClass('alert').html('UNKNOWN')
-    } else if (status.driver.powersettings.usbselectiveAC == true) {
+    }
+    else if (status.driver.powersettings.usbselectiveAC == true) {
       $('#selectivesuspendAC').removeClass('success').addClass('alert').html('ENABLED')
     }
 
     if (status.driver.powersettings.usbselectiveDC == false) {
       $('#selectivesuspendDC').removeClass('alert').addClass('success').html('DISABLED')
-    } else if (status.driver.powersettings.usbselectiveDC == null) {
+    }
+    else if (status.driver.powersettings.usbselectiveDC == null) {
       $('#selectivesuspendDC').removeClass('success').addClass('alert').html('UNKNOWN')
-    } else if (status.driver.powersettings.usbselectiveDC == true) {
+    }
+    else if (status.driver.powersettings.usbselectiveDC == true) {
       $('#selectivesuspendDC').removeClass('success').addClass('alert').html('ENABLED')
     }
-  } else {
+  }
+  else {
     $('#powerSettingsCard').hide();
   }
 
@@ -691,7 +712,8 @@ function onStatus(status) {
   $('#driverver').html("v" + status.driver.version);
   if (!status.machine.firmware.type) {
     $('#firmwarever').html("NOCOMM");
-  } else {
+  }
+  else {
     $('#firmwarever').html(status.machine.firmware.type + " v" + status.machine.firmware.version);
   }
   $('#commblocked').html(status.comms.blocked ? "BLOCKED" : "Ready");
@@ -727,7 +749,8 @@ function onStatus(status) {
   // Set the Connection Toolbar option
   if (isJogWidget) {
     setJogWidget(status.comms.connectionStatus, status);
-  } else {
+  }
+  else {
     setConnectBar(status.comms.connectionStatus, status);
     setControlBar(status.comms.connectionStatus, status);
   }
@@ -774,7 +797,8 @@ function onStatus(status) {
       $('#jogcell').css('width', width);
       $('#jro').data('slider').val($('#jro').data('slider').val());
     }
-  } else {
+  }
+  else {
     const showRotaryControls = status.comms.connectionStatus >= 2 && !disable4thAxis && (status.machine.has4thAxis || rotarySettings.fake);
     if (showRotaryControls != commonWidgetState.showRotaryControls) {
       updateWidgetState({showRotaryControls: showRotaryControls});
@@ -837,7 +861,8 @@ function initSocket() {
     // the jog widget uses the http: protocol already, so just use the default server settings
     serverURL = '';
     room = "widget";
-  } else {
+  }
+  else {
     // the desktop app uses the file: protocol, so it needs to construct the correct url to access the server
     const urlParams = new URLSearchParams(window.location.search);
     serverPort = urlParams.get("port");
@@ -970,7 +995,8 @@ function selectPort(port) {
       type: "telnet"
     };
     setSettingString('lastip', port);
-  } else {
+  }
+  else {
     data = {
       port: port,
       baud: 115200,
@@ -980,7 +1006,8 @@ function selectPort(port) {
   if (port.length > 1) {
     socket.emit('connectTo', data);
     setSettingString('lastGrblPort', port);
-  } else {
+  }
+  else {
     printLog("[connect] No Ports/IP selected/entered")
   }
 };
@@ -998,7 +1025,8 @@ function populatePortsMenu() {
   if (laststatus.comms.interfaces.ports.length == 0) {
     response += `<optgroup label="USB/Serial Ports">`
     response += `<option value="">No USB/Serial Ports</option>`
-  } else {
+  }
+  else {
     response += `<optgroup label="USB Ports">`
     for (const port of laststatus.comms.interfaces.ports) {
       response += `<option value="` + port.path + `">` + port.path.replace("/dev/tty.", "") + (port.note ? ": " + port.note : "") + `</option>`;
@@ -1013,13 +1041,15 @@ function populatePortsMenu() {
   if (laststatus.comms.interfaces.networkDevices.length == 0) {
     response += `<optgroup label="Network Ports">`
     response += `<option value="">No Network Ports</option>`
-  } else {
+  }
+  else {
     response += `<optgroup label="Network Ports">`
     for (const device of laststatus.comms.interfaces.networkDevices) {
       const name = device.ip;
       if (device.type) {
         response += `<option value="` + name + `">` + name + " [ " + device.type + ` ]</option>`;
-      } else {
+      }
+      else {
         response += `<option value="` + name + `">` + name + `</option>`;
       }
       if (lastGrblPort == name) {

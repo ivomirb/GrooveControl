@@ -217,14 +217,16 @@ const fluidAlarmCodes = {
 export function errors(id, fluidNc) {
   if (fluidNc) {
     return fluidErrorCodes[id] || grblErrorCodes[id];
-  } else {
+  }
+  else {
     return grblErrorCodes[id];
   }
 }
 export function alarms(id, fluidNc) {
   if (fluidNc) {
     return fluidAlarmCodes[id] || grblAlarmCodes[id];
-  } else {
+  }
+  else {
     return grblAlarmCodes[id];
   }
 };

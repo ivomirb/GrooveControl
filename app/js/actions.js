@@ -216,9 +216,11 @@ const inputActions = [
         if (hasJob && !doorOpen) {
           runJobFile();
         }
-      } else if (laststatus.comms.connectionStatus == 3 && laststatus.misc.jobStatus != 2) {
+      }
+      else if (laststatus.comms.connectionStatus == 3 && laststatus.misc.jobStatus != 2) {
         socket.emit('pause', true);
-      } else if (laststatus.comms.connectionStatus == 4) {
+      }
+      else if (laststatus.comms.connectionStatus == 4) {
         socket.emit('resume', true);
       }
     },
@@ -525,7 +527,8 @@ function replaceHotkeyTokens(tooltip, forMenu) {
           }
           if (forMenu && button.length > 2) {
             hotkey += button;
-          } else {
+          }
+          else {
             hotkey += "Gamepad: <b>" + button + "</b>";
           }
         }
@@ -551,14 +554,17 @@ function updateButtonTooltips() {
       if (tooltip2) {
         if (tooltip) {
           tippyTip = tooltip + "<br>" + tooltip2;
-        } else {
+        }
+        else {
           tippyTip = tooltip2;
         }
-      } else if (tooltip) {
+      }
+      else if (tooltip) {
         tippyTip = tooltip;
       }
       setTooltip(tip.id, tippyTip);
-    } else if (tip.menu) {
+    }
+    else if (tip.menu) {
       let menu = replaceHotkeyTokens(tip.menu, true);
       $(tip.id).html(menu);
     }
@@ -569,7 +575,8 @@ function jogKeyDown(name) {
   if (laststatus.comms.connectionStatus == 2) {
     if (dlgContext.probe) {
       $('#probe' + name).trigger('pointerdown');
-    } else {
+    }
+    else {
       $('#' + name).trigger('pointerdown');
     }
   }
@@ -579,7 +586,8 @@ function jogKeyUp(name) {
   if (laststatus.comms.connectionStatus == 2) {
     if (dlgContext.probe) {
       $('#probe' + name).trigger('pointerup');
-    } else {
+    }
+    else {
       $('#' + name).trigger('pointerup');
     }
   }
@@ -596,9 +604,11 @@ function advanceProbeSequence() {
   if (laststatus.comms.connectionStatus == 2) {
     if (!Metro.dialog.isOpen("#xyzProbeWindow")) {
       openProbeDialog();
-    } else if (!$('#confirmNewProbeBtn').hasClass('disabled')) {
+    }
+    else if (!$('#confirmNewProbeBtn').hasClass('disabled')) {
       $('#confirmNewProbeBtn').click();
-    } else if (!$('#runNewProbeBtn').hasClass('disabled')) {
+    }
+    else if (!$('#runNewProbeBtn').hasClass('disabled')) {
       $('#runNewProbeBtn').click();
     }
   }
@@ -686,7 +696,8 @@ function shortcutsReference() {
             gamepad += " (Hold)";
           }
         }
-      } else {
+      }
+      else {
         kbd = capitalizeShortcut(macro.shortcut);
       }
       if (kbd || gamepad) {
@@ -707,7 +718,8 @@ function shortcutsReference() {
 <tr><td>Activate Console</td><td>F6</td></tr>
 <tr><td>Help &amp; Troubleshooting</td><td>F1</td></tr>
 `
-  } else {
+  }
+  else {
     shortcutsTable += `
 <tr><td>Activiate Console</td><td>F6</td><td></td></tr>
 <tr><td>Help &amp; Troubleshooting</td><td>F1</td><td></td></tr>

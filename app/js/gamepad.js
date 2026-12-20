@@ -64,7 +64,8 @@ function getGamepadButtonName(button) {
     if (comboIdx >= 0) {
       prefix = comboIdx < preset.preset.length ? preset.preset[comboIdx] : ("Button " + (comboIdx+1));
       prefix += " + ";
-    } else {
+    }
+    else {
       prefix = "Combo + ";
     }
   }
@@ -140,7 +141,8 @@ function buttonInUse(newVal, forMacro) {
         break;
       }
     }
-  } else {
+  }
+  else {
     // Check currently edited buttons, not saved yet
     for (const action of inputActions) {
       if (action != focusedGamepadAction) {
@@ -166,7 +168,8 @@ function handleButtonPress(button) {
       $('#alreadyAssignedWarnMacro').html("\"" + getGamepadButtonName(button) + "\" is already assigned to " + buttonInUse(button, true).source + "<br>");
       $('#alreadyAssignedWarnMacro').show();
       $('#macrokeyboardshortcut').parent().removeClass('primary').addClass('alert');
-    } else {
+    }
+    else {
       $('#alreadyAssignedWarnMacro').hide();
       $('#macrokeyboardshortcut').val(getGamepadButtonName(button));
       $('#macrokeyboardshortcut').parent().removeClass('alert').addClass('primary');
@@ -238,7 +241,8 @@ function handleButtonHold(gamepad, button) {
 function adjustDeadzone(value, deadzone) {
   if (value > 0) {
     value = Math.max((value - deadzone) / (1 - deadzone), 0);
-  } else if (value < 0) {
+  }
+  else if (value < 0) {
     value = -Math.max((-value - deadzone) / (1 - deadzone), 0);
   }
   return value;
@@ -282,12 +286,14 @@ function updateGamepad() {
         if (button.pressed && !gamepadButtonState[i]) {
           handleButtonPress(name);
           gamepadButtonStart[i] = now;
-        } else if (button.pressed) {
+        }
+        else if (button.pressed) {
           if (gamepadButtonStart[i] != undefined && gamepadButtonStart[i] + BUTTON_HOLD_TIME <= now) {
             handleButtonHold(gamepad, name);
             delete gamepadButtonStart[i];
           }
-        } else {
+        }
+        else {
           delete gamepadButtonStart[i];
         }
       }
@@ -349,13 +355,15 @@ function updateGamepad() {
         }
         socket.emit('analogJog', {dx: stickX, dy: stickY, dz: stickZ, settings: jogSettings});
         analogJogActiveStart = now;
-      } else if (analogJogActive) {
+      }
+      else if (analogJogActive) {
         analogJogActive = false;
         socket.emit('analogJog', {stop: true});
       }
 
       requestAnimationFrame(updateGamepad);
-    } else {
+    }
+    else {
       gamepadId = null;
     }
   }
@@ -368,7 +376,8 @@ function onGamepadConnected(event) {
 
   if (gamepadEditorActive) {
     requestAnimationFrame(updateGamepadEditor);
-  } else if (!disableGamepad) {
+  }
+  else if (!disableGamepad) {
     requestAnimationFrame(updateGamepad);
   }
 }
@@ -406,11 +415,13 @@ function updateGamepadEditor() {
                 $('#alreadyAssignedWarnButton').html("This action does not support button combos");
                 $('#alreadyAssignedWarnButton').show();
                 input.parent().removeClass('primary').addClass('alert');
-              } else if (inUse) {
+              }
+              else if (inUse) {
                 $('#alreadyAssignedWarnButton').html("\"" + getGamepadButtonName(name) + "\" is already assigned to " + buttonInUse(name, false).source);
                 $('#alreadyAssignedWarnButton').show();
                 input.parent().removeClass('primary').addClass('alert');
-              } else {
+              }
+              else {
                 $('#alreadyAssignedWarnButton').hide();
                 gamepadEditorShortcuts[focusedGamepadAction.name] = name;
                 input.val(getGamepadButtonName(name));
@@ -489,7 +500,8 @@ function updateGamepadEditor() {
       }
 
       requestAnimationFrame(updateGamepadEditor);
-    } else {
+    }
+    else {
       gamepadId = null;
     }
   }
@@ -651,8 +663,9 @@ function initGamepadActions() {
           gamepadShortcuts[action.name] = settings[action.name];
         }
       }
+    }
     // eslint-disable-next-line no-empty
-    } catch {}
+    catch {}
   }
 
   gamepadShortcutsHold = {};

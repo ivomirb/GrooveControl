@@ -70,7 +70,8 @@ self.onmessage = function(e) {
       yArray.buffer,
       zArray.buffer,
       aArray.buffer]);
-  } catch (ex) {
+  }
+  catch (ex) {
     self.postMessage({error: ex.toString()});
     throw ex;
   }
@@ -300,7 +301,8 @@ calcPointDistance(a, b) {
   if (this.flags.a) {
     const da = b.a - a.a;
     return Math.sqrt(dx*dx + dy*dy + dz*dz + da*da);
-  } else {
+  }
+  else {
     return Math.sqrt(dx*dx + dy*dy + dz*dz);
   }
 }
@@ -432,16 +434,19 @@ createArcFrom2PtsAndCenter(vp1, vp2, center, clockwise) {
       if ((vp2.x-vp1.x)*(vp2.x-vp1.x) + (vp2.y-vp1.y)*(vp2.y-vp1.y) < 0.0001) {
         // start and end points are close together, draw a full circle
         endAngle = clockwise ? (startAngle - 2 * Math.PI) : (startAngle + 2 * Math.PI);
-      } else {
+      }
+      else {
         if (clockwise && startAngle < endAngle) { // order clockwise
           startAngle += 2*Math.PI;
-        } else if (!clockwise && endAngle < startAngle) { // order counterclockwise
+        }
+        else if (!clockwise && endAngle < startAngle) { // order counterclockwise
           endAngle += 2*Math.PI;
         }
       }
       if (this.flags.a) {
         return this.createArcPointsA(center.x, center.y, vp1.z, vp2.z, vp1.a, vp2.a, radius, startAngle, endAngle, "G17");
-      } else {
+      }
+      else {
         return this.createArcPoints(center.x, center.y, vp1.z, vp2.z, radius, startAngle, endAngle, "G17");
       }
     }
@@ -458,16 +463,19 @@ createArcFrom2PtsAndCenter(vp1, vp2, center, clockwise) {
       let endAngle = Math.atan2(p2deltaX, p2deltaZ);
       if ((vp2.z-vp1.z)*(vp2.z-vp1.z) + (vp2.x-vp1.x)*(vp2.x-vp1.x) < 0.0001) {
         endAngle = clockwise ? (startAngle - 2 * Math.PI) : (startAngle + 2 * Math.PI);
-      } else {
+      }
+      else {
         if (clockwise && startAngle < endAngle) {
           startAngle += 2*Math.PI;
-        } else if (!clockwise && endAngle < startAngle) {
+        }
+        else if (!clockwise && endAngle < startAngle) {
           endAngle += 2*Math.PI;
         }
       }
       if (this.flags.a) {
         return this.createArcPointsA(center.z, center.x, vp1.y, vp2.y, vp1.a, vp2.a, radius, startAngle, endAngle, "G18");
-      } else {
+      }
+      else {
         return this.createArcPoints(center.z, center.x, vp1.y, vp2.y, radius, startAngle, endAngle, "G18");
       }
     }
@@ -484,16 +492,19 @@ createArcFrom2PtsAndCenter(vp1, vp2, center, clockwise) {
       let endAngle = Math.atan2(p2deltaZ, p2deltaY);
       if ((vp2.y-vp1.y)*(vp2.y-vp1.y) + (vp2.z-vp1.z)*(vp2.z-vp1.z) < 0.0001) {
         endAngle = clockwise ? (startAngle - 2 * Math.PI) : (startAngle + 2 * Math.PI);
-      } else {
+      }
+      else {
         if (clockwise && startAngle < endAngle) {
           startAngle += 2*Math.PI;
-        } else if (!clockwise && endAngle < startAngle) {
+        }
+        else if (!clockwise && endAngle < startAngle) {
           endAngle += 2*Math.PI;
         }
       }
       if (this.flags.a) {
         return this.createArcPointsA(center.y, center.z, vp1.x, vp2.x, vp1.a, vp2.a, radius, startAngle, endAngle, "G19");
-      } else {
+      }
+      else {
         return this.createArcPoints(center.y, center.z, vp1.x, vp2.x, radius, startAngle, endAngle, "G19");
       }
     }
@@ -577,8 +588,8 @@ addArcSegment(args, p1, p2, arcInfo) {
         break;
       }
     }
-
-  } else {
+  }
+  else {
     // this code deals with IJK gcode commands
     center = {x: arcInfo.i, y: arcInfo.j, z: arcInfo.k};
   }
@@ -591,7 +602,8 @@ addArcSegment(args, p1, p2, arcInfo) {
   if (this.feedMode == 93) {
     duration = 1 / (this.feedrate * (arcPoints.length - 1));
     feed = Math.max(segLength / duration, 1);
-  } else {
+  }
+  else {
     // calc length of one segment of the arc, they should all be the same
     if (segLength > 0) {
       duration = segLength / feed;
@@ -649,11 +661,13 @@ addLineSegment(args, p1, p2) {
   if (args.g != 0 && this.feedMode == 93) {
     duration = 1 / this.feedrate;
     feed = dist / duration;
-  } else {
+  }
+  else {
     if (this.machineParams) {
       // the "10000" for G0 will be capped by the machineParams during recalcTotalTime
       feed = args.g == 0 ? 10000 : (this.feedrate ? this.feedrate : 1000);
-    } else {
+    }
+    else {
       // the "1000" for G0 will be replaced during simulation with the real rapid rate from $110
       feed = args.g == 0 ? 1000 : (this.feedrate ? this.feedrate : 1000);
     }
@@ -726,7 +740,8 @@ handleArcCommand(args) {
   };
   if (args.r !== undefined) {
     arcInfo.r = args.r;
-  } else {
+  }
+  else {
     origin = this.ijkrelative ? this.lastPoint : this.offsetG92;
     arcInfo.i = args.i !== undefined ? origin.x + args.i : this.lastPoint.x;
     arcInfo.j = args.j !== undefined ? origin.y + args.j : this.lastPoint.y;
@@ -775,13 +790,17 @@ parseLine(text, src, offset) {
     const modalHandler = this.modalHandlers[token.toUpperCase()];
     if (modalHandler) {
       modalHandler(this);
-    } else if (token[0] == "T") {
+    }
+    else if (token[0] == "T") {
       this.tool = parseInt(token.substring(1));
-    } else if (token[0] == "F") {
+    }
+    else if (token[0] == "F") {
       this.feedrate = this.isUnitsMm ? parseFloat(token.substring(1)) : (parseFloat(token.substring(1)) * 25.4);
-    } else if (token[0] == "S") {
+    }
+    else if (token[0] == "S") {
       this.speed = parseInt(token.substring(1));
-    } else {
+    }
+    else {
       tokens.push(token);
     }
   });
@@ -805,9 +824,11 @@ parseLine(text, src, offset) {
   let command;
   if (args.g != undefined) {
     command = "G" + args.g;
-  } else if (args.m != undefined) {
+  }
+  else if (args.m != undefined) {
     command = "M" + args.m;
-  } else {
+  }
+  else {
     command = this.lastMove;
   }
 
@@ -891,7 +912,8 @@ computeMoveTime(v1, v2, v3, dist, accel) {
     // enough time to accelerate and decelerate
     let t2 = dist2 / v2;
     return {time: t1 + t2 + t3, feed: v3};
-  } else if (v1 >= v2) { // v2 >= v3
+  }
+  else if (v1 >= v2) { // v2 >= v3
     if (dist1 > dist) {
       // not enough time to decelerate to v2
       return {time: t1, feed: v3}; // instant deceleration, will underestimate the time
@@ -899,7 +921,8 @@ computeMoveTime(v1, v2, v3, dist, accel) {
     // decelerate to v2 over t1 and dist1
     dist -= dist1;
     return {time: t1 + 2 * dist / (v2 + v3), feed: v3}; // increase acceleration to match the distance, will underestimate the time
-  } else { // v1 < v2, v2 >= v3
+  }
+  else { // v1 < v2, v2 >= v3
     let t = Math.abs(v3 - v1) / accel;
     dist2 = (t * (v1 + v3)) / 2;
     if (dist2 > dist) {
@@ -907,10 +930,12 @@ computeMoveTime(v1, v2, v3, dist, accel) {
         // not enough time to accelerate from v1 to v3
         t = (Math.sqrt(v1*v1 + 2*accel*dist) - v1) / accel;
         return {time: t, feed: v1 + accel * t}; // get as fast as there's time
-      } else {
+      }
+      else {
         return {time: 2 * dist / (v1 + v3), feed: v3}; // increase acceleration to match the distance, will underestimate the time
       }
-    } else {
+    }
+    else {
       // enough time to accelerate to vmax and then decelerate to v3
       let vmax = Math.sqrt(accel*dist + (v1*v1 + v3*v3) / 2);
       return {time: (2*vmax - v1 - v3) / accel, feed: v3};
@@ -995,7 +1020,8 @@ recalcTotalTime() {
       dz2 /= len2;
       da2 /= len2;
       nextFeed = nextPoint.feed / 60;
-    } else {
+    }
+    else {
       dx2 = 0;
       dy2 = 0;
       dz2 = 0;

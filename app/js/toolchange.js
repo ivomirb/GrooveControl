@@ -36,7 +36,8 @@ function toolAnimate() {
   // if (laststatus !== undefined) {
   //   if (laststatus.machine.modals.spindlestate == "M3") {
   //     cone.rotation.z += -3.5;
-  //   } else if (laststatus.machine.modals.spindlestate == "M4") {
+  //   }
+  //   else if (laststatus.machine.modals.spindlestate == "M4") {
   //     cone.rotation.z += 3.5;
   //   }
   // }
@@ -78,7 +79,8 @@ function populateToolChanges(gcode) {
       dropdownTemplate += `</a></li>`
     }
     $('#toolChangesMenu').html(dropdownTemplate)
-  } else {
+  }
+  else {
     $('#runBtn').show()
     $('#runToolsBtn').hide()
   }
@@ -113,7 +115,8 @@ function runGcodeAllTools() {
     let endLine;
     if (toolchanges[i + 1]) {
       endLine = toolchanges[i + 1].lineNum
-    } else {
+    }
+    else {
       endLine = false;
     }
     const toolNum = toolchanges[i].toolNum;
@@ -123,7 +126,8 @@ function runGcodeAllTools() {
     let newgcode;
     if (endLine) {
       newgcode = gcodeLines.slice(startLine, endLine).join("\n").replace(/M6|M06|M006/i, "");
-    } else {
+    }
+    else {
       newgcode = gcodeLines.slice(startLine).join("\n").replace(/M6|M06|M006/i, "");
     }
     const section = {
@@ -179,9 +183,11 @@ function setupToolChanges(gcode) {
       let toolComment;
       if (toolComments[toolNum] && !toolComments[toolNum].toolComment) {
         // var toolComment = "T" + toolNum + " " + RegExp.$2;
-      } else if (toolComments[toolNum] && toolComments[toolNum].toolComment) {
+      }
+      else if (toolComments[toolNum] && toolComments[toolNum].toolComment) {
         toolComment = toolComments[toolNum].toolComment + " " + RegExp.$2;
-      } else {
+      }
+      else {
         toolComment = "T" + toolNum + " " + RegExp.$2;
       }
       // var toolComment = "T" + toolNum + " " + RegExp.$2;

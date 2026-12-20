@@ -243,7 +243,8 @@ function updateCalcXYZcontrols() {
   let stepsperrev;
   if (custom) {
     stepsperrev = parseInt($('#customsteps').val());
-  } else {
+  }
+  else {
     stepsperrev = motorselect * microstepselect;
     $('#calculatedsteps').val(stepsperrev);
   }
@@ -251,7 +252,8 @@ function updateCalcXYZcontrols() {
   if (isNaN(stepsperrev)) {
     $('#calculatedstepspermm').val("");
     enableViaClass('.applyXyzSteps', false);
-  } else {
+  }
+  else {
     const calculatedstepspermm = stepsperrev / dist;
     $('#calculatedstepspermm').val(parseFloat(calculatedstepspermm.toFixed(3)));
     enableViaClass('.applyXyzSteps', true);

@@ -85,7 +85,8 @@ const ThemeData = {
         $('body').removeClass('theme_' + key);
       };
       $('body').addClass('theme_' + themeId);
-    } else {
+    }
+    else {
       localStorage.setItem('themeId', ThemeData.currentThemeId);
     }
 
@@ -130,11 +131,14 @@ const Theme = new Proxy(ThemeData, {
   get: function(theme, key) {
     if (key == "getColor") {
       return ThemeData.getColor;
-    } else if (key == "lines") {
+    }
+    else if (key == "lines") {
       return theme.getColor("LINE_COLORS");
-    } else if (key == "get") {
+    }
+    else if (key == "get") {
       return theme.get;
-    } else if (key == "set") {
+    }
+    else if (key == "set") {
       return theme.set;
     }
     return theme.getColor(key);

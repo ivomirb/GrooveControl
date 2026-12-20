@@ -306,7 +306,8 @@ function redrawGrid(inches) {
     const x = i * scale;
     if (i % major == 0) {
       vertices100.push(x, ymin, 0, x, ymax, 0);
-    } else {
+    }
+    else {
       vertices10.push(x, ymin, 0, x, ymax, 0);
     }
   }
@@ -315,7 +316,8 @@ function redrawGrid(inches) {
     const y = i * scale;
     if (i % major == 0) {
       vertices100.push(xmin, y, 0, xmax, y, 0);
-    } else {
+    }
+    else {
       vertices10.push(xmin, y, 0, xmax, y, 0);
     }
   }
@@ -417,10 +419,11 @@ function init3D() {
     // The observer forces an update when the viewport becomes visible.
     const observer = new ResizeObserver(fixRenderSize);
     observer.observe(document.getElementById('renderArea'));
-
-  } else if (disable3Dviewer) {
+  }
+  else if (disable3Dviewer) {
     printLog("<span class='fg-darkRed'>[ 3D Viewer ]</span> <span class='fg-green'>The 3D Viewer is disabled. You can turn it on from the settings if your computer supports WebGL.</span>")
-  } else {
+  }
+  else {
     printLog("<span class='fg-red'>[ ERROR ]</span> <span class='fg-darkRed'>No WebGL Support found on this computer! Disabled 3D Viewer - Sorry!</span>")
     printLog("<span class='fg-red'>[ ERROR ]</span> <span class='fg-darkRed'>" + getWebGLErrorMessage() + "</span>")
   }
@@ -430,7 +433,8 @@ function setViewControls(orbitButton) {
   if (controls) {
     if (orbitButton == "left") {
       controls.mouseButtons = {ORBIT: THREE.MOUSE.LEFT, ZOOM: THREE.MOUSE.MIDDLE, PAN: THREE.MOUSE.RIGHT };
-    } else {
+    }
+    else {
       controls.mouseButtons = {ORBIT: THREE.MOUSE.MIDDLE, ZOOM: false, PAN: THREE.MOUSE.RIGHT };
     }
   }
@@ -569,7 +573,8 @@ function fixRenderSize() {
 function resetView(object, force) {
   if (object && object.userData.pointCount > 1) {
     viewExtents(object, force);
-  } else {
+  }
+  else {
     viewExtents(gridsystem, force);
   }
 }
@@ -586,7 +591,8 @@ function updateMachineCoordinates() {
     machineCoordinateSpace.position.set(0, 0, 0);
     machineCoordinateSpace.scale.set(1, 1, 1);
     machineCoordinateSpace.material.visible = false;
-  } else {
+  }
+  else {
     machineCoordinateSpace.position.set(
       limits.minX - laststatus.machine.position.offset.x,
       limits.minY - laststatus.machine.position.offset.y,

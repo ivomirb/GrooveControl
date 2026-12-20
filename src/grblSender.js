@@ -102,9 +102,11 @@ function parseStatusReport(data) {
     if (status.comms.connectionStatus == 5) {
       status.comms.connectionStatus = 2;
     }
-  } else if (state == "Alarm" && status.comms.connectionStatus >= 2) {
+  }
+  else if (state == "Alarm" && status.comms.connectionStatus >= 2) {
     status.comms.connectionStatus = 5;
-  } else if (state == "Hold:0") {
+  }
+  else if (state == "Hold:0") {
     pause();
   }
 
@@ -122,10 +124,12 @@ function parseStatusReport(data) {
     let aOffset = 0;
     if (rotaryAxis == 'a') {
       aOffset = wcoArray.length > 3 ? wcoArray[3] *statusScaleA : 0;
-    } else if (rotaryAxis == 'x') {
+    }
+  else if (rotaryAxis == 'x') {
       aOffset = xOffset;
       xOffset = 0;
-    } else if (rotaryAxis == 'y') {
+    }
+    else if (rotaryAxis == 'y') {
       aOffset = yOffset;
       yOffset = 0;
     }
@@ -158,10 +162,12 @@ function parseStatusReport(data) {
     let aPos = 0;
     if (rotaryAxis == 'a') {
       aPos = status.machine.has4thAxis ? posArray[3] * statusScaleA : 0;
-    } else if (rotaryAxis == 'x') {
+    }
+    else if (rotaryAxis == 'x') {
       aPos = xPos;
       xPos = 0;
-    } else if (rotaryAxis == 'y') {
+    }
+    else if (rotaryAxis == 'y') {
       aPos = yPos;
       yPos = 0;
     }
@@ -185,7 +191,8 @@ function parseStatusReport(data) {
     status.machine.position.display.y = status.machine.position.work.y;
     status.machine.position.display.z = status.machine.position.work.z;
     status.machine.position.display.a = status.machine.position.work.a;
-  } else {
+  }
+  else {
     // If the offset is the same, move the display position half-way towards the current position.
     // This will create a half-way frame for smoother animation
     status.machine.position.display.x = (work0.x + status.machine.position.work.x) / 2;
@@ -278,7 +285,8 @@ function parseStatusReport(data) {
         });
       } // end if RESUME/START
     }
-  } else {
+  }
+  else {
     status.machine.inputs = [];
   }
   oldPinsList = pins;
@@ -288,16 +296,19 @@ function parseStatusReport(data) {
     const buffer = data.replace(">", "").replace("\r", "").substr(startBuf).split(/,|\|/, 2);
     // debug_log("BUF: " + JSON.stringify(buffer, null, 2));
     status.machine.firmware.buffer = buffer;
-  } else {
+  }
+  else {
     status.machine.firmware.buffer = [];
   }
 
   if (mpgJogState == 2) {
     if (Date.now() >= mpgJogSettings.timeout) {
       mpgJogState = 0;
-    } else if ((status.comms.runStatus == "Idle" || status.comms.runStatus == "Jog") && mpgJogSettings.count > 0) {
+    }
+    else if ((status.comms.runStatus == "Idle" || status.comms.runStatus == "Jog") && mpgJogSettings.count > 0) {
       sendMpgJogCommand();
-    } else if (status.comms.runStatus == "Idle" && mpgJogSettings.count == 0) {
+    }
+    else if (status.comms.runStatus == "Idle" && mpgJogSettings.count == 0) {
       mpgJogState = 0;
     }
   }
@@ -490,7 +501,8 @@ function handleProbe(data, report) {
         response: "Probe Completed.",
         type: 'success'
       });
-    } else {
+    }
+    else {
       serverEmitOutput({
         command: '[ PROBE ]',
         response: "Probe move ERROR - probe did not make contact within specified distance",
@@ -533,10 +545,12 @@ function handleGreeting(data, command) {
     if (parseFloat(status.machine.firmware.version) < 1.1) { // If version is too old
       if (status.machine.firmware.version.length < 3) {
         debug_log('invalid version string, stay connected')
-      } else {
+      }
+      else {
         if (status.comms.connectionStatus > 0) {
           debug_log('WARN: Closing Port ' + port.path + " /  v" + parseFloat(status.machine.firmware.version));
-        } else {
+        }
+        else {
           debug_log('ERROR: Machine connection not open!');
         }
         serverEmitOutput({
@@ -569,7 +583,8 @@ function handleOK(data, command) {
   if (analogJogState == 1) {
     sendAnalogJogCommand();
     return;
-  } else if (analogJogState == 2) {
+  }
+  else if (analogJogState == 2) {
     addQRealtime(String.fromCharCode(0x85)); // canceljog
     if (analogJogOkTimeout) {
       clearTimeout(analogJogOkTimeout);
@@ -633,7 +648,8 @@ function handleAlarm(data, command) {
   status.comms.alarm = alarmMessage;
   if (alarmCode != 5) {
     serverEmit('toastErrorAlarm', {code: alarmCode, message: 'ALARM: ' + alarmMessage + commandMsg});
-  } else {
+  }
+  else {
     serverEmitOutput({
       command: 'ALARM',
       response: 'ALARM: ' + alarmMessage + commandMsg,
@@ -784,7 +800,8 @@ function onParserData(data) {
         type: 'info'
       });
     }
-  } else {
+  }
+  else {
     if (!data.startsWith("<") && !internalJog) {
       serverEmitOutput({
         command: "",
@@ -840,7 +857,8 @@ async function connectController(data) {
     status.comms.interfaces.activePort = port.path;
     status.comms.interfaces.type = data.type;
     status.comms.interfaces.activeBaud = port.baudRate;
-  } else if (data.type == "telnet") {
+  }
+  else if (data.type == "telnet") {
     status.comms.interfaces.activePort = data.ip;
     status.comms.interfaces.type = data.type;
     status.comms.interfaces.activeBaud = "net";
@@ -910,7 +928,8 @@ function machineSendRealtime(gcode) {
   if (port.isOpen) {
     // realtime commands doesn't count toward the queue, does not generate OK
     port.write(gcode);
-  } else {
+  }
+  else {
     debug_log("PORT NOT OPEN")
   }
 }
@@ -925,7 +944,8 @@ function machineSend(gcode) {
     }
     port.write(gcode);
     debug_log("SENT: " + gcode)
-  } else {
+  }
+  else {
     debug_log("PORT NOT OPEN")
   }
 }
@@ -978,7 +998,8 @@ function addLinesToQueue(data, isJob) {
       if (isJob) {
         gcodeQueueLines.length = gcodeQueue.length;
         gcodeQueueLines.fill(i, start);
-      } else if (gcodeQueueLines.length > 0) {
+      }
+      else if (gcodeQueueLines.length > 0) {
         // if non-job commands are queued after a job, repeat the last line
         gcodeQueueLines.fill(i, gcodeQueueLines.at(-1));
       }
@@ -992,7 +1013,8 @@ function addLinesToQueue(data, isJob) {
 function runSimpleJob(object, callback) {
   if (typeof object == 'string') {
     runJob({gcode: object}, callback);
-  } else {
+  }
+  else {
     runJob({gcode: object.data, completedMsg: object.completedMsg}, callback);
   }
 }
@@ -1001,7 +1023,8 @@ function runJobCrc(data, crcCallback) {
   if (data.crc != currentGcodeCrc) {
     console.error("JOB CRC DOESN'T MATCH", "REQUESTED", data.crc, "CURRENT", currentGcodeCrc);
     crcCallback(false);
-  } else {
+  }
+  else {
     const jobResult = runJob({gcode: currentGcode, gcodeName: data.gcodeName, isJob: true});
     crcCallback(true, jobResult);
   }
@@ -1105,13 +1128,15 @@ function send1Q() {
         queuePointer++;
         sentBuffer.push(gcode);
         machineSend(gcode + '\n');
-      } else {
+      }
+      else {
         status.comms.blocked = true;
       }
 
       if (config.singleCommandMode) break; // set singleCommandMode to false to push as many commands as fit in the buffer
     }
-  } else {
+  }
+  else {
     debug_log('Not Connected')
   }
 }
@@ -1137,7 +1162,8 @@ function clearGcodeQueue(success) {
   if (!success) {
     finalizeJob(false); // on failure, also finalize the job right now
     jogWindowProgress(0);
-  } else if (jobStatusInternal == 0 && status.comms.connectionStatus > 2 && status.comms.connectionStatus < 5) {
+  }
+  else if (jobStatusInternal == 0 && status.comms.connectionStatus > 2 && status.comms.connectionStatus < 5) {
     status.comms.connectionStatus = 2; // finished non-job queue
     jogWindowProgress(0);
   }
@@ -1325,7 +1351,8 @@ function pause() {
       debug_log('Sent: Code(0x9E)');
     }
     status.comms.connectionStatus = 4;
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -1339,7 +1366,8 @@ function unpause() {
     status.comms.blocked = false;
     setTimeout(send1Q, 200); // restart queue
     status.comms.connectionStatus = 3;
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -1357,7 +1385,8 @@ function sendAnalogJogCommand() {
     let dy = rotaryAxis == 'y' ? 0 : analogJogDir.dy;
     if (Math.abs(dx) < analogJogDeadzone.x) {
       dx = 0;
-    } else if (analogJogDeadzone.x > 0) {
+    }
+    else if (analogJogDeadzone.x > 0) {
       analogJogDeadzone.x = 0;
       if (Math.abs(dy) < analogJogDeadzone.y) {
         analogJogDeadzone.y = persistentConfig.xyDeadzone2 / 100;
@@ -1365,7 +1394,8 @@ function sendAnalogJogCommand() {
     }
     if (Math.abs(dy) < analogJogDeadzone.y) {
       dy = 0;
-    } else if (analogJogDeadzone.y > 0) {
+    }
+    else if (analogJogDeadzone.y > 0) {
       analogJogDeadzone.y = 0;
       if (Math.abs(dx) < analogJogDeadzone.x) {
         analogJogDeadzone.x = persistentConfig.xyDeadzone2 / 100;
@@ -1379,12 +1409,14 @@ function sendAnalogJogCommand() {
       let dy1 = analogJogPosition.y;
       if (dx0 < 0) {
         analogJogPosition.x = Math.max(analogJogPosition.x + dx0, Math.min(analogJogPosition.x, analogJogSettings.minX));
-      } else if (dx0 > 0) {
+      }
+      else if (dx0 > 0) {
         analogJogPosition.x = Math.min(analogJogPosition.x + dx0, Math.max(analogJogPosition.x, analogJogSettings.maxX));
       }
       if (dy0 < 0) {
         analogJogPosition.y = Math.max(analogJogPosition.y + dy0, Math.min(analogJogPosition.y, analogJogSettings.minY));
-      } else if (dy0 > 0) {
+      }
+      else if (dy0 > 0) {
         analogJogPosition.y = Math.min(analogJogPosition.y + dy0, Math.max(analogJogPosition.y, analogJogSettings.maxY));
       }
       dx1 = analogJogPosition.x - dx1;
@@ -1395,7 +1427,8 @@ function sendAnalogJogCommand() {
       if (distance1 < distance0) {
         speedXY *= Math.max(distance1 / distance0, 0.1); // reduce speed if one of the axes gets clamped by the edge
       }
-    } else {
+    }
+    else {
       analogJogPosition.x += dx0;
       analogJogPosition.y += dy0;
     }
@@ -1420,10 +1453,12 @@ function sendAnalogJogCommand() {
     if (analogJogSettings.enableLimits) {
       if (dz0 < 0) {
         analogJogPosition.z = Math.max(analogJogPosition.z + dz0, Math.min(analogJogPosition.z, analogJogSettings.minZ));
-      } else {
+      }
+      else {
         analogJogPosition.z = Math.min(analogJogPosition.z + dz0, Math.max(analogJogPosition.z, analogJogSettings.maxZ));
       }
-    } else {
+    }
+    else {
       analogJogPosition.z += dz0;
     }
 
@@ -1458,7 +1493,8 @@ function onAnalogJog(data) {
       }, 100);
       analogJogDir = undefined;
     }
-  } else {
+  }
+  else {
     if (data.settings) {
       analogJogSettings = data.settings;
     }
@@ -1471,7 +1507,8 @@ function onAnalogJog(data) {
         if (data.dx != 0 || data.dy != 0) {
           analogJogType = "xy";
           analogJogDeadzone = {x: persistentConfig.xyDeadzone1 / 100, y: persistentConfig.xyDeadzone1 / 100};
-        } else if (data.dz != 0) {
+        }
+        else if (data.dz != 0) {
           analogJogType = "z";
         }
         if (analogJogType) {
@@ -1523,15 +1560,18 @@ function sendMpgJogCommand() {
         if (nextValue < mpgJogSettings.min) {
           if (Math.round(scaleMpgValue(nextValue)) == Math.round(scaleMpgValue(mpgJogSettings.min))) {
             nextValue = mpgJogSettings.min;
-          } else {
+          }
+          else {
             valid = false;
           }
         }
-      } else {
+      }
+      else {
         if (nextValue > mpgJogSettings.max) {
           if (Math.round(scaleMpgValue(nextValue)) == Math.round(scaleMpgValue(mpgJogSettings.max))) {
             nextValue = mpgJogSettings.max;
-          } else {
+          }
+          else {
             valid = false;
           }
         }
@@ -1542,7 +1582,8 @@ function sendMpgJogCommand() {
       stepCount++;
       targetValue = nextValue;
       timeLeft -= stepTime;
-    } else {
+    }
+    else {
       mpgJogSettings.count = 0; // reached the machine limit, clear the count
       break;
     }
@@ -1578,11 +1619,13 @@ function onMpgJog(data) {
     if (mpgJogSettings.axis == data.axis && mpgJogSettings.step == data.step && mpgJogSettings.work == data.work) {
       // same axis, units and step size: add to the count
       data.count += mpgJogSettings.count;
-    } else {
+    }
+    else {
       return; // otherwise ignore
     }
     mpgJogSettings = data;
-  } else {
+  }
+  else {
     if (status.comms.runStatus != "Idle") {
       return; // need to be idle to start
     }
@@ -1672,7 +1715,8 @@ function clearAlarm(data) {
     }
 
     status.comms.alarm = "";
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
   serverEmit('errorsCleared', true);
@@ -1706,7 +1750,8 @@ function onConnection(socket) {
       debug_log('Reset Machine');
       addQRealtime(String.fromCharCode(0x18)); // ctrl-x
       debug_log('Sent: Code(0x18)');
-    } else {
+    }
+    else {
       debug_log('ERROR: Machine connection not open!');
     }
   });
@@ -1804,13 +1849,15 @@ function runJobRequest(req, res) {
     let result = {started: false};
     if (err) {
       result.err = err.toString();
-    } else {
+    }
+    else {
       const jobResult = runJob({gcode: req.file.buffer.toString(), gcodeName: req.body.gcodeName, isJob: true});
       if (jobResult === true) {
         result.started = true;
         result.crc = currentGcodeCrc;
         result.gcodeName = currentGcodeName;
-      } else {
+      }
+      else {
         result.err = jobResult;
       }
     }

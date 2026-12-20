@@ -24,7 +24,8 @@ config.webPortIdx = 0;
 config.nextWebPort = function() {
   if (config.webPortIdx == config.webPorts.length) {
     config.webPort = `No ports were available to start the http server.\n\nWe tried port ${config.webPorts.join(", ")}.\n\nYou can set a custom port with the GROOVE_WEB_PORT environment variable.`;
-  } else {
+  }
+  else {
     config.webPort = config.webPorts[config.webPortIdx];
     config.webPortIdx++;
   }
@@ -209,7 +210,8 @@ debug_log("Starting Groove Control v" + status.driver.version)
 process.on('uncaughtException', function(err) {
   if (DEBUG) {
     debug_log(err)
-  } else {
+  }
+  else {
     console.log(err);
   }
 })
@@ -220,7 +222,8 @@ function savePersistentConfig() {
   try {
     const text = JSON.stringify(persistentConfig, null, 2);
     fs.writeFileSync(configFilePath, text, 'utf8');
-  } catch (err) {
+  }
+  catch (err) {
     debug_log(err);
   }
 }
@@ -241,7 +244,8 @@ function loadPersistentConfig() {
         persistentConfig[prop] = stored[prop];
       }
     }
-  } catch (err) {
+  }
+  catch (err) {
     console.log("CONFIG FILE ERROR", err.message, err.code);
     debug_log(err);
     saveConfig = (err.code == "ENOENT");

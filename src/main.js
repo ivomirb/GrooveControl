@@ -139,7 +139,8 @@ function createApp() {
     if (persistentConfig.trayIcon) {
       createTrayIcon();
       showGui = !persistentConfig.autoStart;
-    } else {
+    }
+    else {
       showGui = true;
     }
   }
@@ -185,7 +186,8 @@ function exitApp() {
   }
   if (status.comms.connectionStatus == 0) {
     stopFindPorts(exitAppNow);
-  } else {
+  }
+  else {
     stopFindPorts();
     portEvents.on('close', exitAppNow);
     stopAndClosePort();
@@ -281,7 +283,8 @@ function createTrayIcon() {
           if (jogWindow) {
             showJogWindow();
             serverEmit('showSettings', "main:startup");
-          } else {
+          }
+          else {
             serverEvents.once('docReady', () => { serverEmit('showSettings', "main:startup"); });
             showJogWindow();
           }
@@ -310,7 +313,8 @@ function createTrayIcon() {
         content: "Groove Control has started successfully"
       })
     }
-  } else { // darwin
+  }
+  else { // darwin
     const dockMenu = Menu.buildFromTemplate([{
       label: 'Quit Groove Control',
       click: exitApp,
@@ -325,7 +329,8 @@ function destroyTrayIcon() {
       // There is a bug with Electron on Linux that fails to properly destroy the tray icon.
       // We keep it around but with an empty menu. It will be gone after the app closes.
       appIcon.setContextMenu(Menu.buildFromTemplate([]));
-    } else {
+    }
+    else {
       appIcon.destroy();
       appIcon = null;
     }
@@ -348,7 +353,8 @@ function setTrayIcon(trayIcon) {
         destroyTrayIcon();
       }
     }
-  } else if (trayIcon.style != persistentConfig.trayIconStyle) {
+  }
+  else if (trayIcon.style != persistentConfig.trayIconStyle) {
     persistentConfig.trayIconStyle = trayIcon.style;
     status.misc.trayIconStyle = trayIcon.style;
     savePersistentConfig();
@@ -429,7 +435,8 @@ function createJogWindow() {
     event.preventDefault();
     if (persistentConfig.trayIcon) {
       jogWindow.hide();
-    } else {
+    }
+    else {
       exitApp();
     }
   });
@@ -515,7 +522,8 @@ function onConnection(socket) {
   socket.on('minimisetotray', function() {
     if (process.platform == 'darwin' || persistentConfig.trayIcon) {
       jogWindow.hide();
-    } else {
+    }
+    else {
       exitApp();
     }
   });
@@ -530,7 +538,8 @@ function onConnection(socket) {
     }
     if (jogWindow.isMaximized()) {
       jogWindow.unmaximize();
-    } else {
+    }
+    else {
       jogWindow.maximize();
     }
   });
@@ -538,7 +547,8 @@ function onConnection(socket) {
   socket.on('fullscreen', function() {
     if (jogWindow.isFullScreen()) {
       jogWindow.setFullScreen(false);
-    } else {
+    }
+    else {
       jogWindow.setFullScreen(true);
     }
   });

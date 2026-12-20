@@ -26,7 +26,8 @@ function addRemoveClass(element, className, add) {
   }
   if (add) {
     element.addClass(className);
-  } else {
+  }
+  else {
     element.removeClass(className);
   }
 }
@@ -110,7 +111,8 @@ function setConnectBar(val, status) {
       clearWcsHistory();
     }
 
-  } else if (val >= 1 && val <= 5) { // Normal operation
+  }
+  else if (val >= 1 && val <= 5) { // Normal operation
     // 1 - connecting
     // 2 - idle
     // 3 - running
@@ -150,7 +152,8 @@ function setControlBar(val, status) {
     if (commonWidgetState.hasJob) {
       updateWidgetState({hasJob: false});
     }
-  } else if (val >= 1 && val <= 5) { // Normal operation
+  }
+  else if (val >= 1 && val <= 5) { // Normal operation
     // 1 - connecting
     // 2 - idle
     // 3 - running
@@ -229,12 +232,14 @@ function updateWcsHistory(wcs) {
   let elements = ``;
   if (history == undefined || history.length == 0) {
     elements = `<li class="disabled">` + wcs + ` history will show here</li>`;
-  } else {
+  }
+  else {
     for (let i = 0; i < history.length; i++) {
       let tooltip;
       if (unit == "in") {
         tooltip = "ORIGIN:  X = " + (history[i].x / 25.4).toFixed(3) + "in   Y = " + (history[i].y / 25.4).toFixed(3) + "in   Z = " + (history[i].z / 25.4).toFixed(3) + "in";
-      } else {
+      }
+      else {
         tooltip = "ORIGIN:  X = " + history[i].x.toFixed(2) + "mm   Y = " + history[i].y.toFixed(2) + "mm   Z = " + history[i].z.toFixed(2) + "mm";
       }
 
@@ -264,7 +269,8 @@ function captureWcsHistory(name, tooltip, isRunJob) {
       name: name,
       tooltip: tooltip,
       isRunJob: isRunJob});
-  } else {
+  }
+  else {
     captureWcsHistoryInternal(laststatus.machine.position.offset, laststatus.machine.modals.coordinatesys, name, tooltip, isRunJob);
   }
 }
@@ -308,7 +314,8 @@ function captureWcsHistoryInternal(position, wcs, name, tooltip, isRunJob) {
       newItem = history[index]; // keep the original if it is a job item
     }
     history.splice(index, 1);
-  } else {
+  }
+  else {
     if (history.length >= MAX_WCS_HISTORY) {
       // drop the last item, or the one before if the last is isLastJob
       if (history[history.length - 1].isLastJob)
@@ -346,7 +353,8 @@ function gotoHistory(index) {
     if (history[index].isRedo)
     {
       history.splice(index, 1);
-    } else {
+    }
+    else {
       if (history[0].isRedo)
       {
         history.splice(0, 1);
@@ -524,7 +532,8 @@ function pinTabInternal(tabName) {
 
   if (pinnedTabName1 != "" && pinnedTabName2 != "") {
     unpinTabInternal(pinnedTabName2);
-  } else if (tab.parent().hasClass("active")) {
+  }
+  else if (tab.parent().hasClass("active")) {
     // find another unpinned tab to activate on the left side
     tab.parent().parent().children(':not(.pinned)').first().children('a').click();
   }
@@ -539,7 +548,8 @@ function pinTabInternal(tabName) {
     $('#sidePanel').show();
     pinnedTabName1 = tabName;
     $('#manualControlPanel > .gutter').show();
-  } else {
+  }
+  else {
     // pin to bottom slot
     $('#sidePanelTab2').parent().show();
     $('#sidePanelTab2').children('span').hide();
@@ -568,7 +578,8 @@ function unpinTabInternal(tabName) {
     $('#sidePanelTab2').parent().hide();
     $('#sidePanelTab2').children('span').hide();
     pinnedTabName2 = "";
-  } else if (pinnedTabName2 != "") {
+  }
+  else if (pinnedTabName2 != "") {
     // unpin top slot, replace with bottom slot
     const tab2 = $('#' + pinnedTabName2);
     const contentId2 = tab2.attr('href');
@@ -580,7 +591,8 @@ function unpinTabInternal(tabName) {
     $('#sidePanelTab2').children('span').hide();
     pinnedTabName1 = pinnedTabName2;
     pinnedTabName2 = "";
-  } else {
+  }
+  else {
     // unpin top slot, there is no bottom slot
     $('#sidePanelTab1').parent().hide();
     $('#sidePanelTab1').children('span').hide();
@@ -674,7 +686,8 @@ function setTooltip(selector, tip) {
   for (const element of document.querySelectorAll(selector)) {
     if (element._tippy) {
       element._tippy.setContent(tip);
-    } else {
+    }
+    else {
       tippy(element, {content: tip});
     }
   }
@@ -685,7 +698,8 @@ function enableTooltip(selector, enable) {
     if (element._tippy) {
       if (enable) {
         element._tippy.enable();
-      } else {
+      }
+      else {
         element._tippy.disable();
       }
     }
@@ -733,8 +747,9 @@ function uiDocReady() {
         $('#sidePanel1').css('flex-basis', panelSize[2]);
         $('#sidePanel2').css('flex-basis', panelSize[3]);
       }
+    }
     // eslint-disable-next-line no-empty
-    } catch {}
+    catch {}
   }
 
   const observer = new ResizeObserver(() => {

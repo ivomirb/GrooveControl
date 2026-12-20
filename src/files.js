@@ -50,7 +50,8 @@ const saveFileStorage = multer.diskStorage({
   destination: function(req, file, cb) {
     if (bypassFileSec || allowedFilePaths.has(file.originalname)) {
       cb(null, path.dirname(file.originalname));
-    } else {
+    }
+    else {
       cb(new Error("Saving file " + file.originalname + " is not allowed." + fileSecurityMessage), "");
     }
   },
@@ -58,7 +59,8 @@ const saveFileStorage = multer.diskStorage({
   filename: function(req, file, cb) {
     if (bypassFileSec || allowedFilePaths.has(file.originalname)) {
       cb(null, path.basename(file.originalname));
-    } else {
+    }
+    else {
       cb(new Error("Saving file " + file.originalname + " is not allowed." + fileSecurityMessage), "");
     }
   }
@@ -141,7 +143,8 @@ function readTextFile(filePath, params, callback) {
         buttons: ['OK'],
         message: "Reading file " + filePath + " is not allowed." + fileSecurityMessage
       });
-    } else {
+    }
+    else {
       callback("Reading file " + filePath + " is not allowed." + fileSecurityMessage, "");
     }
     return;
@@ -155,7 +158,8 @@ function readTextFile(filePath, params, callback) {
           buttons: ['OK'],
           message: err.toString()
         });
-      } else {
+      }
+      else {
         callback(data);
       }
     }
@@ -226,7 +230,8 @@ function readGcodeFile(filePath, showErrorDlg, onSuccess) {
         });
       }
       debug_log(err);
-    } else if (data) {
+    }
+    else if (data) {
       status.misc.lastFilePath = filePath;
       const payload = setCurrentGcode(data, path.basename(filePath));
       serverEmitApp('gcodeupload', payload);
@@ -254,7 +259,8 @@ function saveFileRequest(req, res) {
         });
       }
       res.send(err.toString());
-    } else {
+    }
+    else {
       if (req.body.updateLastFilePath == "true") {
         status.misc.lastFilePath = req.file.originalname;
         addRecentFile(req.file.originalname);
@@ -284,7 +290,8 @@ async function saveWindowPdf() {
     saveFileDialog(saveFileParams, function (filePath) {
       try {
         fs.writeFileSync(filePath, pdf);
-      } catch (err) {
+      }
+      catch (err) {
         dialog.showMessageBox(jogWindowAPI.getJogWindow(), {
           type: 'error',
           buttons: ['OK'],
@@ -292,7 +299,8 @@ async function saveWindowPdf() {
         });
       }
     });
-  } catch (err) {
+  }
+  catch (err) {
     dialog.showMessageBox(jogWindowAPI.getJogWindow(), {
       type: 'error',
       buttons: ['OK'],

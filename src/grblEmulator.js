@@ -213,7 +213,8 @@ function executeG10(line) {
     if (words.a != undefined) {
       state.a0 = words.a;
     }
-  } else if (words.l == 20) {
+  }
+  else if (words.l == 20) {
     if (words.x != undefined) {
       state.x0 = state.mx - words.x;
     }
@@ -240,7 +241,8 @@ function executeLine(line) {
     if (command) {
       command(line);
     }
-  } else if (line.startsWith('G10')) {
+  }
+  else if (line.startsWith('G10')) {
     executeG10(line);
   }
   setTimeout(() => emulatorWrite("ok"), 0);
@@ -292,7 +294,8 @@ function emulatorLoop() {
       state.ma = move.ma*s + state.ma*(1-s);
       move.time -= dt;
       break;
-    } else {
+    }
+    else {
       dt -= move.time;
       state.mx = move.mx;
       state.my = move.my;
@@ -303,7 +306,8 @@ function emulatorLoop() {
   }
   if (moveQueue.length > 0) {
     state.status = "Jog";
-  } else {
+  }
+  else {
     state.status = "Idle";
     state.realFeed = 0;
   }

@@ -46,7 +46,8 @@ function setChangelog(changelogText) {
       let colon = line.indexOf(':');
       if (colon >= 0 && colon < 20) {
         line = "<b>" + escapeHTML(line.slice(0, colon + 1)) + "</b>" + escapeHTML(line.slice(colon + 1));
-      } else {
+      }
+      else {
         line = escapeHTML(line);
       }
       template += '<li>' + line + '</li>\n';
@@ -61,7 +62,8 @@ function setChangelog(changelogText) {
     if (line[0] == 'v') {
       template += '<b style="line-height:2rem;">' + line + '</b><br>\n';
       firstLine = true;
-    } else if (line.length > 0) {
+    }
+    else if (line.length > 0) {
       template += line + '<br>\n';
       firstLine = false;
     }
@@ -150,7 +152,8 @@ function onUpdateAvailable(info) {
         onclick: function() {
           if (info.canInstall) {
             downloadAndInstall();
-          } else {
+          }
+          else {
             socket.emit('openExternalLink', 'latest');
           }
         }
@@ -193,7 +196,8 @@ function updatesFirstStatus(status) {
   socket.on('download-progress', function(data) {
     if (data >= 0) {
       $('#downloadProgress').data('progress').val(data);
-    } else {
+    }
+    else {
       const icon = '';
       const source = "autoupdate";
       const string = "The download was canceled.";

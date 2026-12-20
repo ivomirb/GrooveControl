@@ -118,7 +118,8 @@ function updateCalcAcontrols() {
   let stepsperrev;
   if (custom) {
     stepsperrev = parseInt($('#customsteps').val());
-  } else {
+  }
+  else {
     stepsperrev = motorselect * microstepselect;
     $('#calculatedsteps').val(stepsperrev);
   }
@@ -129,7 +130,8 @@ function updateCalcAcontrols() {
   if (isNaN(stepsperrev) || isNaN(gear1) || isNaN(gear2) || gear1 == 0 || gear2 == 0) {
     $('#calculatedstepsperdeg').val("");
     enableViaClass('.applyASteps', false);
-  } else {
+  }
+  else {
     const stepsperdeg = (stepsperrev * gear1) / (gear2 * 360);
     $('#calculatedstepsperdeg').val(parseFloat(stepsperdeg.toFixed(3)));
     enableViaClass('.applyASteps', true);

@@ -10,7 +10,8 @@ function servoDocReady() {
   $('#pP').on('click', function() {
     if (servo) {
       socket.emit('runCommand', "M3S" + servo.up + "\n");
-    } else {
+    }
+    else {
       servocalibrate()
     }
   })
@@ -18,7 +19,8 @@ function servoDocReady() {
   $('#pM').on('click', function() {
     if (servo) {
       socket.emit('runCommand', "M3S" + servo.down + "\n");
-    } else {
+    }
+    else {
       servocalibrate()
     }
   })

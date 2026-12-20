@@ -146,7 +146,8 @@ $(document).ready(function() {
 
   if (isJogWidget) {
     widgetSocketReady();
-  } else {
+  }
+  else {
     settingsSocketReady();
     socket.emit('docReady', onAppDocReady);
   }
@@ -192,7 +193,8 @@ function reloadPage() {
 
   if (timeout > 0) {
     setTimeout(() => { location.reload(); }, timeout);
-  } else {
+  }
+  else {
     location.reload();
   }
 }
@@ -281,10 +283,12 @@ function finishProcessingGcode(jobData) {
     if (!gcodeWorker) {
       resolve(jobData);
       return;
-    } else if (runJobWaitDialog !== undefined) {
+    }
+    else if (runJobWaitDialog !== undefined) {
       reject("runJobWaitDialog already up");
       return;
-    } else {
+    }
+    else {
       let dialogTime = Date.now();
 
       function onProgress(progress) {
@@ -303,18 +307,21 @@ function finishProcessingGcode(jobData) {
               runJobWaitDialog = undefined;
               resolve(jobData);
             }, Math.max(dialogTime + 1000 - Date.now(), 0)); // delay closing the dialog to avoid flickering
-          } else {
+          }
+          else {
             runJobWaitDialog = undefined;
             resolve(jobData);
           }
-        } else {
+        }
+        else {
           if (runJobWaitDialog !== undefined) {
             setTimeout(function() {
               Metro.dialog.close(runJobWaitDialog);
               runJobWaitDialog = undefined;
               reject("load failed");
             }, Math.max(dialogTime + 1000 - Date.now(), 0)); // delay closing the dialog to avoid flickering
-          } else {
+          }
+          else {
             runJobWaitDialog = undefined;
             reject("load failed");
           }
@@ -365,11 +372,14 @@ function jobNeedsHoming(jobData) {
     let command;
     if (gcodeObject.userData.flags.g28) {
       command = "G28";
-    } else if (gcodeObject.userData.flags.g30) {
+    }
+    else if (gcodeObject.userData.flags.g30) {
       command = "G30";
-    } else if (gcodeObject.userData.flags.g53) {
+    }
+    else if (gcodeObject.userData.flags.g53) {
       command = "G53";
-    } else {
+    }
+    else {
       resolve(jobData);
       return;
     }
@@ -462,7 +472,8 @@ function jobExceedsLimits(jobData) {
     let content = `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run may exceed the machine limits.<br>`;
     if (!laststatus.machine.modals.homedRecently) {
       content += "This is only relevant when the machine is homed. The homing state of the machine cannot be determined at the moment.<br><br>";
-    } else {
+    }
+    else {
       content += "<br>";
     }
 
@@ -531,14 +542,16 @@ function sendJobFileInternal(jobData, resolve, reject) {
         }
         runJobFileFinalize();
         resolve();
-      } else {
+      }
+      else {
         // this shouldn't happen if we track the server gcode correctly, but just in case if the crc goes out of sync, clear the state and try again
         serverGcode = undefined;
         serverGcodeCrc = undefined;
         sendJobFileInternal(jobData, resolve, reject);
       }
     });
-  } else {
+  }
+  else {
     const formData = new FormData();
     const blob = new Blob([gcode], {
       type: 'text/plain'
@@ -572,7 +585,8 @@ function sendJobFileInternal(jobData, resolve, reject) {
 function runJobFileFinalize() {
   if (useEditor) {
     printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from gcode editor) sent to backend </span>`);
-  } else {
+  }
+  else {
     printLog(`<span class="fg-darkRed">[ G-code parser ]</span><span class='fg-darkGray'> G-code File (from memory) sent to backend </span>`);
   }
 
@@ -612,11 +626,13 @@ function updateJobInfo() {
       hours = hours + ((hours == 1) ? " hour" : " hours");
       minutes = minutes + ((minutes == 1) ? " minute" : " minutes");
       content += hours + " " + minutes;
-    } else if (minutes > 0) {
+    }
+    else if (minutes > 0) {
       minutes = minutes + ((minutes == 1) ? " minute" : " minutes");
       seconds = seconds + ((seconds == 1) ? " second" : " seconds");
       content += minutes + " " + seconds;
-    } else {
+    }
+    else {
       seconds = seconds + ((seconds == 1) ? " second" : " seconds");
       content += seconds;
     }
@@ -664,7 +680,8 @@ function updateJobInfo() {
 
   if (commands.length == 1) {
     content += "<br>The job requires homing due to use of command <b>" + commands[0] + "</b>";
-  } else if (commands.length > 1) {
+  }
+  else if (commands.length > 1) {
     content += "<br>The job requires homing due to use of commands <b>" + commands.join(", ") + "</b>";
   }
   if (commands.length > 0) {
@@ -717,7 +734,8 @@ function showFileInfo() {
     for (let i = 0; i < lines; i++) {
       totalSize += doc.getLine(i).length;
     }
-  } else {
+  }
+  else {
     totalSize = currentGcode.length;
     lines = 0;
     for (let i = currentGcode.indexOf('\n'); i != -1; i = currentGcode.indexOf('\n', i + 1)) {
@@ -728,9 +746,11 @@ function showFileInfo() {
   content += `<span class="info-label-file">Total Size:</span> `;
   if (totalSize >= 1024 * 1024) {
     content += (totalSize / (1024 * 1024)).toFixed(2) + " MB";
-  } else if (totalSize >= 1024) {
+  }
+  else if (totalSize >= 1024) {
     content += (totalSize / 1024).toFixed(2) + " KB";
-  } else {
+  }
+  else {
     content += totalSize + " bytes";
   }
   content += "<br>";
@@ -771,11 +791,13 @@ function showFileInfo() {
   if (!gcodeObject) {
     if (!gcodeWorker) {
       $('#fileInfoJobContent').html("Job details are not available");
-    } else {
+    }
+    else {
       $('#fileInfoJobContent').html("Job details are being loaded...");
       grooveEvents.once('loadFinished', updateJobInfo);
     }
-  } else {
+  }
+  else {
     updateJobInfo();
   }
 }
@@ -784,7 +806,8 @@ function isWebGLAvailable() {
   try {
     const canvas = document.createElement('canvas');
     return !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
-  } catch {
+  }
+  catch {
     return false;
   }
 }
@@ -793,7 +816,8 @@ function isWebGL2Available() {
   try {
     const canvas = document.createElement('canvas');
     return !!(window.WebGL2RenderingContext && canvas.getContext('webgl2'));
-  } catch {
+  }
+  catch {
     return false;
   }
 
@@ -802,7 +826,8 @@ function isWebGL2Available() {
 function getWebGLErrorMessage() {
   if (window.WebGLRenderingContext) {
     return 'Your graphics card does not seem to support WebGL: See https://wikis.khronos.org/webgl/Main_Page to learn more';
-  } else {
+  }
+  else {
     return 'Your browser does not seem to support WebGL: See https://wikis.khronos.org/webgl/Main_Page to learn more';
   }
 }
@@ -810,15 +835,18 @@ function getWebGLErrorMessage() {
 const webgl = (function() {
   if (disable3Dviewer) {
     return false;
-  } else if (screen.availHeight < 650) {
+  }
+  else if (screen.availHeight < 650) {
     // On screens thats not tall enough, disable 3D view - it just doesn't fit
     return false;
-  } else {
+  }
+  else {
     try {
       if (isWebGLAvailable() || isWebGL2Available()) {
         return true
       };
-    } catch {
+    }
+    catch {
       return false;
     }
   }
@@ -894,7 +922,8 @@ function saveBlobToDisk(blob, filePath, params) {
 function invokeSaveAsDialogNew(blob, params) {
   if (!params) {
     params = {};
-  } else if (typeof params == "string") {
+  }
+  else if (typeof params == "string") {
     params = {
       fileName: params,
     };
@@ -925,7 +954,8 @@ function invokeOpenDialogReadFile(params) {
         socket.emit('readTextFile', filePath, params, (data) => {
           resolve({filePath, data});
         });
-      } else {
+      }
+      else {
         socket.emit('readTextFile', filePath, params, (err, data) => {
           resolve({err, filePath, data});
         });
@@ -956,7 +986,8 @@ function invokeSaveAsDialog(file, fileName) {
 
   if (typeof navigator.msSaveOrOpenBlob !== 'undefined') {
     return navigator.msSaveOrOpenBlob(file, fileFullName);
-  } else if (typeof navigator.msSaveBlob !== 'undefined') {
+  }
+  else if (typeof navigator.msSaveBlob !== 'undefined') {
     return navigator.msSaveBlob(file, fileFullName);
   }
 

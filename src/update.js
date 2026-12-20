@@ -42,16 +42,19 @@ function createAutoUpdater(isPackaged) {
   autoUpdater.on('update-available', (info) => {
     if (process.platform == 'win32') {
       info.canInstall = true;
-    } else if (process.platform == 'linux') {
+    }
+    else if (process.platform == 'linux') {
       // on Linux updates are supported only for AppImage packages
       info.canInstall = (process.env.APPIMAGE != undefined);
-    } else { // Mac
+    }
+    else { // Mac
       // The original OpenBuilds disables updates on Mac for some unknown reason. Until I can test it, auto updates will be disabled
     }
 
     if (pendingInfo == false) {
       serverEmit('update-available', info);
-    } else {
+    }
+    else {
       pendingInfo = info;
     }
   });
@@ -137,7 +140,8 @@ export function initUpdate(isPackaged) {
     text.length = length;
 
     changelogText = text.join('\n');
-  } catch (err) {
+  }
+  catch (err) {
     debug_log(err);
   }
 }

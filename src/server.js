@@ -80,7 +80,8 @@ function isAllowedHost(host) {
   let hostname;
   try {
     hostname = new URL('http://' + host).hostname.toLowerCase();
-  } catch {
+  }
+  catch {
     return false;
   }
   hostname = hostname.replace(/^\[/, '').replace(/\]$/, ''); // [::1] -> ::1
@@ -102,7 +103,8 @@ function checkRequestOrigin(req, res, next) {
     res.header("Access-Control-Allow-Origin", req.headers.origin);
     res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
     res.header("Access-Control-Allow-Private-Network", "true");
-  } else {
+  }
+  else {
     return res.status(403).send('Forbidden');
   }
   next();

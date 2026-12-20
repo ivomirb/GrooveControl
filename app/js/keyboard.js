@@ -26,7 +26,8 @@ function onDocKeyDown(event) {
     event.preventDefault();
     reloadPage();
     return;
-  } else if (event.which === 117) {
+  }
+  else if (event.which === 117) {
     // F6 - switch to serial console and focus on Console Input
     event.preventDefault();
     if (!dlgVisible) {
@@ -35,7 +36,8 @@ function onDocKeyDown(event) {
       $('#command').focus();
     }
     return;
-  } else if (event.which === 112) {
+  }
+  else if (event.which === 112) {
     // F1 - troubleshooting
     event.preventDefault();
     if (!dlgVisible) {
@@ -124,19 +126,26 @@ function keyNameFromDownEvent(event) {
     // Handle MetroUI naming non-standards of some keys
     if (event.keyCode == 32) {
       keyName += 'space';
-    } else if (keyLower == 'escape') {
+    }
+    else if (keyLower == 'escape') {
       keyName += 'esc';
-    } else if (keyLower == 'arrowleft') {
+    }
+    else if (keyLower == 'arrowleft') {
       keyName += 'left';
-    } else if (keyLower == 'arrowright') {
+    }
+    else if (keyLower == 'arrowright') {
       keyName += 'right';
-    } else if (keyLower == 'arrowup') {
+    }
+    else if (keyLower == 'arrowup') {
       keyName += 'up';
-    } else if (keyLower == 'arrowdown') {
+    }
+    else if (keyLower == 'arrowdown') {
       keyName += 'down';
-    } else if (keyLower == 'delete') {
+    }
+    else if (keyLower == 'delete') {
       keyName += 'del';
-    } else {
+    }
+    else {
       keyName += keyLower;
     }
     return keyName;
@@ -161,7 +170,8 @@ function onShorcutKeyDown(event) {
       $('#alreadyAssignedWarnKbd').html("\"" + capitalizeShortcut(newVal) + "\" is already assigned to " + keyInUse(newVal, false).source);
       $('#alreadyAssignedWarnKbd').show();
       input.parent().removeClass('primary').addClass('alert');
-    } else {
+    }
+    else {
       $('#alreadyAssignedWarnKbd').hide();
       input.val(capitalizeShortcut(newVal));
       input.parent().removeClass('alert').addClass('primary');
@@ -241,7 +251,8 @@ function keyInUse(newVal, forMacro) {
         break;
       }
     }
-  } else {
+  }
+  else {
     // Check currently edited in keys, not saved yet
     for (const action of inputActions) {
       if (!action.gamepad && action != focusedKbdAction) {
@@ -329,8 +340,9 @@ function initKeyboardActions() {
           keyboardShortcuts[action.name] = settings[action.name];
         }
       }
+    }
     // eslint-disable-next-line no-empty
-    } catch {}
+    catch {}
   }
 
   disableKeyboardShortcuts = getSettingBool('disableKeyboardShortcuts', true);

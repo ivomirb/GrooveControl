@@ -37,7 +37,8 @@ function loadGrblBackupFile() {
 
         if (grblSettingsTemplate[key] == undefined || grblSettingsTemplate[key].type == "text") {
           inputElement.val(value); // treat unknown properties like strings
-        } else {
+        }
+        else {
           inputElement.val(parseFloat(value));
         }
       }
@@ -58,8 +59,9 @@ function readParamsBackups() {
       if (Array.isArray(backups)) {
         return backups;
       }
+    }
     // eslint-disable-next-line no-empty
-    } catch {}
+    catch {}
   }
   return [];
 }
@@ -139,7 +141,8 @@ function restoreAutoBackup(index) {
 
     if (grblSettingsTemplate[key2] == undefined || grblSettingsTemplate[key2].type == "text") {
       inputElement.val(paramValue);
-    } else {
+    }
+    else {
       const parsedValue = parseFloat(paramValue);
 
       // Check if the parsed value is a valid number
@@ -149,7 +152,8 @@ function restoreAutoBackup(index) {
         if (inputElement.length) {
           inputElement.val(parsedValue); // Apply the value to the input field
         }
-      } else {
+      }
+      else {
         console.warn(`Invalid value for ${key}: ${paramValue}`);
       }
     }
@@ -174,7 +178,8 @@ function backupGrblSettings() {
     const template = grblSettingsTemplate[key2];
     if (template !== undefined && template.type != "text") {
       grblBackup += key + "=" + grblParams[key] + "  ;  " + template.title + EOL;
-    } else {
+    }
+    else {
         grblBackup += key + "=" + grblParams[key] + EOL;
     }
   }
@@ -195,7 +200,8 @@ function backupGrblSettings() {
 
   if (laststatus.machine.name.length > 0) {
     saveFileParams.fileName = 'grbl-settings-backup-' + laststatus.machine.name + "-" + date.yyyymmdd() + '.txt';
-  } else {
+  }
+  else {
     saveFileParams.fileName = 'grbl-settings-backup-' + date.yyyymmdd() + '.txt';
   }
   invokeSaveAsDialogNew(blob, saveFileParams);
@@ -212,7 +218,8 @@ function grblSaveSettings() {
     const newVal = editedGrblParams[key];
     if (prioritySettings.includes(key)) {
       toSaveCommandsFirst.push(key + '=' + newVal);
-    } else {
+    }
+    else {
       toSaveCommandsSecond.push(key + '=' + newVal);
     }
   }
@@ -270,11 +277,13 @@ function grblSettings(data) {
   if (laststatus.machine.firmware.platform == "FluidNC") {
     $('#backupSettingsGroup').hide();
     $('#grbl-settings-tab-title').html('FluidNC Settings (read-only)');
-  } else {
+  }
+  else {
     $('#backupSettingsGroup').show();
     if (laststatus.machine.firmware.platform == "grblHAL") {
       $('#grbl-settings-tab-title').html('grblHAL Settings');
-    } else {
+    }
+    else {
       $('#grbl-settings-tab-title').html('Grbl Settings');
     }
   }
@@ -373,7 +382,8 @@ function grblPopulate() {
               <td>` + setting.template + `</td>
               <td>` + setting.utils + `</td>
             </tr>`
-    } else {
+    }
+    else {
       template += `
             <tr>
               <td>` + key + `</td>
@@ -451,19 +461,23 @@ function checkifchanged() {
           addRemoveClass($('#zdirinvert').parent().children('.app-notification'), 'bd-red', (changedBits&4) != 0);
           addRemoveClass($('#adirinvert').parent().children('.app-notification'), 'bd-red', (changedBits&8) != 0);
           input.parent().addClass('alert');
-        } else if (j == 23) { // home axes
+        }
+        else if (j == 23) { // home axes
           const changedBits = parseInt(oldVal)^parseInt(newVal);
           addRemoveClass($('#xHomeDir').parent().children('.app-notification'), 'bd-red', (changedBits&1) != 0);
           addRemoveClass($('#yHomeDir').parent().children('.app-notification'), 'bd-red', (changedBits&2) != 0);
           addRemoveClass($('#zHomeDir').parent().children('.app-notification'), 'bd-red', (changedBits&4) != 0);
           addRemoveClass($('#aHomeDir').parent().children('.app-notification'), 'bd-red', (changedBits&8) != 0);
           input.parent().addClass('alert');
-        } else if (!input.parent().is('td')) {
+        }
+        else if (!input.parent().is('td')) {
           input.parent().addClass('alert');
-        } else if (input.is('select')) {
+        }
+        else if (input.is('select')) {
           input.addClass('alert');
         }
-      } else {
+      }
+      else {
         input.closest('tr').find('.revert-button').removeAttr('modified');
         delete editedGrblParams[key];
         if (j == 3) {
@@ -472,19 +486,23 @@ function checkifchanged() {
           $('#zdirinvert').parent().children('.app-notification').removeClass('bd-red');
           $('#adirinvert').parent().children('.app-notification').removeClass('bd-red');
           input.parent().removeClass('alert');
-        } else if (j == 23) { // home axes
+        }
+        else if (j == 23) { // home axes
           $('#xHomeDir').parent().children('.app-notification').removeClass('bd-red');
           $('#yHomeDir').parent().children('.app-notification').removeClass('bd-red');
           $('#zHomeDir').parent().children('.app-notification').removeClass('bd-red');
           $('#aHomeDir').parent().children('.app-notification').removeClass('bd-red');
           input.parent().removeClass('alert');
-        } else if (!input.parent().is('td')) {
+        }
+        else if (!input.parent().is('td')) {
           input.parent().removeClass('alert');
-        } else if (input.is('select')) {
+        }
+        else if (input.is('select')) {
           input.removeClass('alert');
         }
       }
-    } else if (Object.hasOwn(editedGrblParams, key)) {
+    }
+    else if (Object.hasOwn(editedGrblParams, key)) {
       hasChanged = true;
     }
   }
@@ -493,7 +511,8 @@ function checkifchanged() {
     $('#grblSettingsBadge').fadeIn('slow');
     $('#saveBtn').attr('disabled', false).removeClass('disabled');
     $('#saveBtnIcon').removeClass('fg-gray').addClass('fg-grayBlue');
-  } else {
+  }
+  else {
     $('#grblSettingsBadge').fadeOut('slow');
     $('#saveBtn').attr('disabled', true).addClass('disabled');
     $('#saveBtnIcon').removeClass('fg-grayBlue').addClass('fg-gray');
@@ -752,7 +771,8 @@ function toggleModifiedFilter(checked) {
       const key = row[0].match(/\$\d+/);
       return key && Object.hasOwn(editedGrblParams, key[0]);
     }, true);
-  } else if (settingsFilterIndex != undefined) {
+  }
+  else if (settingsFilterIndex != undefined) {
     table.removeFilter(settingsFilterIndex, true);
     settingsFilterIndex = undefined;
   }
@@ -774,7 +794,8 @@ function onSettingsTableCreate() {
     fluidnceditor.session.setMode("ace/mode/yaml");
     fluidnceditor.session.setValue(fluidncConfig);
     fluidnceditor.setReadOnly(true);
-  } else {
+  }
+  else {
     // add filter checkbox directly before the search bar
     $('#grblSettingsTableView .table-top').prepend(`
         <input type="checkbox" data-role="switch" data-caption="Show Modified" id="settingsModifiedFilter"
@@ -852,7 +873,8 @@ function computeMachineLimits(pulloffOverride) {
     limits.maxY = limits.minY + sizeY;
     limits.maxZ = limits.minZ + sizeZ;
     limits.maxA = limits.minA + sizeA;
-  } else if (laststatus.machine.firmware.features.includes('Z')) {
+  }
+  else if (laststatus.machine.firmware.features.includes('Z')) {
     limits.minX = homingMask.x ? 0 : -sizeX;
     limits.minY = homingMask.y ? 0 : -sizeY;
     limits.minZ = homingMask.z ? 0 : -sizeZ;
@@ -862,7 +884,8 @@ function computeMachineLimits(pulloffOverride) {
     limits.maxY = limits.minY + sizeY;
     limits.maxZ = limits.minZ + sizeZ;
     limits.maxA = limits.minA + sizeA;
-  } else {
+  }
+  else {
     const pulloff = pulloffOverride != undefined ? pulloffOverride : ((grblParams.$27 != undefined) ? parseFloat(grblParams.$27) : 0);
     let pulloffMask = 15;
     if (grblParams.$22 & 32) {
@@ -906,7 +929,8 @@ function computeMachineLimits(pulloffOverride) {
       limits.maxX = 0;
       limits.A0 = limits.X0;
       limits.X0 = 0;
-    } else {
+    }
+    else {
       limits.minA = limits.minY;
       limits.maxA = limits.maxY;
       limits.minY = 0;
@@ -938,7 +962,8 @@ function updateGotoLimits() {
   const commandZ = "$J=G53 Z" + limits.Z0.toFixed(0);
   if (limits.homingMask && limits.homingMask.z) {
     $('#gotozeroMPos > a > .gcode').html(commandXY + ", " + commandZ);
-  } else {
+  }
+  else {
     $('#gotozeroMPos > a > .gcode').html(commandZ + ", " + commandXY);
   }
 }
@@ -959,7 +984,8 @@ function updateHomeAxes() {
       addRemoveClass('#homeAxisZ', 'disabled', !homeZ);
       addRemoveClass('#homeAxisA', 'disabled', !homeA);
     }
-  } else {
+  }
+  else {
     singleAxis = laststatus.machine.firmware.features.includes('H');
   }
   $('#homeSingleMenu').parent().toggle(singleAxis);

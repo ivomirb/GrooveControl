@@ -194,7 +194,8 @@ function populateSurfaceToolForm() {
 
     $('#surfaceDiameter, #surfaceX, #surfaceY, #surfaceDepth, #surfaceFinalDepth').attr('data-append', "inches");
     $('#surfaceFeedrate, #plungeFeedrate').attr('data-append', "in/min");
-  } else {
+  }
+  else {
     $('#surfaceDiameter').val(data.surfaceDiameter);
     $('#surfaceFeedrate').val(data.surfaceFeedrate);
     $('#plungeFeedrate').val(data.plungeFeedrate);
@@ -240,7 +241,8 @@ function createSurfaceGcode() {
 
   if (data.surfaceFinalDepth > data.surfaceDepth) {
     console.log("multipass");
-  } else {
+  }
+  else {
     console.log("singlepass");
     data.surfaceFinalDepth = data.surfaceDepth;
   }
@@ -266,7 +268,8 @@ function createSurfaceGcode() {
       primary: data.surfaceX - offsetRadius,
       secondary: data.surfaceY - offsetRadius
     };
-  } else {
+  }
+  else {
     primaryAxis = "Y";
     secondaryAxis = "X";
     startpoint = {
@@ -328,7 +331,8 @@ G0 X0 Y0 ; Move to origin position
       if (!reverse) {
         gcode += `G1 ` + primaryAxis + endpoint.primary.toFixed(4) + `\n`;
         reverse = true;
-      } else {
+      }
+      else {
         gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + `\n`;
         reverse = false;
       }

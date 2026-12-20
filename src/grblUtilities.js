@@ -27,7 +27,8 @@ function feedOverride(data) {
 
     if (reqfro == 100) {
       addQRealtime(String.fromCharCode(0x90));
-    } else if (curfro < reqfro) {
+    }
+    else if (curfro < reqfro) {
       // FRO Increase
       delta = reqfro - curfro
       debug_log("delta = " + delta)
@@ -48,7 +49,8 @@ function feedOverride(data) {
           addQRealtime("?");
         }, i * 50);
       }
-    } else if (curfro > reqfro) {
+    }
+    else if (curfro > reqfro) {
       // FRO Decrease
       delta = curfro - reqfro
       debug_log("delta = " + delta)
@@ -73,7 +75,8 @@ function feedOverride(data) {
     }
     addQRealtime("?");
     status.machine.overrides.feedOverride = parseInt(reqfro); // Set now, but will be overridden from feedback from Grbl itself in next queryloop
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -88,7 +91,8 @@ function spindleOverride(data) {
 
     if (reqsro == 100) {
       addQRealtime(String.fromCharCode(0x99));
-    } else if (cursro < reqsro) {
+    }
+    else if (cursro < reqsro) {
       // FRO Increase
       delta = reqsro - cursro
       debug_log("delta = " + delta)
@@ -110,7 +114,8 @@ function spindleOverride(data) {
           addQRealtime("?");
         }, i * 50);
       }
-    } else if (cursro > reqsro) {
+    }
+    else if (cursro > reqsro) {
       // FRO Decrease
       delta = cursro - reqsro
       debug_log("delta = " + delta)
@@ -135,7 +140,8 @@ function spindleOverride(data) {
     }
     addQRealtime("?");
     status.machine.overrides.spindleOverride = parseInt(reqsro); // Set now, but will be overridden from feedback from Grbl itself in next queryloop
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -156,10 +162,12 @@ function jog(data) {
     }
     if (dir && dist && feed) {
       addQToEndAndKick('$J=G91G21' + dir + dist + feed);
-    } else {
+    }
+    else {
       debug_log('ERROR: Invalid params!');
     }
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -177,10 +185,12 @@ function jogXY(data) {
 
     if (xincrement && yincrement && feed) {
       addQToEndAndKick('$J=G91G21X' + xincrement + " Y" + yincrement + " " + feed);
-    } else {
+    }
+    else {
       debug_log('ERROR: Invalid params!');
     }
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -196,10 +206,12 @@ function jogTo(data) { // data = {x:xVal, y:yVal, z:zVal, mode:0(absolute)|1(rel
       const mode = ((data.mode == 0) ? 0 : 1);
       const feed = (data.feed !== undefined ? 'F' + parseInt(data.feed) : '');
       addQToEndAndKick('$J=G21G9' + mode + xVal + yVal + zVal + feed);
-    } else {
+    }
+    else {
       debug_log('error Invalid params!');
     }
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -228,7 +240,8 @@ function setZero(data) {
         addQToEndAndKick('G10 L20 P0 X0 Y0 Z0 A0');
         break;
     }
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -257,7 +270,8 @@ function gotoZero(data) {
         addQToEndAndKick('G0 X0 Y0 Z0 A0');
         break;
     }
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -273,7 +287,8 @@ function setPosition(data) {
       const aVal = (data.a !== undefined ? 'A' + parseFloat(data.a) + ' ' : '');
       addQToEndAndKick('G10 L20 P0 ' + xVal + yVal + zVal + aVal);
     }
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }
@@ -284,7 +299,8 @@ function probe(data) {
   if (status.comms.connectionStatus > 0) {
     addQToEndAndKick('G38.2 ' + data.direction + '-5 F1');
     addQToEndAndKick('G92 ' + data.direction + ' ' + data.probeOffset);
-  } else {
+  }
+  else {
     debug_log('ERROR: Machine connection not open!');
   }
 }

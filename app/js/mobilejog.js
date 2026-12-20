@@ -74,7 +74,8 @@ function getEventCoords(event) {
   if (event.changedTouches && event.changedTouches.length > 0) {
     x = event.touches[0].pageX;
     y = event.touches[0].pageY;
-  } else {
+  }
+  else {
     x = event.pageX;
     y = event.pageY;
   }
@@ -176,7 +177,8 @@ function onWidgetState(data) {
     if (widgetState.probeResult == 0) {
       showProbeResult(data.probeResult);
     }
-  } else if (widgetState.probeResult != 0) {
+  }
+  else if (widgetState.probeResult != 0) {
     Metro.dialog.close('#probeResultDialog');
   }
 
@@ -224,15 +226,18 @@ function toggleFullscreen() {
     const elem = document.documentElement;
     if (elem.requestFullscreen) {
       elem.requestFullscreen();
-    } else if (elem.webkitRequestFullscreen) {
+    }
+    else if (elem.webkitRequestFullscreen) {
       elem.webkitRequestFullscreen();
     }
     $('#iconMaximize').hide();
     $('#iconRestore').show();
-  } else {
+  }
+  else {
     if (document.exitFullscreen) {
       document.exitFullscreen();
-    } else if (document.webkitExitFullscreen) {
+    }
+    else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen();
     }
     $('#iconMaximize').show();
@@ -327,11 +332,13 @@ function showProbeResult(probeResult) {
     $('#probeResultTitle').html("<i class='far fa-check-square'></i> Probe Complete");
     $('#probeResultMessage').html("Remove the Probe Clip and Probe Plate before continuing.");
     $('#closeProbeBtn').addClass('success').removeClass('alert');
-  } else if (probeResult == 2) {
+  }
+  else if (probeResult == 2) {
     $('#probeResultTitle').html("<i class='fas fa-exclamation-triangle'></i> Probe Failed");
     $('#probeResultMessage').html("The probe did not contact the workpiece within the expected travel distance.");
     $('#closeProbeBtn').addClass('alert').removeClass('success');
-  } else {
+  }
+  else {
     $('#probeResultTitle').html("<i class='fas fa-exclamation-triangle'></i> Probe Failed");
     $('#probeResultMessage').html("Unexpected error.");
     $('#closeProbeBtn').addClass('alert').removeClass('success');

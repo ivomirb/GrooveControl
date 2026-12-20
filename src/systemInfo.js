@@ -169,7 +169,8 @@ function checkPowerSettings() {
           if (usbselective[5].includes("0x00000000")) {
             debug_log("USB Selective Suspend DISABLED on AC power ")
             status.driver.powersettings.usbselectiveAC = false;
-          } else if (usbselective[5].includes("0x00000001")) {
+          }
+          else if (usbselective[5].includes("0x00000001")) {
             debug_log("USB Selective Suspend ENABLED on AC power ")
             status.driver.powersettings.usbselectiveAC = true;
           }
@@ -177,7 +178,8 @@ function checkPowerSettings() {
           if (usbselective[6].includes("0x00000000")) {
             debug_log("USB Selective Suspend DISABLED on DC power ")
             status.driver.powersettings.usbselectiveDC = false;
-          } else if (usbselective[6].includes("0x00000001")) {
+          }
+          else if (usbselective[6].includes("0x00000001")) {
             debug_log("USB Selective Suspend ENABLED on DC power ")
             status.driver.powersettings.usbselectiveDC = true;
           }

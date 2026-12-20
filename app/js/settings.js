@@ -86,15 +86,18 @@ function getSettingObject(name, def) {
   if (!val) return def;
   try {
     val = JSON.parse(val);
-  } catch {
+  }
+  catch {
     return def;
   }
+
   if (typeof val == "object") {
     let result = {};
     for (let prop in def) {
       if (typeof(val[prop]) == typeof(def[prop])) {
         result[prop] = val[prop];
-      } else {
+      }
+      else {
         result[prop] = def[prop];
       }
     }
@@ -630,10 +633,12 @@ function showAppSettings(category) {
     $('#selectTrayIconStyle').val(laststatus.misc.trayIconStyle);
     if (laststatus.driver.platform == "win32") {
       $('#enableAutoStartCheck').prop('checked', laststatus.misc.autoStart);
-    } else {
+    }
+    else {
       $('#enableAutoStartCell').hide();
     }
-  } else {
+  }
+  else {
     $('#trayIconCell').hide();
     $('#enableAutoStartCell').hide();
   }
@@ -662,7 +667,8 @@ function showAppSettings(category) {
     $('#settingRotaryOffsetX').val((rotarySettings.offsetX / 25.4).toFixed(3));
     $('#settingRotaryOffsetY').val((rotarySettings.offsetY / 25.4).toFixed(3));
     $('#settingRotaryOffsetZ').val((rotarySettings.offsetZ / 25.4).toFixed(3));
-  } else {
+  }
+  else {
     $('#settingRotaryOffsetX').val(rotarySettings.offsetX.toFixed(2));
     $('#settingRotaryOffsetY').val(rotarySettings.offsetY.toFixed(2));
     $('#settingRotaryOffsetZ').val(rotarySettings.offsetZ.toFixed(2));
@@ -686,7 +692,8 @@ function showAppSettings(category) {
 function updateRotaryAxis() {
   if (rotarySettings.fake) {
     socket.emit('rotaryAxis', rotarySettings.orientation == 'y' ? 'x' : 'y');
-  } else {
+  }
+  else {
     socket.emit('rotaryAxis', 'a');
   }
   updateMachineCoordinates();
@@ -734,8 +741,9 @@ function initSettings() {
       if (typeof warnings == "object") {
         disabledWarnings = warnings;
       }
+    }
     // eslint-disable-next-line no-empty
-    } catch {}
+    catch {}
   }
 
   addRemoveClass($('#apinRow').toggle(rotarySettings.enableLimitSwitch), 'hidden', !rotarySettings.enableLimitSwitch);

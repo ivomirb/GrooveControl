@@ -95,7 +95,8 @@ function setJogDist(index) {
     if (i == index) {
      button.addClass('bd-openbuilds');
      label.removeClass('fg-gray').addClass('fg-openbuilds');
-    } else {
+    }
+    else {
      button.removeClass('bd-openbuilds');
      label.removeClass('fg-openbuilds').addClass('fg-gray');
     }
@@ -226,7 +227,8 @@ function updateDro(status) {
     xpos = prettyCoord(xpos / 25.4, 3).toFixed(3) + unit;
     ypos = prettyCoord(ypos / 25.4, 3).toFixed(3) + unit;
     zpos = prettyCoord(zpos / 25.4, 3).toFixed(3) + unit;
-  } else {
+  }
+  else {
     setTooltip('#xPosDro', 'X Machine: ' + (status.machine.position.work.x + status.machine.position.offset.x).toFixed(3) + unit +
       "<br>X Work: " + status.machine.position.work.x.toFixed(3) + unit);
     setTooltip('#yPosDro', 'Y Machine: ' + (status.machine.position.work.y + status.machine.position.offset.y).toFixed(3) + unit +
@@ -283,7 +285,8 @@ function onDroKeydown(axis, e) {
         value *= 25.4;
       }
       sendGcode("G10 G21 P0 L20 " + Axis + value.toFixed(3));
-    } else {
+    }
+    else {
       const origin = showMCS ? "G53 " : "";
 
       let feed = jogRate[axis == 'a' ? laststatus.misc.rotaryAxis : axis];
@@ -298,7 +301,8 @@ function onDroKeydown(axis, e) {
       }
       if (axis != 'a' && unit == "in") {
         sendGcode("$J=" + origin + "G90 G20 " + Axis + value.toFixed(3) + " F" + (feed / 25.4).toFixed(3));
-      } else {
+      }
+      else {
         sendGcode("$J=" + origin + "G90 G21 " + Axis + value.toFixed(3) + " F" + feed.toFixed(3));
       }
     }
@@ -341,8 +345,9 @@ function onJogButtonDown(event, button) {
       button.setPointerCapture(event.pointerId);
       jogPointerId = event.pointerId;
       jogButtonCapture = button;
+    }
     // eslint-disable-next-line no-empty
-    } catch {}
+    catch {}
   }
   return event.which == undefined || event.which == 1; // undefined when triggered from a shortcut
 }
@@ -361,8 +366,10 @@ function cancelJog() {
   if (jogButtonCapture) {
     try {
       jogButtonCapture.releasePointerCapture(jogPointerId);
+    }
     // eslint-disable-next-line no-empty
-    } catch {}
+    catch {}
+
     if (jogButtonCapture._tippy) {
       jogButtonCapture._tippy.enable();
     }
@@ -399,13 +406,16 @@ function onJogAxisMinus(event, button, axis, jogdist, pulloffOverride, ripple, c
         if (isJogWidget) {
           startJogWatchdog();
         }
-      } else {
+      }
+      else {
         toastJogWillHit(Axis + "-");
       }
-    } else {
+    }
+    else {
       toastJogNotIdle();
     }
-  } else {
+  }
+  else {
     sendGcode("$J=G91 G21 " + Axis + (-jogdist) + " F" + feed);
     rippleEffect($(event.currentTarget), ripple);
   }
@@ -438,13 +448,16 @@ function onJogAxisPlus(event, button, axis, jogdist, pulloffOverride, ripple, co
         if (isJogWidget) {
           startJogWatchdog();
         }
-      } else {
+      }
+      else {
          toastJogWillHit(Axis + "+");
        }
-    } else {
+    }
+    else {
       toastJogNotIdle();
     }
-  } else {
+  }
+  else {
     sendGcode("$J=G91 G21 " + Axis + jogdist + " F" + feed);
     rippleEffect($(event.currentTarget), ripple);
   }
@@ -485,7 +498,8 @@ function home() {
 function gotoPreDefinedPosition(gcode) {
   if (laststatus.machine.has4thAxis) {
     sendGcode(gcode + " G91 X0 Y0 Z0 A0");
-  } else {
+  }
+  else {
     sendGcode(gcode + " G91 X0 Y0 Z0");
   }
 }
@@ -509,7 +523,8 @@ function setPreDefinedPosition(gcode) {
           onclick: function() {}
         }],
     });
-  } else {
+  }
+  else {
     sendGcode(gcode);
   }
 }
@@ -531,7 +546,8 @@ function smartHome() {
           onclick: function() {}
         }],
     });
-  } else {
+  }
+  else {
     home();
   }
 }
@@ -568,7 +584,8 @@ function jogDocReady() {
   if (getSettingEnum('unitsMode', ["mm", "in"]) == "in") {
     inMode();
     $('#inMode').click();
-  } else {
+  }
+  else {
     mmMode();
     $('#mmMode').click();
   }
@@ -719,7 +736,8 @@ function jogDocReady() {
       // Z0 at the bottom - first move XY, then Z
       sendGcode("$J=G53 X" + limits.X0.toFixed(2) + " Y" + limits.Y0.toFixed(2) + " F" + jogRate.x);
       sendGcode("$J=G53 G90 G21 Z" + limits.Z0.toFixed(2) + " F" + feedZ);
-    } else {
+    }
+    else {
       // Z0 at the top - first move Z, then XY
       sendGcode("$J=G53 G90 G21 Z" + limits.Z0.toFixed(2) + " F" + feedZ);
       sendGcode("$J=G53 X" + limits.X0.toFixed(2) + " Y" + limits.Y0.toFixed(2) + " F" + jogRate.x);

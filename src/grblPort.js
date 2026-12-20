@@ -137,7 +137,8 @@ function onPortError(err) {
       debug_log('WARN: Closing Port ' + grblPort.path);
       status.comms.connectionStatus = 0;
       closePort();
-    } else {
+    }
+    else {
       debug_log('ERROR: Machine connection not open!');
     }
   }
@@ -161,7 +162,8 @@ function connectTo(data) { // If a user picks a port to connect to, open a Node 
     if (data.type == "usb" && data.port == "EMU") {
       console.log("connect", "Connecting to emulator");
       grblPort = openEmulator();
-    } else if (data.type == "usb") {
+    }
+    else if (data.type == "usb") {
       console.log("connect", "Connecting to " + data.port + " via " + data.type);
 
       let allowRtsCts = false
@@ -177,7 +179,8 @@ function connectTo(data) { // If a user picks a port to connect to, open a Node 
         rtscts: allowRtsCts,
         hupcl: allowHupcl // Don't set DTR - useful for X32 Reset
       });
-    } else if (data.type == "telnet") {
+    }
+    else if (data.type == "telnet") {
       console.log("connect", "Connecting to " + data.ip + " via " + data.type);
       grblPort = net.connect(23, data.ip);
       grblPort.isOpen = true;
@@ -215,7 +218,8 @@ function closePort() {
       grblPort.drain(closePortInternal);
       return;
     }
-  } else if (status.comms.interfaces.type == "telnet") {
+  }
+  else if (status.comms.interfaces.type == "telnet") {
     if (grblPort && grblPort.isOpen) {
       grblPort.destroy();
       grblPort.isOpen = false;
@@ -258,7 +262,8 @@ function scanForTelnetDevices(range) {
         let type = false;
         if (data.banner.includes("GrblHAL")) {
           type = "grblHAL"
-        } else if (data.banner.includes("Grbl")) {
+        }
+        else if (data.banner.includes("Grbl")) {
           type = "grbl"
         }
         networkDevices.push({
@@ -298,7 +303,8 @@ function scanForTelnetDevices(range) {
           response: "Network Scan completed. Found " + status.comms.interfaces.networkDevices.length + " devices.  Network addresses added to the Port selection dropdown.",
           type: 'success'
         });
-      } else {
+      }
+      else {
         serverEmitOutput({
           command: 'network',
           response: "Network Scan completed. Found " + status.comms.interfaces.networkDevices.length + " devices",
@@ -325,7 +331,8 @@ function stopFindPorts(callback) {
   if (callback) {
     if (findPortsActive) {
       findPortsCallback = callback;
-    } else {
+    }
+    else {
       callback();
     }
   }
