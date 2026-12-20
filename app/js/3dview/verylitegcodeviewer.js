@@ -203,7 +203,7 @@ const gcodeModalHandlers = {
   },
 
   // G53 - G59: change coordinate system (the commands are accepted, but don't do anything since we don't know anything about WCOs)
-  G53: function() { parser.flags.g53 = true; },
+  G53: function(parser) { parser.flags.g53 = true; },
   G54: function() {},
   G55: function() {},
   G56: function() {},
