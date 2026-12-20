@@ -16,9 +16,12 @@ var commonWidgetState = {
   disableZDist100: false,
   disableZCont: false,
   forceSoftLimits: false,
+  jobWarningTag: "",
 };
 
 var widgetBroadcastPending = false;
+var jobWarningIgnoreCallback;
+var jobWarningAbortCallback;
 
 function jogWidget() {
   // new QRCode(document.getElementById('qrcode'), "http://jindo.dev.naver.com/collie");
@@ -75,15 +78,41 @@ function updateWidgetState(data) {
   }
 }
 
+function jobWarningIgnore() {
+  updateWidgetState({jobWarningTag: ""});
+  if (jobWarningIgnoreCallback) {
+    jobWarningIgnoreCallback();
+  }
+  jobWarningIgnoreCallback = undefined;
+  jobWarningAbortCallback = undefined;
+}
+
+function jobWarningAbort() {
+  updateWidgetState({jobWarningTag: ""});
+  if (jobWarningAbortCallback) {
+    jobWarningAbortCallback();
+  }
+  jobWarningIgnoreCallback = undefined;
+  jobWarningAbortCallback = undefined;
+}
+
+function handleJobWarnings(tag, onIgnore, onAbort) {
+  jobWarningIgnoreCallback = onIgnore;
+  jobWarningAbortCallback = onAbort;
+  updateWidgetState({jobWarningTag: tag});
+  return false;
+}
+
 function onWidgetCommand(data) {
   switch (data.command) {
     case 'getState': updateWidgetState(); break;
-    case 'run': runJobFileNoWarnings(); break;
+    case 'run': runJobFile({onJobWarning: handleJobWarnings}); break;
+    case 'job:ignore': jobWarningIgnore(); break;
+    case 'job:abort': jobWarningAbort(); break;
     case 'probe:open': openProbeDialog(); break;
     case 'probe:close': Metro.dialog.close("#xyzProbeWindow"); break;
     case 'probe:confirm': confirmProbeInPlace(); break;
     case 'probe:run': runProbeNew(); Metro.dialog.close('#xyzProbeWindow'); break;
     case 'probe:dismiss': $('.closeProbeBtn').click(); break;
   }
-
 }

@@ -5,6 +5,7 @@ var isJogWidget = true;
 const JOG_XY_RADIUS = 90; // should match the r="90" property
 const JOG_XY_OFFSET = 100; // should match the cx="100" cy="100" properties
 var jogXyEnabled = false;
+var jobWarningDialog = undefined;
 
 var widgetState = {
   hasJob: false,
@@ -22,6 +23,7 @@ var widgetState = {
   disableZDist100: false,
   disableZCont: false,
   forceSoftLimits: false,
+  jobWarningTag: "",
 };
 
 function initHoldButton(button, callback) {
@@ -145,6 +147,30 @@ function widgetSocketReady() {
   socket.emit('widget', {command: 'getState'});
 }
 
+function showJobWarningWidget(title, content) {
+  jobWarningDialog = Metro.dialog.create({
+    clsDialog: 'dark',
+    title: title,
+    content: content,
+    actions: [{
+      caption: "Run Job Anyway",
+      cls: "js-dialog-close warning",
+      onclick: function() {
+        jobWarningDialog = undefined;
+        socket.emit('widget', {command: 'job:ignore'});
+      }
+    },
+    {
+      caption: "Abort",
+      cls: "js-dialog-close",
+      onclick: function() {
+        jobWarningDialog = undefined;
+        socket.emit('widget', {command: 'job:abort'});
+      }
+    }]
+  });
+}
+
 function onWidgetState(data) {
   if (data.timeRemaining != widgetState.timeRemaining) {
     $('#timeRemaining').html(data.timeRemaining);
@@ -188,6 +214,32 @@ function onWidgetState(data) {
 
   const forceLimits = !widgetState.limits;
   $('#progressbar').data('progress').val(data.progress);
+
+  if (widgetState.jobWarningTag != data.jobWarningTag) {
+    if (jobWarningDialog != undefined) {
+      Metro.dialog.close(jobWarningDialog);
+      jobWarningDialog = undefined;
+    }
+    if (data.jobWarningTag.startsWith("homing")) {
+      const command = data.jobWarningTag.slice(6);
+      const title = "Job uses machine coords";
+      const content = "<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job contains a <b>" + command +
+        "</b> command, which uses machine coordinates and requires homing.";
+      showJobWarningWidget(title, content);
+    }
+    else if (data.jobWarningTag.startsWith("limits")) {
+      const limits = data.jobWarningTag.slice(6);
+      const title = "Job exceeds machine limits";
+      let content = "<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job exceeds the machine limits on ";
+      if (limits.length == 1) {
+        content += "axis <b>" + limits + "</b>.";
+      }
+      else {
+        content += "axes <b>" + Array.from(limits).join(", ") + "</b>.";
+      }
+      showJobWarningWidget(title, content);
+    }
+  }
 
   widgetState = data;
 

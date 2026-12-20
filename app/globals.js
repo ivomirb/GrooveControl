@@ -158,4 +158,5 @@ const usedFunctions = {
   update4thAxisState,
   copyWcsFrom,
   showFileInfo,
+  runJobFileNoWarnings,
 };

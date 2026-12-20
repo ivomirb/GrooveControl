@@ -256,6 +256,12 @@ function runJobFileNoWarnings() {
     });
 }
 
+// userData.onJobWarning is called when there is a potential issue with the job.
+// It takes a tag string and callacks for ignoring the warning or aborting the job.
+// It will be called with an empty string and no callbacks when all warnings are resolved.
+// The function can show its own UI - instead of, or in addition to - the system dialogs.
+// If the function returns false, the system dialogs will be suppressed.
+// This is used by the jog widget to mirror the warning dialogs on the phone screen (see widget.js).
 function runJobFile(userData) {
   if (jobStarting) return;
   simstop();
@@ -358,6 +364,60 @@ function finishProcessingGcode(jobData) {
   });
 }
 
+function showJobWarning(jobData, title, content, tag, warning, resolve, reject) {
+  let dialog = undefined;
+  if (jobData.userData?.onJobWarning) {
+    if (jobData.userData.onJobWarning(tag,
+        function() { // onIgnore
+          if (dialog != undefined) {
+            Metro.dialog.close(dialog);
+          }
+          resolve(jobData);
+        },
+        function() { // onAbort
+          if (dialog != undefined) {
+            Metro.dialog.close(dialog);
+          }
+          reject("job aborted");
+        })) {
+      return;
+    }
+  }
+
+  dialog = Metro.dialog.create({
+    clsDialog: 'dark',
+    title: title,
+    content: content,
+    width: 600,
+    actions: [{
+      caption: "Run Job Anyway",
+      cls: "js-dialog-close warning",
+      onclick: function() {
+        if ($('#disableJobHomeCheck').prop('checked')) {
+          disableWarning(warning);
+        }
+        if (jobData.userData?.onJobWarning) {
+          jobData.userData.onJobWarning('');
+        }
+        resolve(jobData);
+      }
+    },
+    {
+      caption: "Abort",
+      cls: "js-dialog-close",
+      onclick: function() {
+        if ($('#disableJobHomeCheck').prop('checked')) {
+          disableWarning(warning);
+        }
+        if (jobData.userData?.onJobWarning) {
+          jobData.userData.onJobWarning('');
+        }
+        reject("job aborted");
+      }
+    }]
+  });
+}
+
 function jobNeedsHoming(jobData) {
   return new Promise(function(resolve, reject) {
     if (laststatus.machine.modals.homedRecently || disabledWarnings.jobNeedsHoming) {
@@ -384,41 +444,13 @@ function jobNeedsHoming(jobData) {
       return;
     }
 
-    if (jobData.userData?.jobWarningDialog) {
-      if (jobData.userData.jobWarningDialog('homing' + command, () => resolve(jobData), () => reject("job aborted"))) {
-        return;
-      }
-    }
-    Metro.dialog.create({
-      clsDialog: 'dark',
-      title: "<i class='fas fa-exclamation-triangle'></i> Job uses Machine Coordinates",
-      content: `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run contains a ` + command + ` command, which uses machine coordinates and requires homing.<br><br>` +
-        `The homing state of the machine cannot be determined at the moment.<br>` +
-        `Please make sure to home the machine to establish the Machine Coordinate (G53) System and prevent crashes.<br><br>` +
-        `<input id="disableJobHomeCheck" type="checkbox" data-role="checkbox" data-style="2" data-caption="Don't show this again"/>`,
-      actions: [{
-        caption: "Run Job Anyway",
-        cls: "js-dialog-close warning",
-        onclick: function() {
-          if ($('#disableJobHomeCheck').prop('checked')) {
-            disableWarning("jobNeedsHoming");
-          }
-          resolve(jobData);
-          return;
-        }
-      },
-      {
-        caption: "Abort",
-        cls: "js-dialog-close",
-        onclick: function() {
-          if ($('#disableJobHomeCheck').prop('checked')) {
-            disableWarning("jobNeedsHoming");
-          }
-          reject("job aborted");
-          return;
-        }
-      }]
-    });
+    const title = "<i class='fas fa-exclamation-triangle'></i> Job uses Machine Coordinates";
+    const content = `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run contains a <b>` + command + `</b> command, which uses machine coordinates and requires homing.<br><br>` +
+      `The homing state of the machine cannot be determined at the moment.<br>` +
+      `Please make sure to home the machine to establish the Machine Coordinate System (G53) and prevent crashes.<br><br>` +
+      `<input id="disableJobHomeCheck" type="checkbox" data-role="checkbox" data-style="2" data-caption="Don't show this again"/>`;
+
+    showJobWarning(jobData, title, content, 'homing' + command, "jobNeedsHoming", resolve, reject);
   });
 }
 
@@ -458,16 +490,13 @@ function jobExceedsLimits(jobData) {
       return;
     }
 
-    if (jobData.userData?.jobWarningDialog) {
-      let tag = 'limits';
-      if (!validX) tag += 'X';
-      if (!validY) tag += 'Y';
-      if (!validZ) tag += 'Z';
-      if (!validA) tag += 'A';
-      if (jobData.userData.jobWarningDialog(tag, () => resolve(jobData), () => reject("job aborted"))) {
-        return;
-      }
-    }
+    let tag = 'limits';
+    if (!validX) tag += 'X';
+    if (!validY) tag += 'Y';
+    if (!validZ) tag += 'Z';
+    if (!validA) tag += 'A';
+
+    const title = "<i class='fas fa-exclamation-triangle'></i> Job exceeds machine limits";
 
     let content = `<i class='fas fa-exclamation-triangle fg-darkRed'></i> Alert: The job you are about to run may exceed the machine limits.<br>`;
     if (!laststatus.machine.modals.homedRecently) {
@@ -493,34 +522,7 @@ function jobExceedsLimits(jobData) {
 
     content += `<br><input id="disableJobHomeCheck" type="checkbox" data-role="checkbox" data-style="2" data-caption="Don't show this again"/>`;
 
-    Metro.dialog.create({
-      clsDialog: 'dark',
-      title: "<i class='fas fa-exclamation-triangle'></i> Job exceeds machine limits",
-      content: content,
-      width: 600,
-      actions: [{
-        caption: "Run Job Anyway",
-        cls: "js-dialog-close warning",
-        onclick: function() {
-          if ($('#disableJobHomeCheck').prop('checked')) {
-            disableWarning("jobExceedsLimits");
-          }
-          resolve(jobData);
-          return;
-        }
-      },
-      {
-        caption: "Abort",
-        cls: "js-dialog-close",
-        onclick: function() {
-          if ($('#disableJobHomeCheck').prop('checked')) {
-            disableWarning("jobExceedsLimits");
-          }
-          reject("job aborted");
-          return;
-        }
-      }]
-    });
+    showJobWarning(jobData, title, content, tag, "jobExceedsLimits", resolve, reject);
   });
 }
 
