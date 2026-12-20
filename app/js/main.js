@@ -205,9 +205,7 @@ function onAppDocReady(data) {
   onSysInfo(data.sysInfo);
 
   $('#disableAutoStartTick').toggle(data.platform == 'win32' || data.platform == 'linux');
-  if (editor) {
-    editor.session.setNewLineMode(data.platform == 'win32' ? "windows" : "unix");
-  }
+  editor.session.setNewLineMode(data.platform == 'win32' ? "windows" : "unix");
 
   if (data.platform == 'linux') {
     $('#disableAutoStartLabel').html("Disable Tray Icon"); // no autostart on linux
@@ -584,6 +582,175 @@ function reloadJobFile(filePath) {
   socket.emit('reopenFile', filePath);
 }
 
+function showFileInfo() {
+  let content = `
+<style>
+.info-label-file {
+  min-width: 70px;
+  display: inline-block;
+  font-weight: 700;
+}
+
+.info-label-job {
+  min-width: 63px;
+  display: inline-block;
+  font-weight: 700;
+}
+
+</style>`;
+
+  content += `
+<div class="card mt-0 ml-0 mr-0 mb-2" style="width:100%;">
+  <div class="card-header p-1 m-0">
+    <i class="fas fa-file-alt"></i> <b>File Details</b>
+  </div>
+  <div class="card-content p-2">
+`;
+  content += `<span class="info-label-file">Name:</span> `;
+  content += loadedFileName ? escapeHTML(loadedFileName) : "unnamed";
+  if (useEditor && !editor.session.getUndoManager().isClean()) {
+    content += ` <i class="fg-orange">(unsaved)</i>`;
+  }
+
+  content += "<br>";
+
+  let lines, totalSize;
+  if (useEditor) {
+    const doc = editor.session.getDocument();
+    lines = doc.getLength();
+    totalSize = doc.getNewLineCharacter().length * lines;
+    for (let i = 0; i < lines; i++) {
+      totalSize += doc.getLine(i).length;
+    }
+  } else {
+    totalSize = currentGcode.length;
+    lines = 0;
+    for (let i = currentGcode.indexOf('\n'); i != -1; i = currentGcode.indexOf('\n', i + 1)) {
+      lines++;
+    }
+  }
+
+  content += `<span class="info-label-file">Total Size:</span> `;
+  if (totalSize >= 1024 * 1024) {
+    content += (totalSize / (1024 * 1024)).toFixed(2) + " MB";
+  } else if (totalSize >= 1024) {
+    content += (totalSize / 1024).toFixed(2) + " KB";
+  } else {
+    content += totalSize + " bytes";
+  }
+  content += "<br>";
+
+  content += `<span class="info-label-file">Lines:</span> ` + lines;
+  content += "<br>";
+
+  content += `
+</div>
+</div>
+<div class="card m-0" style="width:100%;">
+  <div class="card-header p-1 m-0">
+    <i class="fas fa-shapes"></i> <b>Job Details</b>
+  </div>
+  <div class="card-content p-2">
+`;
+
+  if (!gcodeObject) {
+  content += "Job info not available";
+  } else {
+    const totalTime = gcodeObject.userData.totalTime;
+    if (!isNaN(totalTime)) {
+      let seconds = Math.floor(totalTime * 60);
+      let minutes = Math.floor(seconds / 60);
+      let hours = Math.floor(minutes / 60);
+      seconds %= 60;
+      minutes %= 60;
+
+      content += `<span class="info-label-job">Estimate:</span> `;
+      if (hours > 0) {
+        hours = hours + ((hours == 1) ? " hour" : " hours");
+        minutes = minutes + ((minutes == 1) ? " minute" : " minutes");
+        content += hours + " " + minutes;
+      } else if (minutes > 0) {
+        minutes = minutes + ((minutes == 1) ? " minute" : " minutes");
+        seconds = seconds + ((seconds == 1) ? " second" : " seconds");
+        content += minutes + " " + seconds;
+      } else {
+        seconds = seconds + ((seconds == 1) ? " second" : " seconds");
+        content += seconds;
+      }
+      content += "<br>";
+    }
+
+    const bbox = gcodeObject.userData.bbox;
+    let validX = true;
+    let validY = true;
+    let validZ = true;
+    let validA = true;
+    if (laststatus.comms.connectionStatus >= 2) {
+      const limits = computeMachineLimits(0);
+      const offset = laststatus.machine.position.offset;
+      validX = bbox.min.x + offset.x >= limits.minX && bbox.max.x + offset.x <= limits.maxX;
+      validY = bbox.min.y + offset.y >= limits.minY && bbox.max.y + offset.y <= limits.maxY;
+      validZ = bbox.min.z + offset.z >= limits.minZ && bbox.max.z + offset.z <= limits.maxZ;
+      validA = !gcodeObject.userData.flags.a || (bbox.min.a + offset.a >= limits.minA && bbox.max.a + offset.a <= limits.maxA);
+    }
+    let scale = unit == "in" ? 1 / 25.4 : 1;
+    let precision = unit == "in" ? 3 : 1;
+
+    content += `<span class="fg-red info-label-job">X Range:</span> [` + (bbox.min.x*scale).toFixed(precision) + unit + ", " + (bbox.max.x*scale).toFixed(precision) + unit + "]";
+    if (!validX) content += ` <i class="fg-orange">May exceed the machine X limits</i>`;
+    content += "<br>";
+
+    content += `<span class="fg-green info-label-job">Y Range:</span> [` + (bbox.min.y*scale).toFixed(precision) + unit + ", " + (bbox.max.y*scale).toFixed(precision) + unit + "]";
+    if (!validY) content += ` <i class="fg-orange">May exceed the machine Y limits</i>`;
+    content += "<br>";
+
+    content += `<span class="fg-blue info-label-job">Z Range:</span> [` + (bbox.min.z*scale).toFixed(precision) + unit + ", " + (bbox.max.z*scale).toFixed(precision) + unit + "]";
+    if (!validZ) content += ` <i class="fg-orange">May exceed the machine Z limits</i>`;
+    content += "<br>";
+
+    if (gcodeObject.userData.flags.a) {
+      content += `<span class="fg-orange info-label-job">A Range:</span> [` + bbox.min.a.toFixed(2) + "&deg; - " + bbox.max.a.toFixed(2) + "&deg;]";
+      if (!validA) content += ` <i class="fg-orange">May exceed the machine A limits</i>`;
+      content += "<br>";
+    }
+
+    let commands = [];
+    if (gcodeObject.userData.flags.g28) commands.push("G28");
+    if (gcodeObject.userData.flags.g30) commands.push("G30");
+    if (gcodeObject.userData.flags.g53) commands.push("G53");
+
+    if (commands.length == 1) {
+      content += "<br>The job requires homing due to use of command <b>" + commands[0] + "</b>";
+    } else if (commands.length > 1) {
+      content += "<br>The job requires homing due to use of commands <b>" + commands.join(", ") + "</b>";
+    }
+    if (commands.length > 0) {
+      if (laststatus.comms.connectionStatus >= 2 && !laststatus.machine.modals.homedRecently) {
+        content += `<br><i class="fg-orange">The homing state of the machine cannot be determined at the moment</i>`;
+      }
+      content += "<br>";
+    }
+  }
+
+  content += `</div></div>`;
+
+  Metro.dialog.create({
+    clsDialog: 'dark',
+    title: `
+<span class="fa-layers fa-fw mr-1">
+  <i class="fas fa-circle fg-white"></i>
+  <i class="fas fa-info-circle fg-darkBlue" data-fa-transform="grow-3"></i>
+</span>Job File Details`,
+    width: 540,
+    content: content,
+    actions: [{
+      caption: "OK",
+      cls: "js-dialog-close",
+      onclick: function() {}
+    }]
+  });
+}
+
 function isWebGLAvailable() {
   try {
     const canvas = document.createElement('canvas');
@@ -653,6 +820,7 @@ function saveGcode() {
       if (!err) {
         loadedFileName = filePath.split(/[/\\]/).at(-1);
         setWindowTitle();
+        editor.session.getUndoManager().markClean();
       }
     });
   });

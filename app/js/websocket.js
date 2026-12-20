@@ -148,9 +148,7 @@ function onGcodeUpload(gcode, gcodeCrc, filename) {
   loadedFileName = filename;
   setWindowTitle();
 
-  if (!editor) {
-    useEditor = false;
-  } else if (gcode.length > MAX_GCODE_IN_EDITOR) {
+  if (gcode.length > MAX_GCODE_IN_EDITOR) {
     enableViaClass('.editorEnabled', false);
     editor.session.setValue(
 `The G-code file ` + filename + ` is too large (` + (gcode.length / (1024*1024)).toFixed(1) + ` MB) to load into the G-code Editor.

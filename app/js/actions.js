@@ -211,7 +211,7 @@ const inputActions = [
     hold: true,
     keydown: () => {
       if (laststatus.comms.connectionStatus == 2) {
-        const hasJob = (useEditor && editor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
+        const hasJob = (useEditor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
         const doorOpen = laststatus.machine.inputs.includes('D');
         if (hasJob && !doorOpen) {
           runJobFile();

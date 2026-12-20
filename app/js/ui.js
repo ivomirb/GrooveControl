@@ -139,11 +139,16 @@ function setConnectBar(val, status) {
 
 // Toolbar with play/pause/stop
 function setControlBar(val, status) {
+  const hasJob = (useEditor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
+  $('#gcodeInfoBtn').attr('disabled', !hasJob);
   if (val == 0) { // Not Connected Yet
     $('#controlBtnGrp').hide();
     $('#grblSettings').hide();
     $('.estop').hide();
     $('#unlockBtn, #unlockBtn2, #unlockBtn3').attr('disabled', true);
+    if (commonWidgetState.hasJob) {
+      updateWidgetState({hasJob: false});
+    }
   } else if (val >= 1 && val <= 5) { // Normal operation
     // 1 - connecting
     // 2 - idle
@@ -154,7 +159,6 @@ function setControlBar(val, status) {
     $('#grblProbeMenu').show().attr('disabled', val != 2 || status.comms.runStatus != "Idle");
 
     // Determine the correct state for Run/Play/Pause/Stop
-    const hasJob = (useEditor && editor && editor.session.getLength() > 1) || (!useEditor && currentGcode != "");
     if (hasJob != commonWidgetState.hasJob) {
       updateWidgetState({hasJob: hasJob});
     }

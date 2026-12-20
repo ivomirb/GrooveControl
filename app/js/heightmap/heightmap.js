@@ -703,8 +703,8 @@ function clearGCodeMarkers() {
 
 function revertHeightmap() {
   const gcode = clearGCodeMarkers();
-  editor.session.setValue("");
   editor.session.setValue(gcode);
+  editor.session.getUndoManager().dirtyCounter = 1;
   parseGcodeInWebWorker(gcode);
 }
 
@@ -1038,8 +1038,8 @@ function applyHeightmap() {
   let editorDirty = false;
   if (line0 == HEIGHTMAP_GCODE_HEADER1a) {
     const gcode = clearGCodeMarkers();
-    editor.session.setValue("");
     editor.session.setValue(gcode);
+    editor.session.getUndoManager().dirtyCounter = 1;
     editorDirty = true;
   }
 
@@ -1196,8 +1196,8 @@ function applyHeightmap() {
     }
   }
 
-  editor.session.setValue("");
   editor.session.setValue(gcode);
+  editor.session.getUndoManager().dirtyCounter = 1;
   parseGcodeInWebWorker(gcode);
 }
 

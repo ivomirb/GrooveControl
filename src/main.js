@@ -383,8 +383,8 @@ function createJogWindow() {
   }
 
   jogWindow = new BrowserWindow({
-    width: 1000,
-    minWidth: 1000,
+    width: 1024,
+    minWidth: 1024,
     height: 850,
     minHeight: 850,
     fullscreen: false,

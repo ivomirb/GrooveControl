@@ -115,6 +115,17 @@
                     </li>
                   </ul>
                 </div>
+                <div data-tippy-content="See details about the current job file">
+                  <button id="gcodeInfoBtn" class="ribbon-button" style="min-width:44px;" onclick="showFileInfo()">
+                    <span class="icon" style="margin-left:-1px;">
+                      <span class="fa-layers fa-fw">
+                        <i class="fas fa-circle fg-white"></i>
+                        <i class="fas fa-info-circle fg-darkBlue" data-fa-transform="grow-1"></i>
+                      </span>
+                    </span>
+                    <span class="caption">File<br>Info</span>
+                  </button>
+                </div>
                 <span class="title">File</span>
               </div>
 
@@ -217,7 +228,6 @@
                     <li class="laserMode" onclick="sendGcode('M5')"><a href="#">Laser Off (M5)</a></li>
                     <li class="divider fg-gray"></li>
                     <li onclick="sendGcode('M9')"><a href="#">Coolant Off (M9)</a></li>
-
                   </ul>
                 </div>
 

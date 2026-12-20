@@ -358,6 +358,7 @@ G0 X0 Y0 ; Move to origin position
   gcode += `M5\nM30\n`;
 
   editor.session.setValue(gcode);
+  editor.session.getUndoManager().dirtyCounter = 1;
   parseGcodeInWebWorker(gcode);
   loadedFileName = "Surfacing Job";
   setWindowTitle();

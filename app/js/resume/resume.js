@@ -290,8 +290,8 @@ function redoJob() {
     gcode += line + '\n'
   }
 
-  editor.session.setValue("");
   editor.session.setValue(gcode);
+  editor.session.getUndoManager().dirtyCounter = 1;
   $('#controlTab').click();
   parseGcodeInWebWorker(gcode);
 }
