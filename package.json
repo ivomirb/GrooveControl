@@ -67,7 +67,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "allowElevation": true,
-      "license": "build/licence.txt",
+      "license": null,
       "installerIcon": "build/icons_w2/icon_w2.ico",
       "installerSidebar": "build/installerSidebar.bmp",
       "artifactName": "${productName}-Setup-${version}.${ext}",
@@ -85,6 +85,7 @@
     "extraFiles": [
       "ssl"
     ],
+    "electronLanguages": ["en-US"],
     "asarUnpack": [],
     "mac": {
       "icon": "build/icons_w2/icon_w2.icns",
