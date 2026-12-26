@@ -159,4 +159,5 @@ const usedFunctions = {
   copyWcsFrom,
   showFileInfo,
   runJobFileNoWarnings,
+  refreshJobInfo,
 };
