@@ -331,10 +331,9 @@ function onGrbl(firmware) {
 }
 
 function onJobComplete(data) {
-  let runTime = undefined;
   if (data.isJob) {
     console.log("jobComplete", data)
-    runTime = data.jobEndTime - data.jobStartTime; // in Milliseconds
+    const runTime = data.jobEndTime - data.jobStartTime; // in Milliseconds
     const timeRemaining = "DONE: " + msToTime(runTime);
     $('#timeRemaining').html(timeRemaining);
     updateWidgetState({timeRemaining: timeRemaining});
@@ -360,15 +359,10 @@ function onJobComplete(data) {
     storeJob(completedJob);
   }
 
-  // With jobCompletedMsg Message
   if (data.jobCompletedMsg && data.jobCompletedMsg.length > 0) {
-    if (data.jobStartTime && data.jobEndTime) {
-      runTime = data.jobEndTime - data.jobStartTime;
-      $('#completeMsgDiv').html("Job completed in " + msToTime(runTime) + "<hr>" + data.jobCompletedMsg);
-    }
-    else {
-      $('#completeMsgDiv').html(data.jobCompletedMsg);
-    }
+    // With jobCompletedMsg Message (custom job from script)
+    const runTime = data.jobEndTime - data.jobStartTime;
+    $('#completeMsgDiv').html("Job completed in " + msToTime(runTime) + "<hr>" + data.jobCompletedMsg);
 
     Metro.dialog.open("#completeMsgModal");
     // Focus Button
@@ -377,27 +371,27 @@ function onJobComplete(data) {
     }, 200)
 
     const icon = '';
-    const source = "Job Complete";
-    const string = (runTime != undefined ? "Job completed in " + msToTime(runTime) : "Job completed") + " / " + data.jobCompletedMsg;
+    const source = "Job";
+    const string = "Job completed in " + msToTime(runTime) + " / " + data.jobCompletedMsg;
     const printLogCls = "fg-darkGreen";
     printLogModern(icon, source, string, printLogCls);
   }
-  else if (data.jobStartTime && data.jobEndTime) {
-    // Without jobCompletedMsg Message (Normal Job)
+  else {
+    // Without jobCompletedMsg Message (utility job - probing, heightmap)
     const icon = '';
-    const source = "Job Complete";
-    const string = "Job completed in " + msToTime(runTime);
+    const source = "Job";
+    const string = "Job completed";
     const printLogCls = "fg-darkGreen";
     printLogModern(icon, source, string, printLogCls);
   }
+
+  windowProgress = undefined;
 
   if (data.isJob) {
     let dataCopy = {...data};
     dataCopy.event = 'complete';
     grooveEvents.emit('job', dataCopy);
   }
-
-  windowProgress = undefined;
 }
 
 function onJobStatus(data) {
@@ -437,6 +431,7 @@ function onJobStatus(data) {
     socket.emit('jobProgress', donepercent);
     windowProgress = donepercent;
   }
+
   $('#gcodesent').html("Progress: " + line + " / " + total + " (" + donepercent + "%)");
 }
 
