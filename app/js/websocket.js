@@ -424,7 +424,8 @@ function onJobStatus(data) {
   }
 
   $('#progressbar').data('progress').val(donepercent);
-  updateWidgetState({progress: donepercent});
+
+  updateWidgetState({progress: donepercent}, true);
 
   donepercent = Math.round(donepercent);
   if (windowProgress != donepercent) {

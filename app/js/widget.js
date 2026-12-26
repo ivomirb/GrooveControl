@@ -41,7 +41,7 @@ function jogWidget() {
   Metro.dialog.open('#jogWidgetDialog');
 }
 
-function updateWidgetState(data) {
+function updateWidgetState(data, transient) {
   // gather global state
   commonWidgetState.probeMode = probemode.mode;
 
@@ -62,9 +62,11 @@ function updateWidgetState(data) {
     for (const prop in data) {
       commonWidgetState[prop] = data[prop];
     }
-
-    if (laststatus.misc.widgetCount == 0) return; // no active widgets, no need to send
   }
+
+  // Don't send transient updates if the last status reports 0 widgets.
+  // The count could be out of date, so send all other updates regardless.
+  if (transient && laststatus.misc.widgetCount == 0) return;
 
   // broadcast
   if (!widgetBroadcastPending) {
